@@ -1,0 +1,29 @@
+K 25
+svn:wc:ra_dav:version-url
+V 44
+/svn/!svn/ver/196/branches/01_users/includes
+END
+interface.DAO.php
+K 25
+svn:wc:ra_dav:version-url
+V 62
+/svn/!svn/ver/147/branches/01_users/includes/interface.DAO.php
+END
+global_security.php
+K 25
+svn:wc:ra_dav:version-url
+V 64
+/svn/!svn/ver/196/branches/01_users/includes/global_security.php
+END
+global_variables.php
+K 25
+svn:wc:ra_dav:version-url
+V 65
+/svn/!svn/ver/196/branches/01_users/includes/global_variables.php
+END
+global_functions.php
+K 25
+svn:wc:ra_dav:version-url
+V 65
+/svn/!svn/ver/196/branches/01_users/includes/global_functions.php
+END

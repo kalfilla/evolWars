@@ -1,0 +1,36 @@
+@charset "utf-8";
+body { font: 100% Verdana, Arial, Helvetica, sans-serif; margin: 0; /* es recomendable ajustar a cero el margen y el relleno del elemento body para lograr la compatibilidad con la configuración predeterminada de los diversos navegadores */ padding: 0; text-align: center; /* esto centra el contenedor en los navegadores IE 5*. El texto se ajusta posteriormente con el valor predeterminado de alineación a la izquierda en el selector #container */ color: #FFFFFF; background-image: url(../images/stripped_background.png); height: 100%; width: 100%; }
+input { font: 100% Verdana, Arial, Helvetica, sans-serif; font-size: 10px; border:2px solid #0066CC; width: 200px; -moz-border-radius-topleft: 2px; -webkit-border-top-left-radius: 2px; -moz-border-radius-topright: 2px; -webkit-border-top-right-radius: 2px; -moz-border-radius-bottomleft: 2px; -webkit-border-bottom-left-radius: 2px; -moz-border-radius-bottomright: 2px; -webkit-border-bottom-right-radius: 2px; background-color: #FFF; }
+input[type="submit"], input[type="reset"] { font-weight: bold; cursor: pointer; }
+input[type="submit"]:hover, input[type="reset"]:hover { color: #AC2115; }
+input[type="submit"]:focus, input[type="reset"]:focus { color: #06C; }
+input[type="checkbox"] { width: auto; border: 2px solid #06C; padding: 0px; margin: 0px; cursor: pointer;  }
+input:hover { border: 2px solid rgb(231, 171, 0); }
+input:focus { border: 2px solid rgb(231, 171, 0); }
+table { -moz-border-radius-topleft: 2px; -webkit-border-top-left-radius: 2px; -moz-border-radius-topright: 2px; -webkit-border-top-right-radius: 2px; -moz-border-radius-bottomleft: 2px; -webkit-border-bottom-left-radius: 2px; -moz-border-radius-bottomright: 2px; -webkit-border-bottom-right-radius: 2px; }
+select { font: 100% Verdana, Arial, Helvetica, sans-serif; font-size: 10px; border: 2px solid #06C; width: 206px; }
+select:hover { border: 2px solid rgb(231, 171, 0); }
+select:focus { border: 2px solid rgb(231, 171, 0); }
+textarea { font: 100% Verdana, Arial, Helvetica, sans-serif; font-size: 10px; }
+.mainTable { margin:0 auto 0 auto; padding: 10px; width: 60%}
+.borderTable { border: 3px solid #B1B1AD; }
+.bodyClass #container { width: 80%;  /* este ancho creará un contenedor que cabrá en una ventana de navegador 800px si el texto se deja con los tamaños de fuente predeterminados del navegador */ background: #000000; margin: 0 auto; /* los márgenes automáticos (conjuntamente con un ancho) centran la página */ border: 3px solid #FFFFFF; border-top: none; text-align: left; /* esto anula text-align: center en el elemento body. */ font: 10px Verdana, Arial, Helvetica, sans-serif; }
+.bodyClass #header { padding: 0 10px 0 10px;  /* este relleno coincide con la alineación izquierda de los elementos de los divs que aparecen bajo él. Si se utiliza una imagen en el #header en lugar de texto, es posible que le interese quitar el relleno. */ color: #00FF00; }
+.bodyClass #headerLogin { padding: 5px 10px 0 10px;  /* este relleno coincide con la alineación izquierda de los elementos de los divs que aparecen bajo él. Si se utiliza una imagen en el #header en lugar de texto, es posible que le interese quitar el relleno. */ color: #00FF00; }
+.bodyClass #header h1 { margin: 0; /* el ajuste en cero del margen del último elemento del div de #header evita la contracción del margen (un espacio inexplicable entre divs). Si el div tiene un borde alrededor, esto no es necesario, ya que también evita la contracción del margen */ padding: 10px 0; /* el uso de relleno en lugar de margen le permitirá mantener el elemento alejado de los bordes del div */ }
+.bodyClass #header #dadesUsuari { }
+.bodyClass #mainContent { margin: 0 2em 0 2em; /* el margen derecho puede asignarse en ems o píxeles. Éste crea el espacio a lo largo de la parte derecha de la página. */ }
+.bodyClass #footer { padding: 0 10px; /* este relleno coincide con la alineación izquierda de los elementos de los divs que aparecen por encima de él. */ text-align: center; color: #00FF00; }
+.bodyClass #footer p { margin: 0; /* el ajuste en cero de los márgenes del primer elemento del pie evitará que puedan contraerse los márgenes (un espacio entre divs) */ padding: 10px 0; /* el relleno de este elemento creará espacio, de la misma forma que lo haría el margen, sin el problema de la contracción de márgenes */ }
+.hDivisor { background: transparent url('../images/separador_ligero.gif') repeat-x scroll center center; clear: both; color: #4D4C4A; font-size: 0.9em; margin: 5px 0 10px; padding-top: 10px; text-align: center; vertical-align: bottom; width: 100%; }
+.espacio { clear: both; font-size: 0.9em; margin: 0.5em 0 5px; padding-top: 0.5em; text-align: center; vertical-align: bottom; width: 100%; }
+.link_verde { font-weight: bold; color: #00FF00; text-decoration: none; cursor: pointer; }
+.link_verde:hover { color: #FFFFFF; }
+.negrita { font-weight: bold; }
+.calendario { cursor: pointer; }
+#div_changelog_show { height: 300px; overflow: auto; }
+#head_index { width: 100%; overflow: hidden; background-image: url(../images/Fons.jpg); background-position: center; height: 175px }
+#div_olcuto{ visibility: hidden; display: none;} 
+.centrar { margin: 0 auto 0 auto; }
+.checkbox{ text-align: left; }
+.error { border: 2px solid #AC2115 !important; color: #AC2115; }

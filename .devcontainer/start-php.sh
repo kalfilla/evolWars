@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Resolve paths independently of the working directory chosen by VS Code.
+workspace="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+pids=()
+cleanup() {
+    trap - EXIT INT TERM
+    if ((${#pids[@]})); then
+        kill "${pids[@]}" 2>/dev/null || true
+        wait "${pids[@]}" 2>/dev/null || true
+    fi
+}
+trap cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+
+declare -A roots=(
+    [8080]="$workspace"
+    [8081]="$workspace/evolWars_v1"
+    [8082]="$workspace/evolWars_v2"
+)
+
+for port in 8080 8081 8082; do
+    (
+        cd "${roots[$port]}"
+        exec php -S "0.0.0.0:$port" -t .
+    ) &
+    pids+=("$!")
+done
+
+# Stop the container if either server exits; never leave a silently broken port.
+set +e
+wait -n "${pids[@]}"
+status=$?
+set -e
+if ((status == 0)); then status=1; fi
+exit "$status"

@@ -1,0 +1,11 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "PostgreSQL: abrir psql",
+      "type": "shell",
+      "command": "psql",
+      "problemMatcher": []
+    }
+  ]
+}

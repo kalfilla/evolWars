@@ -1,0 +1,161 @@
+# evolWars: entorno de recuperación
+
+## Abrir el entorno
+
+Requisitos en el host: Docker con Compose y VS Code con **Dev Containers**
+(`ms-vscode-remote.remote-containers`). Ejecuta **Dev Containers: Reopen in Container**.
+
+El arranque espera a PostgreSQL y aplica Liquibase antes de abrir el contenedor PHP.
+La primera construcción descarga las imágenes y compila las extensiones PHP.
+
+- PHP 8.3 CLI, Composer, PDO PostgreSQL, pgsql, Xdebug y cliente `psql`.
+- PostgreSQL 17 en un servicio separado con volumen persistente.
+- Liquibase 4.31.1 en un servicio que termina después de migrar.
+- Extensiones dentro del contenedor: Intelephense, PHP Debug, PostgreSQL de
+  Microsoft (`ms-ossdata.vscode-pgsql`), Containers
+  (`ms-azuretools.vscode-containers`), XML, YAML y EditorConfig.
+- Feature `docker-outside-of-docker`: CLI Docker y Compose dentro del devcontainer,
+  conectados al daemon del host; no arranca un segundo daemon Docker.
+- Las carpetas originales [v1](evolWars_v1/) y [v2](evolWars_v2/) están montadas
+  como **solo lectura**; VS Code también las marca como tales.
+
+## Base de datos
+
+Conexión **desde el devcontainer** (extensión PostgreSQL o `psql`):
+
+| Campo | Valor |
+| --- | --- |
+| Host | `postgres` |
+| Puerto | `5432` |
+| Base | `evolwars` |
+| Usuario | `evolwars` |
+| Contraseña local | `evolwars_dev` |
+| SSL | Desactivado en este entorno local |
+
+`psql` ya recibe estas variables del entorno. Desde el host, VS Code reenvía
+`postgres:5432` a localhost; consulta el puerto asignado en la pestaña **Ports**.
+No se publica PostgreSQL en todas las interfaces del host.
+
+```sql
+SELECT * FROM legacy_v1.ew_war ORDER BY fecha DESC;
+SELECT * FROM legacy_v2.ew_users;
+```
+
+Los esquemas son independientes porque ambas versiones llaman `ew_users` a tablas
+con columnas incompatibles. No se configura un `search_path` global ambiguo.
+
+### Migraciones
+
+El [changelog](db/changelog/db.changelog.xml) aplica, en orden:
+
+1. Las seis tablas del volcado v1 convertido a PostgreSQL.
+2. Sus 703 registros históricos, incluidos los usuarios originales.
+3. El esquema v2 reconstruido de los DAOs y modelos, sin datos inventados.
+
+Los detalles y las limitaciones están en [la documentación de migración](docs/database-migration.md).
+Liquibase registra los cambios en `public.databasechangelog`. Los cambios futuros
+se añaden como nuevos changesets; no se editan los ya aplicados.
+
+Desde el **host**, para aplicar nuevas migraciones:
+
+```bash
+docker compose -f .devcontainer/compose.yaml run --rm migrations update
+```
+
+Para ver los servicios:
+
+```bash
+docker compose -f .devcontainer/compose.yaml ps -a
+```
+
+Al cerrar el devcontainer se detienen los servicios; el volumen conserva los datos.
+
+## Estado de las aplicaciones antiguas
+
+**La base está convertida; las aplicaciones PHP todavía no están portadas.**
+La v1 usa `mysql_*`, eliminado de PHP moderno. La v2 usa `mysqli` y SQL MySQL.
+Además hay errores preexistentes y referencias a tablas ausentes del volcado.
+Cambiar la conexión por sí solo no permite ejecutarlas con PostgreSQL.
+
+Los servidores de referencia arrancan automáticamente con el contenedor:
+
+- v3 (reservado; pendiente de implementar): <http://localhost:8080>
+- v1: <http://localhost:8081>
+- v2: <http://localhost:8082>
+
+PHP escucha en `0.0.0.0` en ambos puertos mediante
+[el script de arranque](.devcontainer/start-php.sh). `php.ini` configura el
+intérprete y Xdebug; no controla la interfaz HTTP del servidor CLI.
+VS Code reenvía estos puertos hacia Windows. No es necesario publicar puertos en
+Compose para acceder mediante Dev Containers. En **Ports** deben aparecer 8081 y
+8082 con dirección local `localhost`; usa **Open in Browser** desde esa pestaña.
+Si Docker está en un host remoto, `localhost` en Windows depende de ese reenvío.
+
+Después de cambiar features o extensiones ejecuta **Dev Containers: Rebuild
+Container**. La extensión PostgreSQL ya estaba declarada; reconstruir permite
+que VS Code la instale dentro del nuevo entorno. Puedes comprobar su destino en
+**Extensions → Installed in Dev Container** y ejecutar `docker version` y
+`docker compose version` desde su terminal.
+
+Servir los archivos no garantiza login ni operaciones de base de datos: sigue
+pendiente la adaptación descrita arriba. Xdebug escucha en 9003 y se activa con
+`XDEBUG_TRIGGER=1`.
+
+La adaptación se desarrollará en carpetas nuevas, conservando las fuentes
+originales. El entorno incluye Node.js 24 y npm para la futura reconstrucción; todavía no
+se ha creado ninguna aplicación Angular ni backend Node.
+
+## Memoria
+
+PHP tiene un límite de contenedor de 768 MiB; PostgreSQL 384 MiB; Liquibase
+512 MiB y heap Java de 256 MiB. Liquibase termina después de migrar.
+Estos límites no garantizan un consumo total inferior a 2 GB: VS Code, extensiones,
+Docker y la construcción de imágenes también requieren memoria.
+
+
+## Codex: login desde el navegador de Windows
+
+La extensión `openai.chatgpt` se instala dentro del devcontainer. El retorno OAuth
+usa `http://localhost:1455/auth/callback`: el puerto **1455** está incluido en
+`forwardPorts`, con `requireLocalPort: true` para evitar que VS Code elija otro
+puerto local silenciosamente. También se reenvía **1457**, usado como alternativa
+por versiones recientes de Codex si 1455 está ocupado. No se publican en Compose;
+usan el túnel de VS Code. El puerto del callback debe coincidir con el indicado
+en la URL de autorización de esa sesión.
+
+1. Ejecuta **Dev Containers: Rebuild Container** para instalar las nuevas features
+   y extensiones.
+2. En **Ports**, comprueba que 1455 apunta exactamente a `localhost:1455`.
+   Si está ocupado por otra ventana/contenedor, detén su reenvío antes del login.
+3. En Codex, selecciona **Sign in with ChatGPT** y completa el flujo en Windows.
+   El listener solo existe mientras hay un login en curso; un error al abrir
+   1455 fuera del login no significa que el reenvío esté roto.
+
+El puerto 9003 de Xdebug no necesita reenviarse a Windows: PHP y la extensión
+PHP Debug se ejecutan juntos dentro del devcontainer.
+
+### Herramientas incluidas
+
+| Tipo | Herramientas | Uso |
+| --- | --- | --- |
+| Extensiones PHP | Intelephense, PHP Debug | Análisis y depuración |
+| Base de datos | PostgreSQL de Microsoft | Consultas y exploración |
+| Contenedores | Containers de Microsoft | Inspeccionar imágenes, servicios y logs |
+| Asistencia | Codex (`openai.chatgpt`) | Agente dentro del contenedor |
+| API | REST Client | Peticiones HTTP desde archivos `.http` |
+| Git | Git Graph | Historial y ramas |
+| Configuración | XML, YAML, EditorConfig, Markdownlint, ShellCheck | Changelogs, Compose, documentos y scripts |
+| Features | Docker outside of Docker, common-utils, GitHub CLI, Node.js 24 | CLI de Docker/Compose, utilidades, `gh`, Node y npm |
+
+ShellCheck también se instala como ejecutable en la imagen PHP. Estas features
+aportan herramientas; no arrancan servicios Node ni un segundo daemon Docker.
+
+En **Windows** se recomienda Dev Containers; Remote WSL o Remote SSH según cómo
+se acceda a este repositorio. Sus recomendaciones están en
+[extensions.json](.vscode/extensions.json); no sustituyen las extensiones del
+contenedor. Los plugins de Codex que conectan cuentas externas se configuran
+por usuario y no se instalan ni autentican desde este repositorio.
+
+Referencias: [autenticación de Codex](https://developers.openai.com/codex/auth/),
+[puerto de retorno en el código oficial](https://github.com/openai/codex/blob/main/codex-rs/login/src/server.rs),
+[features oficiales](https://github.com/devcontainers/features).

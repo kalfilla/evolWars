@@ -1,0 +1,105 @@
+{
+  "name": "evolWars · PHP + PostgreSQL",
+  "dockerComposeFile": "compose.yaml",
+  "service": "php",
+  "runServices": [
+    "php",
+    "postgres",
+    "migrations"
+  ],
+  "workspaceFolder": "/workspaces/evolWars",
+  "remoteUser": "vscode",
+  "updateRemoteUserUID": true,
+  "shutdownAction": "stopCompose",
+  "forwardPorts": [
+    1455,
+    1457,
+    8080,
+    8081,
+    8082,
+    "postgres:5432"
+  ],
+  "portsAttributes": {
+    "8081": {
+      "label": "Referencia PHP v1",
+      "onAutoForward": "silent",
+      "requireLocalPort": true,
+      "protocol": "http"
+    },
+    "8082": {
+      "label": "Referencia PHP v2",
+      "onAutoForward": "silent",
+      "requireLocalPort": true,
+      "protocol": "http"
+    },
+    "postgres:5432": {
+      "label": "PostgreSQL",
+      "onAutoForward": "silent",
+      "requireLocalPort": true
+    },
+    "1455": {
+      "label": "Codex OAuth callback (localhost:1455)",
+      "onAutoForward": "silent",
+      "requireLocalPort": true,
+      "protocol": "http"
+    },
+    "1457": {
+      "label": "Codex OAuth fallback (localhost:1457)",
+      "protocol": "http",
+      "requireLocalPort": true,
+      "onAutoForward": "silent"
+    },
+    "8080": {
+      "label": "evolWars v3",
+      "onAutoForward": "silent",
+      "requireLocalPort": true,
+      "protocol": "http"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "bmewburn.vscode-intelephense-client",
+        "xdebug.php-debug",
+        "ms-ossdata.vscode-pgsql",
+        "redhat.vscode-xml",
+        "redhat.vscode-yaml",
+        "EditorConfig.EditorConfig",
+        "ms-azuretools.vscode-containers",
+        "openai.chatgpt",
+        "humao.rest-client",
+        "mhutchie.git-graph",
+        "DavidAnson.vscode-markdownlint",
+        "timonwong.shellcheck"
+      ],
+      "settings": {
+        "php.validate.executablePath": "/usr/local/bin/php",
+        "intelephense.environment.phpVersion": "8.3.0",
+        "files.readonlyInclude": {
+          "**/evolWars_v1/**": true,
+          "**/evolWars_v2/**": true
+        },
+        "remote.restoreForwardedPorts": true
+      }
+    }
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {
+      "version": "latest",
+      "moby": true,
+      "dockerDashComposeVersion": "v2"
+    },
+    "ghcr.io/devcontainers/features/common-utils:2": {
+      "username": "vscode",
+      "upgradePackages": false,
+      "installZsh": false,
+      "installOhMyZsh": false,
+      "installOhMyZshConfig": false
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/devcontainers/features/node:2": {
+      "version": "24"
+    }
+  },
+  "overrideCommand": false
+}

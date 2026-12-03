@@ -1,4 +1,4 @@
-<? 
+<?php
 include_once "sesion.php";
 ?>
 
@@ -13,8 +13,8 @@ include_once "sesion.php";
 
 <body>
 
-<?
-$proteccion_user = $_SESSION['user'];
+<?php
+$proteccion_user = $_SESSION['user'] ?? '';
 //Mostramos el formulario de edición de miembros (solo para administradores)
 if(isset($_POST['edit']))
 {
@@ -27,7 +27,7 @@ if(isset($_POST['edit']))
 	{
 		?>
 		<form action="members.php" method="post" name="info_form">
-		<?
+		<?php
 		print("<table>");
 		$i = 0;
 		while ($i < mysql_num_fields($q_struct)) 
@@ -69,7 +69,7 @@ if(isset($_POST['edit']))
 		print("<input type=hidden name=user value='$edit'>");
 		?>
 		</form>
-		<?
+		<?php
 		die();
 	}
 	else
@@ -102,6 +102,8 @@ if(isset($_POST['edit']))
 	}
 }
 
+$i = 0;
+$j = 0;
 //Mostramos la información del miembro seleccionado
 if(isset($_GET['show']))$show = $_GET['show'];
 if(!empty($show))
@@ -129,7 +131,7 @@ if(!empty($show))
 <table border="0" align="center">
 <th colspan="3">ROSTER</th>
 
-<?
+<?php
 $q = mysql_query("select user,apodo from ew_users",$id_connect);
 for($i=0;$i<mysql_num_rows($q);$i++)
 {
@@ -166,8 +168,8 @@ for($i=0;$i<mysql_num_rows($q);$i++)
     <td width="33%" align="left"><a class="link_verde2" target="_blank" href="evolB.txt">Rooster B.BoyZ</a></td>
   </tr>
 </table>
-<? include "footer_inicial.php"; ?>
-<? include "footer.php"; ?>
+<?php include "footer_inicial.php"; ?>
+<?php include "footer.php"; ?>
 
 </body>
 </html>

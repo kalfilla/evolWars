@@ -1,4 +1,4 @@
-<?
+<?php
 include_once "sesion.php";
 @acceso();
 ?>
@@ -17,7 +17,7 @@ include_once "sesion.php";
 <table width="768" border="0" align="center">
 <tr>
 	<td colspan="2">
-		<? 
+		<?php
 		echo "Bienvenido <b>".$_SESSION['user']."</b>";
 		switch($_SESSION['level'])
 		{
@@ -36,7 +36,7 @@ include_once "sesion.php";
 
 <tr>
 <td colspan="2" height="50" valign="top">
-<?
+<?php
 //Solicitar una WAR solo lo puede hacer un user de nivel 1 ó 0
 if($_SESSION['level'] <= 1) 
 {
@@ -61,7 +61,7 @@ if($_SESSION['level'] <= 1)
 
 <table width="100%" border="0" align="center">
 <tr>
-<?
+<?php
 //Mostramos las wars confirmadas
 $q_avisos = mysql_query("select * from avisos order by fecha asc",$id_connect);
 
@@ -100,7 +100,7 @@ mysql_free_result($q_avisos);
 <hr color="#FFFFFF" size="2">
 <br>
 <!-- Calculo dinamico de partidos en toda la pagina-->
-<?
+<?php
 		$maxim=12;
 		$acum=0;
 		$max_rel=0;
@@ -116,7 +116,7 @@ mysql_free_result($q_avisos);
 <tr bgcolor="#003366">
 	<td width="100">Tipo de WAR</td><td>Dificultad</td><td width="140">Fecha</td><td>Rival</td><td width="100">Server</td><td>Mapa</td><td>Comentarios</td><td>+ INFO</td>
 </tr>
-<?
+<?php
 $fecha_actual = date("Y-m-d H:i:s");
 //Mostramos las wars confirmadas
 $q_wars = mysql_query("select * from war where aceptado = 1 and fecha > '$fecha_actual' order by fecha desc",$id_connect);
@@ -174,7 +174,7 @@ mysql_free_result($q_wars);
 <tr bgcolor="#333333">
 	<td width="100">Tipo de WAR</td><td>Dificultad</td><td width="140">Fecha</td><td>Rival</td><td width="100">Server</td><td>Mapa</td><td>Comentarios</td><td>+INFO</td>
 </tr>
-<?
+<?php
  $max_rel = $maxim-$acum;
 //Mostramos las wars confirmadas
 $q_wars = mysql_query("select * from war where aceptado = 1 and fecha <= '$fecha_actual' order by fecha desc",$id_connect);
@@ -207,8 +207,8 @@ mysql_free_result($q_wars);
 </table>
 <div align="right"><a href="http://www.natural-evolution.com/evolwars/old_war.php" class="link_verde2">+ Partidos anteriores...</a></div>
 
-<? include "footer_inicial.php"; ?>
-<? include "footer.php"; ?>
+<?php include "footer_inicial.php"; ?>
+<?php include "footer.php"; ?>
 
 </body>
 

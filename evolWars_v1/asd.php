@@ -2,7 +2,7 @@
 include_once "sesion.php";
 @acceso();
 //Solo usuarios de nivel menor a 3 pueden entrar
-if($_SESSION['level'] >= 3)GoTo("index.php");
+if($_SESSION['level'] >= 3)redirigir("index.php");
 ?>
 
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
@@ -42,7 +42,7 @@ if(isset($_POST['addwar']))
 	/*$q_addwar = mysql_query("insert into ew_war (war_arranger,tipo,dificultad,fecha,rival,server,mapa,equipo,comentarios) values ('$wa','$tipo','$dificultad','$fecha','$rival','$server','$mapa','$equipo','$comentarios')",$id_connect);
 	if(mysql_affected_rows($id_connect) != 0) Info("War añadida correctamente");
 	else Info("Error al añadir la war");
-	GoTo("evolwars.php");*/
+	redirigir("evolwars.php");*/
 	echo "<div>$wa</div>";
 	echo "<div>$tipo</div>";
 	echo "<div>$dificultad</div>";
@@ -63,7 +63,7 @@ if(isset($_POST['addwar']))
 	<td colspan="3">Es importante añadir la fecha en formato americano (YYYY-MM-DD HH:MM:SS), gracias</td>
 </tr>
 <tr>
-	<td width="151">Arranger: </td><td colspan="2"><input name="wa" type="text" size="12" disabled value="<? echo $_SESSION['user']; ?>"></td>
+	<td width="151">Arranger: </td><td colspan="2"><input name="wa" type="text" size="12" disabled value="<?php echo $_SESSION['user']; ?>"></td>
 </tr>
 <tr>
 	<td>Tipo: </td><td colspan="2"><select name="tipo" id="tipo">
@@ -126,8 +126,8 @@ if(isset($_POST['addwar']))
         onUpdate       :    catcalc
     });
 </script>
-<? include "footer_inicial.php"; ?>
-<? include "footer.php"; ?>
+<?php include "footer_inicial.php"; ?>
+<?php include "footer.php"; ?>
 
 </body>
 

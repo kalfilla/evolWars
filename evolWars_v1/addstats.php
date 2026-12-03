@@ -1,6 +1,6 @@
 <?php
 include_once "sesion.php";
-if (($_COOKIE['evol_N'] && $_COOKIE['evol_P']) != FALSE) 
+if ((!empty($_COOKIE['evol_N']) && !empty($_COOKIE['evol_P'])) != FALSE)
 {//volvemos a coger la cookie que el navegador tiene generado en el usuario, si el usuario no tiene cookies pasa directamente esta parte y se le genera una nueva.
 	$query = "select * from ew_users";
 	$result = mysql_query($query);
@@ -47,7 +47,7 @@ if(isset($_GET['del']))
 	if(isset($_GET['nombre']))$nombre = $_GET['nombre'];
 	$q_del = mysql_query("DELETE FROM ew_stats WHERE `warid` = $warid AND `player` = '$nombre'",$id_connect);
 	if(mysql_affected_rows($id_connect) == 0) Info("Error al borrar las Stats");
-	GoTo("addstats.php?warid=$warid");
+	redirigir("addstats.php?warid=$warid");
 	
 }
 //Comprobamos si se ha enviado el formulario. En caso afirmativo se añade el resultado.
@@ -67,12 +67,10 @@ if(isset($_POST['addstats']))
 
 	//insertamos los datos
 	$q = mysql_query("insert into ew_stats (`warid`,`player`,`frags`,`frags1`,`frags2`,`deaths`,`deaths1`,`deaths2`,`dif`) values ('$warid','$jugador','$frags_t','$frags1','$frags2','$deaths_t','$deaths1','$deaths2','$diferencia')",$id_connect);
-	//backup
-	$q = mysql_query("insert into ew_stats2 (`warid`,`player`,`frags`,`frags1`,`frags2`,`deaths`,`deaths1`,`deaths2`,`dif`) values ('$warid','$jugador','$frags_t','$frags1','$frags2','$deaths_t','$deaths1','$deaths2','$diferencia')",$id_connect);
-	GoTo("addstats.php?warid=$warid");
+	redirigir("addstats.php?warid=$warid");
 }
 //Si no ha enviado el formulario y no se dispone del ID del partido, se expulsa del script al usuario
-if(!isset($warid))GoTo("evolwars.php");
+if(!isset($warid))redirigir("evolwars.php");
 
 //Información de la war
 $query = mysql_query("select `fecha`,`rival` from ew_results where id = $warid",$id_connect);

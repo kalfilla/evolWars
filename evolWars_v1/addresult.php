@@ -1,6 +1,6 @@
 <?php
 include_once "sesion.php";
-if (($_COOKIE['evol_N'] && $_COOKIE['evol_P']) != FALSE) 
+if ((!empty($_COOKIE['evol_N']) && !empty($_COOKIE['evol_P'])) != FALSE)
 {//volvemos a coger la cookie que el navegador tiene generado en el usuario, si el usuario no tiene cookies pasa directamente esta parte y se le genera una nueva.
 	$query = "select * from ew_users";
 	$result = mysql_query($query);
@@ -67,11 +67,11 @@ if(isset($_POST['addresult']))
 
 	//insertamos los datos
 	$w = mysql_query("update ew_war set stats=1 where id = '$id_war'",$id_connect);
-	$q = mysql_query("insert into ew_results values ('$id_war','$fecha','$squad','$rival','$mapa','$resultado','$ganadas','$perdidas','$arranger','$usuario')",$id_connect);
+	$q = mysql_query("insert into ew_results (id,fecha,squad,rival,mapa,resultado,ganadas,perdidas,arranger,uploader) values ('$id_war','$fecha','$squad','$rival','$mapa','$resultado','$ganadas','$perdidas','$arranger','$usuario')",$id_connect);
 	if(mysql_affected_rows($id_connect) != 0) Info("Resultado añadido correctamente");
 	else Info("Error al añadir el resultado");
 	$warid = $id_war;
-	GoTo("addstats.php?warid=$warid");
+	redirigir("addstats.php?warid=$warid");
 }
 ?>
 <form method="post" action="addresult.php">
@@ -137,8 +137,8 @@ mysql_free_result($q_wars);
     </tr>
   </table>
 </form>
-<? include "footer_inicial.php"; ?>
-<? include "footer.php"; ?>
+<?php include "footer_inicial.php"; ?>
+<?php include "footer.php"; ?>
 </body>
 
 </html>

@@ -2,7 +2,7 @@
 include_once "sesion.php";
 @acceso();
 //Solo usuarios de nivel igual a 0 pueden entrar
-if($_SESSION['level'] != 0)GoTo("index.php");
+if($_SESSION['level'] != 0)redirigir("index.php");
 ?>
 
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
@@ -41,7 +41,7 @@ if(isset($_POST['addresult']))
 	$warid = mysql_insert_id($id_connect);
 	if(mysql_affected_rows($id_connect) != 0) Info("Resultado añadido correctamente");
 	else Info("Error al añadir el resultado");
-	GoTo("addstats.php?warid=$warid");
+	redirigir("addstats.php?warid=$warid");
 }
 ?>
 
@@ -73,8 +73,8 @@ if(isset($_POST['addresult']))
 
 </form>
 
-<? include "footer_inicial.php"; ?>
-<? include "footer.php"; ?>
+<?php include "footer_inicial.php"; ?>
+<?php include "footer.php"; ?>
 
 </body>
 

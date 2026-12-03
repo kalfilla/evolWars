@@ -120,14 +120,14 @@ public function save($obj){
 			$this->squad = new squadM();
 		}
 		$this->squad->setNombre($_POST['_nombre']);
-		$this->squad->setFalta($_POST['_falta']);
+		$this->squad->setFalta(empty($_POST['_falta']) ? time() : strtotime($_POST['_falta']));
 		if(isset($_POST['_baja']))
 			$this->squad->setBaja($_POST['_baja']);
 			else $this->squad->setBaja(0);
 		if(isset($_POST['_fbaja']))
 			$this->squad->setFbaja($_POST['_fbaja']);
 		else $this->squad->setFbaja('');
-		$this->squad->setTeam($_POST['_team']);
+		$this->squad->setTeam((int) ($_POST['_team'] ?? 0) > 0 ? (int) $_POST['_team'] : null);
 	}
 	//Devuelve un array con todos los objetos del tipo especificado.
 	public function listAll(){

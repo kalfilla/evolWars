@@ -130,7 +130,7 @@ class teamDAO implements iDAO{
 		$this->team->setNombre($_POST['_nombre']);
 		$user = $_SESSION["user"];
 		$this->team->setUAlta($user->getId());
-		$this->team->setFalta($_POST['_falta']);
+		$this->team->setFalta(empty($_POST['_falta']) ? time() : strtotime($_POST['_falta']));
 	}
 	//Devuelve un array con todos los objetos del tipo especificado.
 	public function listAll(){

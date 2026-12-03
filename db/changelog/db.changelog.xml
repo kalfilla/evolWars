@@ -11,4 +11,7 @@
     <changeSet id="003-v2-schema" author="evolwars">
         <sqlFile path="003-v2-schema.sql" relativeToChangelogFile="true"/>
     </changeSet>
+    <changeSet id="004-v1-runtime" author="evolwars">
+        <sqlFile path="004-v1-runtime.sql" relativeToChangelogFile="true"/>
+    </changeSet>
 </databaseChangeLog>

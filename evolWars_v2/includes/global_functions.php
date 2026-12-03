@@ -15,22 +15,22 @@
  *	- Las capas de conexión a la base de datos (Manejadores de los modelos) contienen los DAO (DataBase Access Objects)
  *		-> dao.XXX.php (ex. dao.user.php) -> contendrá la clase userDAO
  */
-function __autoload($clase) {
+spl_autoload_register(function ($clase) {
 	if(substr($clase,strlen($clase)-1,strlen($clase))=="M"){
-		$clase = substr($clase,0,strlen($clase)-1);
-		require_once 'includes/'.$clase.'/model.'.$clase.'.php';
+		$clase = strtolower(substr($clase,0,strlen($clase)-1));
+		require_once __DIR__.'/'.$clase.'/model.'.$clase.'.php';
 	} else if(substr($clase,strlen($clase)-3,strlen($clase))=="DAO"){
-		$clase = substr($clase,0,strlen($clase)-3);
-		require_once 'includes/'.$clase.'/dao.'.$clase.'.php';
+		$clase = strtolower(substr($clase,0,strlen($clase)-3));
+		require_once __DIR__.'/'.$clase.'/dao.'.$clase.'.php';
 	} else if(substr($clase,0,1)=="c"){
-		$clase = substr($clase,1,strlen($clase)-1);
-		require_once 'includes/'.$clase.'/class.'.$clase.'.php';
+		$clase = strtolower(substr($clase,1,strlen($clase)-1));
+		require_once __DIR__.'/'.$clase.'/class.'.$clase.'.php';
 	} else if($clase == "global_variables"){
 		require_once 'includes/global_variables.php';
 	} else if($clase == "global_functions"){
 		require_once 'includes/global_functions.php';
 	}
-}
+});
 session_start();
 
 /************ Carga del parametro de sección ******************/
@@ -73,12 +73,12 @@ function redirect($url = ""){
 }
 //Función para codificar los carácteres como por ejemplo ó en -> &oacute;
 function encoding($texto){
-	return htmlentities($texto);
+	return htmlentities($texto, ENT_QUOTES | ENT_SUBSTITUTE, 'ISO-8859-1');
 }
 //Función que devuelve true o false si la string contiene algo o no
 function validaSTR($str){
 	if(isset($str)){
-		if(strlen(trim($str))>0){
+		if(strlen(trim((string) $str))>0){
 			return true;
 		} else {
 			return false;
@@ -145,7 +145,7 @@ class global_functions{
 				}
 			}
 		}
-		return $selectSTR;
+		return $selectSTR . "</select>";
 	}
 	public static function debug($str){
 		 //echo "<div>".$str."</div>";

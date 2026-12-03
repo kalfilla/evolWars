@@ -2,7 +2,7 @@
 include_once "sesion.php";
 @acceso();
 //Solo usuarios de nivel igual a 0 pueden entrar
-if($_SESSION['level'] >= 2)GoTo("index.php");
+if($_SESSION['level'] >= 2)redirigir("index.php");
 ?>
 
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
@@ -36,7 +36,7 @@ if(isset($_POST['adduser']))
 		unset($passw);
 		unset($nivel);
 		Info("Error: El usuario ya existe!");
-		GoTo("evolwars.php");
+		redirigir("evolwars.php");
 	}
 	
 	mysql_query("insert into ew_users (user,pass,level,equipo) values ('$usuario','$passw','$nivel','$equipo')",$id_connect);
@@ -49,7 +49,7 @@ if(isset($_POST['adduser']))
 	unset($usuario);
 	unset($passw);
 	unset($nivel);
-	GoTo("evolwars.php");
+	redirigir("evolwars.php");
 }
 
 ?>
@@ -88,8 +88,8 @@ if(isset($_POST['adduser']))
 
 </form>
 
-<? include "footer_inicial.php"; ?>
-<? include "footer.php"; ?>
+<?php include "footer_inicial.php"; ?>
+<?php include "footer.php"; ?>
 
 </body>
 

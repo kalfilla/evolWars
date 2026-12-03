@@ -1,8 +1,8 @@
-<?
+<?php
 include_once "sesion.php";
 @acceso();
 //Solo usuarios de nivel menor a 2 pueden entrar
-if($_SESSION['level'] > 2)GoTo("index.php");
+if($_SESSION['level'] > 2)redirigir("index.php");
 ?>
 
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
@@ -23,8 +23,8 @@ if(isset($_POST['delwar']))
 	if(isset($_POST['id']))$id = $_POST['id'];
 	if($id != "") $q_delwar = mysql_query("delete from ew_war where id = $id",$id_connect);
 	if(isset($_POST['fecha']))$fecha = $_POST['fecha'];
-	if($fecha != "") $q_delwar = mysql_query("delete from ew_war where fecha like '%$fecha%'",$id_connect);
-	if(isset($_POST['noaceptados']))$noaceptados = $_POST['noaceptados'];
+	if($fecha != "") $q_delwar = mysql_query("delete from ew_war where CAST(fecha AS text) like '%$fecha%'",$id_connect);
+	$noaceptados = $_POST['noaceptados'] ?? '';
 	if($noaceptados == "on") $q_delwar = mysql_query("delete from ew_war where aceptado = 0",$id_connect);
 
 	if(mysql_affected_rows($id_connect) != 0) 
@@ -33,7 +33,7 @@ if(isset($_POST['delwar']))
 		Info("War eliminada correctamente");
 	}
 	else Info("Error al eliminar la war");
-	GoTo("evolwars.php");
+	redirigir("evolwars.php");
 }
 ?>
 
@@ -56,8 +56,8 @@ if(isset($_POST['delwar']))
 
 </form>
 
-<? include "footer_inicial.php"; ?>
-<? include "footer.php"; ?>
+<?php include "footer_inicial.php"; ?>
+<?php include "footer.php"; ?>
 
 </body>
 

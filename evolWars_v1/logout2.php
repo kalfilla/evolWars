@@ -1,4 +1,4 @@
-<?
+<?php
 include_once "sesion.php";
 
 $cookiepassword = "vacio";
@@ -62,7 +62,7 @@ setcookie("evol_P",$cookiepassword,time()+60*60*24*30);
 </table>
 <br>
 <br>
-<? include "footer.php"; ?>
+<?php include "footer.php"; ?>
 
 </body>
 </html>

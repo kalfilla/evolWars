@@ -1,6 +1,6 @@
-<? 
+<?php
 include_once "sesion.php";
-if(isset($_SESSION['user']))GoTo("evolwars.php");
+if(isset($_SESSION['user']))redirigir("evolwars.php");
 ?>
 
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
@@ -51,7 +51,7 @@ if(isset($_SESSION['user']))GoTo("evolwars.php");
 </tr>
 </table>
 
-<? include "footer.php"; ?>
+<?php include "footer.php"; ?>
 
 </body>
 </html>

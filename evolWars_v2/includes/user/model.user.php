@@ -74,10 +74,10 @@ class userM{
 		$this->login=$login;
 	}
 	public function getPass(){
-		return $this->pass;
+		return $this->password;
 	}
 	public function setPass($pass){
-		$this->pass=$pass;
+		$this->password=$pass;
 	}
 	public function getEmail(){
 		return $this->email;
@@ -140,13 +140,10 @@ class userM{
 		$this->poblacion=$poblacion;
 	}
 	public function getNacimiento(){
-		return date('dd/MM/yyyy',$this->nacimiento);
+		return $this->nacimiento ?? '';
 	}
 	public function setNacimiento($nacimiento){
-		$day=(int)substr($nacimiento,0,2);
-		$month=(int)substr($nacimiento,3,2);
-		$year=(int)substr($nacimiento,6,4);
-		$this->nacimiento=mktime(0, 0, 0, $month, $day, $year);
+		$this->nacimiento = $nacimiento;
 	}
 
 }

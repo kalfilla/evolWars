@@ -22,7 +22,8 @@ Conversión aplicada:
 Tablas importadas: `ew_avisos`, `ew_convocados`, `ew_results`, `ew_stats`,
 `ew_users` y `ew_war`. El código v1 también referencia `ew_equipos`, `ew_rangos`
 y `ew_stats2`, ausentes del volcado. No se presentan como tablas recuperadas;
-quedan pendientes para la adaptación de la aplicación.
+la adaptación mínima de v1 obtiene equipos y rangos de los usuarios existentes
+y no mantiene el respaldo `ew_stats2`.
 
 Para regenerar antes de la primera aplicación de Liquibase:
 
@@ -33,6 +34,14 @@ python3 scripts/convert-v1-dump.py
 El conversor está limitado al formato del volcado suministrado: no es una
 herramienta genérica de migración MySQL. No requiere una instancia MySQL.
 No regenerar changesets ya aplicados: añadir una migración nueva.
+
+## v1: campos necesarios para ejecutar las pantallas
+
+[004-v1-runtime.sql](../db/changelog/004-v1-runtime.sql) añade provincia,
+teléfono e imagen a usuarios, squad a resultados y estadísticas de cada mitad.
+El squad se recupera del partido cuando existe; los totales históricos se
+conservan y sus mitades quedan en NULL porque no pueden reconstruirse.
+Los tres changesets de recuperación anteriores no se modifican.
 
 ## v2: reconstrucción inferida
 

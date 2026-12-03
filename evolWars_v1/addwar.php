@@ -2,7 +2,7 @@
 include "sesion.php";
 @acceso();
 //Solo usuarios de nivel menor a 3 pueden entrar
-if($_SESSION['level'] >= 3)GoTo("index.php");
+if($_SESSION['level'] >= 3)redirigir("index.php");
 ?>
 
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
@@ -33,7 +33,7 @@ if(isset($_POST['addwar']))
 	if(isset($_POST['tipo']))$tipo = $_POST['tipo'];
 	if(isset($_POST['dificultad']))$dificultad = $_POST['dificultad'];
 	if(isset($_POST['date']))$fecha = $_POST['date'];
-	if(isset($_POST['extension']))$extension = $_POST['extension'];
+	$extension = $_POST['extension'] ?? 0;
 	if(isset($_POST['rival']))$rival = $_POST['rival'];
 	if(isset($_POST['server']))$server = $_POST['server'];
 	if(isset($_POST['mapa']))$mapa = $_POST['mapa'];
@@ -54,7 +54,7 @@ if(isset($_POST['addwar']))
 			$q_addwar = mysql_query("insert into ew_war (war_arranger,tipo,dificultad,fecha,rival,server,mapa,equipo,comentarios) values ('$wa','$tipo','$dificultad','$fecha2','$rival','$server','$mapa','$equipo','$comentarios')",$id_connect);
 		}
 	}
-	GoTo("confirm.php");
+	redirigir("confirm.php");
 }
 
 ?>
@@ -66,7 +66,7 @@ if(isset($_POST['addwar']))
 	<td colspan="2">Es importante añadir la fecha en formato americano (YYYY-MM-DD HH:MM:SS), gracias</td>
 </tr>
 <tr>
-	<td>Arranger: </td><td><input name="wa" type="text" size="12" disabled value="<? echo $_SESSION['user']; ?>"></td>
+	<td>Arranger: </td><td><input name="wa" type="text" size="12" disabled value="<?php echo $_SESSION['user']; ?>"></td>
 </tr>
 <tr>
 	<td>Tipo: </td><td><select name="tipo" id="tipo">
@@ -116,8 +116,8 @@ if(isset($_POST['addwar']))
 
 </form>
 
-<? include "footer_inicial.php"; ?>
-<? include "footer.php"; ?>
+<?php include "footer_inicial.php"; ?>
+<?php include "footer.php"; ?>
 <script type="text/javascript">
     function catcalc(cal) {
         var date = cal.date;

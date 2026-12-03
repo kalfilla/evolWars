@@ -1,8 +1,8 @@
-<?
+<?php
 include_once "sesion.php";
 @acceso();
 //Solo usuarios de nivel igual a 0 pueden confirmar una war
-if($_SESSION['level'] != 0)GoTo("index.php");
+if($_SESSION['level'] != 0)redirigir("index.php");
 ?>
 
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
@@ -137,7 +137,7 @@ if(isset($_POST['confirm']))
 		}
 	}
 	else Info("Error al confirmar la War");
-	GoTo("evolwars.php");
+	redirigir("evolwars.php");
 }
 ?>
 
@@ -149,7 +149,7 @@ if(isset($_POST['confirm']))
 	<td><div align="center">ID</div></td><td><div align="center">Tipo de War</div></td><td><div align="center">Dificultad</div></td><td><div align="center">Fecha</div></td><td><div align="center">Rival</div></td><td><div align="center">Server</div></td><td><div align="center">Comentarios</div></td>
 </tr>
 
-<?
+<?php
 $q_wars = mysql_query("select * from war where aceptado = 0 and fecha >= now() order by fecha desc",$id_connect);
 for($i=0;$i<mysql_num_rows($q_wars);$i++)
 {
@@ -187,7 +187,7 @@ mysql_free_result($q_wars);
 	<td><div align="center">ID</div></td><td><div align="center">Tipo de War</div></td><td><div align="center">Dificultad</div></td><td><div align="center">Fecha</div></td><td><div align="center">Rival</div></td><td><div align="center">Server</div></td><td><div align="center">Comentarios</div></td>
 </tr>
 
-<?
+<?php
 $q_wars = mysql_query("select * from war where aceptado = 0 and fecha < now() order by fecha desc",$id_connect);
 for($i=0;$i<mysql_num_rows($q_wars);$i++)
 {
@@ -213,7 +213,7 @@ mysql_free_result($q_wars);
 
 </table>
 
-<? include "footer.php"; ?>
+<?php include "footer.php"; ?>
 
 </body>
 

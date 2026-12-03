@@ -1,4 +1,4 @@
-<?
+<?php
 include_once "sesion.php";
 @acceso();
 ?>
@@ -17,7 +17,7 @@ include_once "sesion.php";
 <table width="768" border="0" align="center">
 <tr>
 	<td colspan="2">
-		<? 
+		<?php
 		echo "Bienvenido <b>".$_SESSION['user']."</b>";
 		switch($_SESSION['level'])
 		{
@@ -36,7 +36,7 @@ include_once "sesion.php";
 
 <tr>
 	<td colspan="2" height="50" valign="top">
-	<?
+	<?php
 	//Solicitar una WAR solo lo puede hacer un user de nivel 1 ó 0
 	if($_SESSION['level'] <= 1) 
 	{
@@ -58,7 +58,7 @@ include_once "sesion.php";
 <br>
 <hr color="#FFFFFF" size="2">
 <br>
-<?
+<?php
 $fecha_actual = date("Y-m-d H:i:s");
 ?>
 <!-- MOSTRAMOS LAS WARS QUE SE HAN JUGADO !-->
@@ -80,13 +80,13 @@ $fecha_actual = date("Y-m-d H:i:s");
 	<td class="letra_tabla_jugados">+INFO</td>
 </tr>
 
-<?
+<?php
 if(!isset($_GET['from']))$from = 0;
 else $from = $_GET['from'];
 
-$q_wars = mysql_query("select * from ew_war where aceptado = 1 and fecha <= '$fecha_actual' order by fecha desc limit $from,15",$id_connect);
+$q_wars = mysql_query("select * from ew_war where aceptado = 1 and fecha <= '$fecha_actual' order by fecha desc limit 15 offset $from",$id_connect);
 
-for($i=$max_rel;$i<mysql_num_rows($q_wars);$i++)
+for($i=0;$i<mysql_num_rows($q_wars);$i++)
 {
 	$id = mysql_result($q_wars,$i,"id");
 	$tipo = mysql_result($q_wars,$i,"tipo");
@@ -112,10 +112,10 @@ mysql_free_result($q_wars);
 ?>
 
 </table>
-<div align="right"><a href="http://www.natural-evolution.com/evolwars/old_war.php?from=<?php echo $from+15; ?>" class="link_verde2">[Mostrar más partidos jugados]</a></div>
+<div align="right"><a href="old_war.php?from=<?php echo $from+15; ?>" class="link_verde2">[Mostrar más partidos jugados]</a></div>
 
-<? include "footer_inicial.php"; ?>
-<? include "footer.php"; ?>
+<?php include "footer_inicial.php"; ?>
+<?php include "footer.php"; ?>
 
 </body>
 </html>

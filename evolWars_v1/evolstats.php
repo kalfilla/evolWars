@@ -4,7 +4,7 @@ EVOLWARS - EVOLSTATS
 MUESTRA ESTADÍSTICAS CONTENIDAS EN EW_RESULTS Y EW_STATS DE LA BD
 */
 include_once "sesion.php";
-if (($_COOKIE['evol_N'] && $_COOKIE['evol_P']) != FALSE) 
+if ((!empty($_COOKIE['evol_N']) && !empty($_COOKIE['evol_P'])) != FALSE)
 {//volvemos a coger la cookie que el navegador tiene generado en el usuario, si el usuario no tiene cookies pasa directamente esta parte y se le genera una nueva.
 	$query = "select * from ew_users";
 	$result = mysql_query($query);
@@ -150,7 +150,7 @@ function getTotalRounds($id_connect){
 		$player = mysql_result($q,$i,"player");
 		$frags = mysql_result($q,$i,"frags");
 		$deaths = mysql_result($q,$i,"deaths");
-		$fpd = round($frags / $deaths,2);
+		$fpd = ($deaths == 0 ? $frags : round($frags / $deaths,2));
 		if($frags > $maxfrags) //Mas Deaths
 		{
 			$maxfrags = $frags;
@@ -250,7 +250,7 @@ for($i=0;$i<mysql_num_rows($q);$i++)
 	if($nivel_user <= 2)
 	{ ?>	
 	<td align="center">
-	<a style='cursor:pointer' href="addstats.php?warid=<?php echo "$id"; ?><?php echo "$jugador"; ?>" class="link_nada"><img title="Editar los frags del partido" alt="Editar los frags del partido" src="img/edit.gif" width="13" height="13" border="0" class="link_contraste"></a>
+	<a style='cursor:pointer' href="addstats.php?warid=<?php echo "$id"; ?>" class="link_nada"><img title="Editar los frags del partido" alt="Editar los frags del partido" src="img/edit.gif" width="13" height="13" border="0" class="link_contraste"></a>
 	<a href="#"><img src="img/edit_x.gif" alt="Editar el partido" width="13" height="13" border="0" class="link_contraste" title="Editar el resultado del partido" onClick="<?php ventana("modif_partido.php?warid=$id","Algo","765","200"); ?>"></a>
 	<a href="#"><img src="img/del_stats.png" alt="Editar el partido" width="13" height="13" border="0" class="link_contraste" title="Editar el partido" onClick="<?php ventana("confirm_delete.php?warid=$id","Algo","230","144"); ?>"></a></td>
 </tr>
@@ -265,8 +265,8 @@ for($i=0;$i<mysql_num_rows($q);$i++)
 </table>
 
 
-<? include "footer_inicial.php"; ?>
-<? include "footer.php"; ?>
+<?php include "footer_inicial.php"; ?>
+<?php include "footer.php"; ?>
 
 </body>
 

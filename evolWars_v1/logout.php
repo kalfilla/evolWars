@@ -1,4 +1,4 @@
-<?
+<?php
 /*
 AUTOR: Hr0d1C (Pr0xNT4@hotmail.com)
 FECHA: 14/05/06

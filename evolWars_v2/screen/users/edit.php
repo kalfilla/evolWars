@@ -4,7 +4,7 @@
 	/* Cargaremos un objeto usuario
 	 * Este PHP funciona juntamente con el users.php
 	 */
-	$userId = $_REQUEST["userId"]; //Recuperamos la id
+	$userId = ($_REQUEST["userId"] ?? $_SESSION["user"]->getId()); //Recuperamos la id
 	$userDao = new userDAO(new cBD()); //Cargamos el Dao
 	if (!$userDao->load($userId)){ // Cargamos el objeto, si va mal tenemos el IF
 		$isUser = false;

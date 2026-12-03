@@ -7,11 +7,11 @@
 class global_variables
 {
 	//Variables de configuración para la BBDD
-	public static $bd_servidor = "natural-evolution.es"; //IP o nombre del servidor destino
-	public static $bd_port = "3306"; //Dejar por defecto
-	public static $bd_usuario = "ew_web"; //Usuario autorizado de la bbdd USAMOS EL USUARIO WEB, este solo puede ejecutar consultas/inserts/updates/deletes
-	public static $bd_password = "ew_w4rs"; //ContraseÃ±a a utilizar en la bbdd para $usuario
-	public static $bd_bbdd = "evol_evolwars"; //Nombre de la base de datos atacada
+	public static $bd_servidor;
+	public static $bd_port;
+	public static $bd_usuario;
+	public static $bd_password;
+	public static $bd_bbdd;
 	//Variables para los parametros de los Statements de la bD
 	public static $STATEMENT_TYPE_INTEGER =	'i';
 	public static $STATEMENT_TYPE_DOUBLE =	'd';
@@ -29,6 +29,12 @@ class global_variables
 	public static $title = "evolWars 2.0b";
 	public static $title_section = "";
 }
+
+global_variables::$bd_servidor = getenv('PGHOST') ?: 'postgres';
+global_variables::$bd_port = getenv('PGPORT') ?: '5432';
+global_variables::$bd_usuario = getenv('PGUSER') ?: 'evolwars';
+global_variables::$bd_password = getenv('PGPASSWORD') ?: '';
+global_variables::$bd_bbdd = getenv('PGDATABASE') ?: 'evolwars';
 
 $action = ""; //Variable que nos definirá que acción ejecutaremos dentro de cada sección del eW.
 $reqCode = ""; //Variable de sección para el WebService

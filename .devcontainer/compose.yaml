@@ -8,8 +8,6 @@ services:
     command: ["bash", "/workspaces/evolWars/.devcontainer/start-php.sh"]
     volumes:
       - ..:/workspaces/evolWars:cached
-      - ../evolWars_v1:/workspaces/evolWars/evolWars_v1:ro
-      - ../evolWars_v2:/workspaces/evolWars/evolWars_v2:ro
     environment:
       PGHOST: postgres
       PGPORT: "5432"

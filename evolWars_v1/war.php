@@ -1,4 +1,4 @@
-<?
+<?php
 //VERSIÓN REVISADA Y CORREGIDA BY HR0D1C A 5 DE MARZO DE 2007
 
 include_once "sesion.php";
@@ -28,7 +28,7 @@ if(isset($_POST['addme']))
 	$q_convocados = mysql_query("insert into ew_convocados (user,war,joined,status) values ('$candidato',$war,'$cuando','$estado')",$id_connect);
 	if(mysql_affected_rows($id_connect) != 0) Info("Has sido añadido a la lista de candidatos");
 	else Info("Error al añadirte a la lista de candidatos");
-	GoTo("evolwars.php");
+	redirigir("evolwars.php");
 }
 
 //Mostramos información del a WAR
@@ -39,25 +39,25 @@ if(mysql_num_rows($q_comprueba) == 0)
 {
 	mysql_free_result($q_comprueba);
 	Info("Esta war no existe o no ha sido aceptada todavía");
-	GoTo("evolwars.php");
+	redirigir("evolwars.php");
 }
 mysql_free_result($q_comprueba);
 
 $q_infowar = mysql_query("select fecha,rival from ew_war where id = '$war'",$id_connect);
-$cuando = mysql_result($q_infowar,$i,"fecha");
-$rival = mysql_result($q_infowar,$i,"rival");
+$cuando = mysql_result($q_infowar,0,"fecha");
+$rival = mysql_result($q_infowar,0,"rival");
 mysql_free_result($q_infowar);
 ?>
 
 <table bgcolor="#003366" width="100%" border="0" align="center">
 <tr height="50" valign="middle">
-	<td colspan="5">Listado de jugadores disponibles / no disponibles para la WAR - Rival: <? echo $rival; ?> - Fecha: <? echo $cuando; ?></td>
+	<td colspan="5">Listado de jugadores disponibles / no disponibles para la WAR - Rival: <?php echo $rival; ?> - Fecha: <?php echo $cuando; ?></td>
 </tr>
 <tr>
 	<td>User Name</td><td>Nick Name</td><td>Team Position</td><td>Fecha de adición</td><td>Estado</td>
 </tr>
 
-<?
+<?php
 $q_convocados = mysql_query("select `user`,`joined`,`status` from ew_convocados where war = $war order by `joined` desc",$id_connect);
 $flag=0;
 for($i=0;$i<mysql_num_rows($q_convocados);$i++)
@@ -114,8 +114,8 @@ else
 		<tr height="100" valign="middle">
 			<td>
 			Por favor, indica tu disponibilidad para jugar el partido seleccionado: 
-			<input type="hidden" value="<? echo $_SESSION['user']; ?>" name="candidato" id="candidato">
-			<input type="hidden" value="<? echo $war; ?>" name="war" id="war">
+			<input type="hidden" value="<?php echo $_SESSION['user']; ?>" name="candidato" id="candidato">
+			<input type="hidden" value="<?php echo $war; ?>" name="war" id="war">
 			</td>
 			<td><select name="estado"><option value="disponible">Disponible</option><option value="nodisponible">No disponible</select></td>
 			<td><input type="submit" name="addme" value="Aceptar"></td>
@@ -124,12 +124,12 @@ else
 		
 		</form>
 		
-		<? 
+		<?php
 	}
 }
 ?>
-<? include "footer_inicial.php"; ?>
-<? include "footer.php"; ?>
+<?php include "footer_inicial.php"; ?>
+<?php include "footer.php"; ?>
 
 
 </body>

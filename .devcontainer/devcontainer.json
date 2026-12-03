@@ -2,6 +2,9 @@
   "name": "evolWars · PHP + PostgreSQL",
   "dockerComposeFile": "compose.yaml",
   "service": "php",
+  "securityOpt": [
+    "seccomp=unconfined"
+  ],
   "runServices": [
     "php",
     "postgres",
@@ -11,6 +14,11 @@
   "remoteUser": "vscode",
   "updateRemoteUserUID": true,
   "shutdownAction": "stopCompose",
+  "mounts": [
+    "source=codex-config,target=/home/vscode/.codex,type=volume",
+    "source=/usr/local/share/ca-certificates,target=/tmp/host-ca-certificates,type=bind,readonly",
+    "source=${localEnv:HOME}/.codex,target=/home/vscode/.codex,type=bind"
+  ],
   "forwardPorts": [
     1455,
     1457,
@@ -75,10 +83,6 @@
       "settings": {
         "php.validate.executablePath": "/usr/local/bin/php",
         "intelephense.environment.phpVersion": "8.3.0",
-        "files.readonlyInclude": {
-          "**/evolWars_v1/**": true,
-          "**/evolWars_v2/**": true
-        },
         "remote.restoreForwardedPorts": true
       }
     }
@@ -101,5 +105,14 @@
       "version": "24"
     }
   },
-  "overrideCommand": false
+  "overrideCommand": false,
+  "postCreateCommand": "sudo cp -r /tmp/host-ca-certificates/. /usr/local/share/ca-certificates/ && sudo update-ca-certificates",
+  "remoteEnv": {
+    "CODEX_HOME": "/home/vscode/.codex",
+    "CODEX_CA_CERTIFICATE": "/etc/ssl/certs/ca-certificates.crt",
+    "SSL_CERT_FILE": "/etc/ssl/certs/ca-certificates.crt",
+    "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/ca-certificates.crt",
+    "REQUESTS_CA_BUNDLE": "/etc/ssl/certs/ca-certificates.crt",
+    "CURL_CA_BUNDLE": "/etc/ssl/certs/ca-certificates.crt"
+  }
 }

@@ -1,9 +1,9 @@
-<? 
+<?php
 include_once "sesion.php";
 // 1.recogemos las cookies y las comparamos con la informacion contenida en la DB
 // 2.comprobamos la contraseña introducida en la cookie
 // 3.rellenamos los campos de la variable global session
-if (($_COOKIE['evol_N'] && $_COOKIE['evol_P']) != FALSE)
+if ((!empty($_COOKIE['evol_N']) && !empty($_COOKIE['evol_P'])) != FALSE)
 {
 	$query = "select * from ew_users";
 	$result = mysql_query($query);
@@ -20,7 +20,7 @@ if (($_COOKIE['evol_N'] && $_COOKIE['evol_P']) != FALSE)
 	}
 
 }
-if(isset($_SESSION['user']))GoTo("evolwars.php");
+if(isset($_SESSION['user']))redirigir("evolwars.php");
 ?>
 
 
@@ -77,7 +77,7 @@ if(isset($_SESSION['user']))GoTo("evolwars.php");
 </table>
 <br>
 <br>
-<? include "footer.php"; ?>
+<?php include "footer.php"; ?>
 
 </body>
 </html>

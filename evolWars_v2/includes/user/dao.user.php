@@ -92,21 +92,7 @@ class userDAO implements iDAO{
 		$result = $this->con->consultarSQLParams("select * from `ew_users` where users_id= ?",$id);
 		if($result->num_rows == 1){
 			$row = $result->fetch_assoc();
-			$this->user->setId($row["users_id"]);
-			$this->user->setLogin($row["users_login"]);
-			$this->user->setPass($row["users_password"]);
-			$this->user->setEmail($row["users_email"]);
-			$this->user->setLevel($row["users_level"]);
-			$this->user->setNick($row["users_nick"]);
-			$this->user->setSquad($row["users_squad"]);
-			$this->user->setRank($row["users_rango"]);
-			$this->user->setNombre($row["users_nombre"]);
-			$this->user->setApellido1($row["users_apellido1"]);
-			$this->user->setApellido2($row["users_apellido2"]);
-			$this->user->setComunidad($row["users_comunidad"]);
-			$this->user->setProvincia($row["users_provincia"]);
-			$this->user->setPoblacion($row["users_poblacion"]);
-			$this->user->setNacimiento($row["users_nacimiento"]);
+			$this->setByBD($row);
 			return true;
 		} else { return false; }
 	}
@@ -169,7 +155,6 @@ class userDAO implements iDAO{
 		$this->user->setEmail($_POST['_email']);
 		$this->user->setLevel($_POST['_level']);
 		$this->user->setNick($_POST['_nick']);
-		$this->user->setNick($_POST['_isAdmin']);
 		$this->user->setNombre($_POST['_nombre']);
 		$this->user->setApellido1($_POST['_apellido1']);
 		$this->user->setApellido2($_POST['_apellido2']);

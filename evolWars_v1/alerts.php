@@ -1,8 +1,8 @@
-<?
+<?php
 include_once "sesion.php";
 @acceso();
 //Solo usuarios de nivel war arranger o admin pueden entrar
-if($_SESSION['level'] > 1)GoTo("index.php");
+if($_SESSION['level'] > 1)redirigir("index.php");
 ?>
 
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
@@ -24,19 +24,19 @@ if(isset($_GET['delete']))
  	mysql_query("delete from ew_avisos where id = $avisoid",$id_connect);
 	if(mysql_affected_rows($id_connect) != 0) Info("Aviso borrado");
 	else Info("Error al borrar el aviso");
-	GoTo("evolwars.php");
+	redirigir("evolwars.php");
 }
 
 if(isset($_POST['add']))
 {
 	if(isset($_POST['aviso']))$aviso = $_POST['aviso'];
 	if(isset($_POST['prioridad']))$prioridad = $_POST['prioridad'];
-	$fecha = date("y-m-d h:i:s");
+	$fecha = date("Y-m-d H:i:s");
 	$usuario = $_SESSION['user'];
 	mysql_query("insert into ew_avisos (user,aviso,fecha,prioridad) values ('$usuario','$aviso','$fecha',$prioridad)",$id_connect);
 	if(mysql_affected_rows($id_connect) != 0) Info("Aviso añadido correctamente");
 	else Info("Error al añadir el aviso");
-	GoTo("evolwars.php");
+	redirigir("evolwars.php");
 }
 ?>
 
@@ -61,8 +61,8 @@ if(isset($_POST['add']))
 
 </form>
 
-<? include "footer_inicial.php"; ?>
-<? include "footer.php"; ?>
+<?php include "footer_inicial.php"; ?>
+<?php include "footer.php"; ?>
 
 </body>
 

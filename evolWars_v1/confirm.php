@@ -1,8 +1,8 @@
-<?
+<?php
 include_once "sesion.php";
 @acceso();
 //Solo usuarios de nivel igual a 0 pueden confirmar una war
-if($_SESSION['level'] > 2)GoTo("index.php");
+if($_SESSION['level'] > 2)redirigir("index.php");
 ?>
 
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
@@ -22,13 +22,11 @@ if(isset($_POST['confirm']))
 	$q_wars = mysql_query("select * from ew_war where aceptado = 0 and fecha >= now() order by fecha",$id_connect);
 	for($k=0;$k<mysql_num_rows($q_wars);$k++)
 	{
-		echo "<div> lalala $i</div>";
 		if(isset($_POST['selector'.$k]))
 		{
 			$id = $_POST['selector'.$k];
 			//if(isset($_POST['id']))$id = $_POST['id'];
 			//Se confirma la war
-			echo "<div>yeye $id</div>";
 			$q_confirm = mysql_query("update ew_war set aceptado=1 where id=$id",$id_connect);
 			if(mysql_affected_rows($id_connect) != 0) 
 			{
@@ -170,9 +168,9 @@ if(isset($_POST['confirm']))
 					}
 				}
 			}
-			GoTo("evolwars.php");
 		}
 	}
+	redirigir("evolwars.php");
 }
 ?>
 
@@ -193,7 +191,7 @@ if(isset($_POST['confirm']))
 	<td width="324"><div align="center">Comentarios</div></td>
 </tr>
 
-<?
+<?php
 $q_wars = mysql_query("select * from ew_war where aceptado = 0 and fecha >= now() order by fecha",$id_connect);
 for($i=0;$i<mysql_num_rows($q_wars);$i++)
 {
@@ -240,7 +238,7 @@ mysql_free_result($q_wars);
 	<td width="324"><div align="center">Comentarios</div></td>
 </tr>
 
-<?
+<?php
 $q_wars = mysql_query("select * from ew_war where aceptado = 0 and fecha < now() order by fecha desc",$id_connect);
 for($i=0;$i<mysql_num_rows($q_wars);$i++)
 {
@@ -250,6 +248,7 @@ for($i=0;$i<mysql_num_rows($q_wars);$i++)
 	$fecha = mysql_result($q_wars,$i,"fecha");
 	$rival = mysql_result($q_wars,$i,"rival");
 	$server = mysql_result($q_wars,$i,"server");
+	$equipo = mysql_result($q_wars,$i,"equipo");
 	$comentarios = mysql_result($q_wars,$i,"comentarios");
 	echo "<tr bgcolor=#666666 title='Esta war tiene identificacion: $id'>";
 	echo "<td align=center><b>$id</b></td>";
@@ -267,8 +266,8 @@ mysql_free_result($q_wars);
 
 </table>
 
-<? include "footer_inicial.php"; ?>
-<? include "footer.php"; ?>
+<?php include "footer_inicial.php"; ?>
+<?php include "footer.php"; ?>
 
 </body>
 

@@ -1,6 +1,6 @@
-<?
+<?php
 include "sesion.php";
-if (($_COOKIE['evol_N'] && $_COOKIE['evol_P']) != FALSE) 
+if ((!empty($_COOKIE['evol_N']) && !empty($_COOKIE['evol_P'])) != FALSE)
 {//volvemos a coger la cookie que el navegador tiene generado en el usuario, si el usuario no tiene cookies pasa directamente esta parte y se le genera una nueva.
 	$query = "select * from ew_users";
 	$result = mysql_query($query);
@@ -19,6 +19,7 @@ if (($_COOKIE['evol_N'] && $_COOKIE['evol_P']) != FALSE)
 	}
 
 }
+acceso();
 $result = mysql_query("select * from ew_users"); //generamos la cookie nuevamente en el navegador v 1.6
 $num_results = mysql_num_rows($result);
 for ($i=0; $i <$num_results; $i++)
@@ -49,7 +50,7 @@ setcookie("evol_P",$cookiepassword,time()+60*60*24*30);
 <table width="768" border="0" align="center">
 <tr>
 	<td colspan="2">
-		<? 
+		<?php
 		echo "Bienvenido <a class=\"link_verde2\" href=\"cuenta.php\"><b>".$_SESSION['nick']."</b></a>";
 		switch($_SESSION['level'])
 		{
@@ -72,7 +73,7 @@ setcookie("evol_P",$cookiepassword,time()+60*60*24*30);
 
 <tr>
 <td colspan="2" height="50" valign="top">
-<?
+<?php
 if($_SESSION['level'] <= 2) 
 {
 	echo "<a class=link_verde href=addwar.php>Nueva War</a>";
@@ -82,9 +83,9 @@ if($_SESSION['level'] <= 2)
 	if($_SESSION['level'] == 1 || $_SESSION['level'] == 0)
 	{
 		
-		echo " | <a class=link_verde  href=adduser.php>Añadir usuario</a>";
+		echo " | <a class=link_verde  href=adduser.php>Aï¿½adir usuario</a>";
 		echo " | <a class=link_verde  href=deluser.php>Eliminar usuario</a>";
-		echo " | <a class=link_verde  href=alerts.php>Añadir un aviso</a>";
+		echo " | <a class=link_verde  href=alerts.php>Aï¿½adir un aviso</a>";
 	}
 }
 if($_SESSION['level'] == 3)
@@ -101,7 +102,7 @@ if($_SESSION['level'] == 3)
 
 <table width="100%" border="0" align="center">
 <tr>
-<?
+<?php
 //Mostramos las wars confirmadas
 $q_avisos = mysql_query("select * from ew_avisos order by prioridad asc,fecha desc",$id_connect);
 
@@ -139,7 +140,7 @@ mysql_free_result($q_avisos);
 <hr color="#FFFFFF" size="2">
 <br>
 <!-- Calculo dinamico de partidos en toda la pagina-->
-<?
+<?php
 		$maxim=12;
 		$acum=0;
 		$max_rel=0;
@@ -148,7 +149,7 @@ mysql_free_result($q_avisos);
 <table width="100%" border="0" align="center">
 <tr align="center">
 	<td colspan="100%">
-	#### Próximos encuentros #### <br> <hr>
+	#### Prï¿½ximos encuentros #### <br> <hr>
 	</td>
 </tr>
 <tr bgcolor="#EDAB00">
@@ -163,7 +164,7 @@ mysql_free_result($q_avisos);
 	<td width="120"class="letra_tabla_nuevos">+ INFO</td>
 </tr>
 
-<?
+<?php
 $fecha_actual = date("Y-m-d H:i:s");
 //Establecemos unos valores a la hora de hacer las querys, nos ara las selec en base al nivel del usuario 0, o sino en base al euipo que pertenece
 $nivel=$_SESSION['level'];
@@ -194,33 +195,33 @@ for($i=0;$i<mysql_num_rows($q_wars);$i++)
 	{
 		if($tipo == 'Entreno')
 		{ 
-			echo "<tr bgcolor=#0e8a01 title='La identificación de esta war es: $id'>"; //Pinta verde entreno
+			echo "<tr bgcolor=#0e8a01 title='La identificaciï¿½n de esta war es: $id'>"; //Pinta verde entreno
 		}
 		else
 		{
-			echo "<tr bgcolor=#a31616 title='La identificación de esta war es: $id'>"; //Pinta Rojo
+			echo "<tr bgcolor=#a31616 title='La identificaciï¿½n de esta war es: $id'>"; //Pinta Rojo
 		}
 	}
 	if($equipo == 'B' || $equipo == 'b' || $equipo == 'B.BoyZ') //Introducir los valores condicionales para los diferentes squads
 	{
 		if($tipo == 'Entreno')
 		{ 
-			echo "<tr bgcolor=#0e8a01 title='La identificación de esta war es: $id'>"; //Pinta verde entreno
+			echo "<tr bgcolor=#0e8a01 title='La identificaciï¿½n de esta war es: $id'>"; //Pinta verde entreno
 		}
 		else
 		{
-			echo "<tr bgcolor=#041c72 title='La identificación de esta war es: $id'>"; //Pinta Azul Fuerte
+			echo "<tr bgcolor=#041c72 title='La identificaciï¿½n de esta war es: $id'>"; //Pinta Azul Fuerte
 		}
 	}
 	if($equipo == 'DOD' || $equipo == 'dod') //Introducir los valores condicionales para los diferentes squads
 	{
 		if($tipo == 'Entreno')
 		{ 
-			echo "<tr bgcolor=#0e8a01 title='La identificación de esta war es: $id'>"; //Pinta verde entreno
+			echo "<tr bgcolor=#0e8a01 title='La identificaciï¿½n de esta war es: $id'>"; //Pinta verde entreno
 		}
 		else
 		{
-			echo "<tr bgcolor=#000000 title='La identificación de esta war es: $id'>"; //Pinta Rojo
+			echo "<tr bgcolor=#000000 title='La identificaciï¿½n de esta war es: $id'>"; //Pinta Rojo
 		}
 	}
 	echo "<td align=center><b>$tipo</td>";
@@ -241,7 +242,7 @@ mysql_free_result($q_wars);
 </table>
 
 <div align="right">
-<a href="http://www.natural-evolution.com/evolwars/old_war.php" class="link_verde2">[Mostrar los partidos jugados]</a>
+<a href="old_war.php" class="link_verde2">[Mostrar los partidos jugados]</a>
 </div>
 <table align="center" width="125" height="125" border="0" cellpadding="0" cellspacing="0">
 	<tr>
@@ -273,8 +274,8 @@ mysql_free_result($q_wars);
 			<img src="img/pollito_09.png" width="105" height="11" alt=""></td>
 	</tr>
 </table>
-<? include "footer_inicial.php"; ?>
-<? include "footer.php"; ?>
+<?php include "footer_inicial.php"; ?>
+<?php include "footer.php"; ?>
 
 </body>
 

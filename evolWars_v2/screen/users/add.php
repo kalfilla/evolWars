@@ -121,7 +121,7 @@
 			<td><input id="_nick" name="_nick" type="text" class="" maxlength="15" /></td>
 		</tr>
 		<tr>
-			<td colspan="3">Sóc Admin: <? echo($_SESSION["user"]->getEmail()) ?></td>
+			<td colspan="3">Sóc Admin: <?php echo($_SESSION["user"]->getEmail()) ?></td>
 		</tr>
 		<tr>
 			<td style="text-align: right">Nivel (poderes en el eW):</td>
@@ -159,7 +159,7 @@
 							<td style="text-align: right">Rango (dentro del Squad):</td>
 							<td></td>
 							<td>
-								<?php print(global_functions::pintarSelect("select `rango_id` as `id`, `rango_nombre` as `nombre` from `ew_rango`","_squad","","","",true,"")); ?>
+								<select id="_rango" name="_rango" disabled="disabled"><option value="">No disponible</option></select>
 							</td>
 						</tr>
 					</table>

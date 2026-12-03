@@ -1,8 +1,8 @@
-<? 
+<?php
 include_once "sesion.php";
 //recargamos las cookies, por si acaso el usuario a perdido la variable session. 
 if(isset($_GET['usuario']))$_SESSION['user'] = $_GET['usuario']; //Hago esta recarga porque a veces perdia la variable session
-if (($_COOKIE['evol_N'] && $_COOKIE['evol_P']) != FALSE) 
+if ((!empty($_COOKIE['evol_N']) && !empty($_COOKIE['evol_P'])) != FALSE)
 {//volvemos a coger la cookie que el navegador tiene generado en el usuario, si el usuario no tiene cookies pasa directamente esta parte y se le genera una nueva.
 	$query = "select * from ew_users";
 	$result = mysql_query($query);
@@ -21,6 +21,7 @@ if (($_COOKIE['evol_N'] && $_COOKIE['evol_P']) != FALSE)
 	}
 
 }
+acceso();
 $result = mysql_query("select * from ew_users"); //generamos la cookie nuevamente en el navegador v 1.6
 $num_results = mysql_num_rows($result);
 for ($i=0; $i <$num_results; $i++)
@@ -39,6 +40,9 @@ setcookie("evol_P",$cookiepassword,time()+60*60*24*30);
 // Comprobamos la opcion que tiene seleccionada el usuario y recogemos el target.
 // Si es la opcion show (mostrar) o la opcion edit. Si no es ninguna de estas dos consideramos que se esta editando
 // Tambien cargaremos unas variables de control que nos ayudaran a evitar posibles atakes.
+$show = 0;
+$editor = 0;
+$propio = 0;
 if(isset($_GET['show']))
 {
 	$user_consultado = $_GET['show'];
@@ -121,21 +125,21 @@ echo "<div>$web || $steamid || $equipo || $rango || $descripcion || $imagen</div
 		<?php
 		//Hacemos la llamada a la base de datos con el $user_consultado que nos devolvera los valores almacenados.
 		$q_apodo = mysql_query("select * from ew_users where user = '$user_consultado'",$id_connect);
-		$apodo = mysql_result($q_apodo,0,apodo);
-		$nivel = mysql_result($q_apodo,0,level);
-		$nombre = mysql_result($q_apodo,0,nombre);
-		$apellidos = mysql_result($q_apodo,0,apellidos);
-		$nacimiento = mysql_result($q_apodo,0,nacimiento);
-		$localidad = mysql_result($q_apodo,0,localidad);
-		$provincia = mysql_result($q_apodo,0,provincia);
-		$email = mysql_result($q_apodo,0,email);
-		$telf = mysql_result($q_apodo,0,telefono);
-		$web = mysql_result($q_apodo,0,web);
-		$steamid = mysql_result($q_apodo,0,steamid);
-		$equipo = mysql_result($q_apodo,0,equipo);
-		$rango = mysql_result($q_apodo,0,rango);
-		$descripcion = mysql_result($q_apodo,0,descripcion);
-		$imagen = mysql_result($q_apodo,0,imagen);
+		$apodo = mysql_result($q_apodo,0,'apodo');
+		$nivel = mysql_result($q_apodo,0,'level');
+		$nombre = mysql_result($q_apodo,0,'nombre');
+		$apellidos = mysql_result($q_apodo,0,'apellidos');
+		$nacimiento = mysql_result($q_apodo,0,'nacimiento');
+		$localidad = mysql_result($q_apodo,0,'localidad');
+		$provincia = mysql_result($q_apodo,0,'provincia');
+		$email = mysql_result($q_apodo,0,'email');
+		$telf = mysql_result($q_apodo,0,'telefono');
+		$web = mysql_result($q_apodo,0,'web');
+		$steamid = mysql_result($q_apodo,0,'steamid');
+		$equipo = mysql_result($q_apodo,0,'equipo');
+		$rango = mysql_result($q_apodo,0,'rango');
+		$descripcion = mysql_result($q_apodo,0,'descripcion');
+		$imagen = mysql_result($q_apodo,0,'imagen');
 		mysql_free_result($q_apodo);
 		//Liberamos la query
 		echo "Bienvenido <a class=\"link_verde2\" href=\"cuenta.php\"><b>".$_SESSION['nick']."</b></a>";
@@ -159,7 +163,7 @@ echo "<div>$web || $steamid || $equipo || $rango || $descripcion || $imagen</div
 </tr>
 
 <tr>
-<td colspan="2" valign="top"><?
+<td colspan="2" valign="top"><?php
 if($_SESSION['level'] <= 2) 
 {
 	echo "<a class=link_verde href=addwar.php>Nueva War</a>";
@@ -241,7 +245,7 @@ if($_SESSION['level'] == 3)
                   E:
 				  <?php 
 				  //Esta inyeccion de codigo PHP corresponde a un formulario select que se crea completmanete dinamicamente y que tiene en cuenta las reestricciones de nivel y las diferentes opcion de SHOW o EDIT.
-				  	$q_equipo = mysql_query("select nombre from ew_equipos",$id_connect);
+					$q_equipo = mysql_query("select distinct equipo as nombre from ew_users where equipo <> '' order by equipo",$id_connect);
 				    if($_SESSION['level'] <= 1 && $show != 1) echo "<select name=\"equipo\" class=\"tex_input_acc\">";
 					else 
 					{
@@ -250,7 +254,7 @@ if($_SESSION['level'] == 3)
 					} 
                     for($i=0;$i<mysql_num_rows($q_equipo);$i++)
 					{
-						$valor = mysql_result($q_equipo,$i,nombre);
+						$valor = mysql_result($q_equipo,$i,'nombre');
 						if(strcmp($equipo,$valor)==0) echo "<option value=\"$valor\" selected >$valor</option>";
 						else echo "<option value=\"$valor\">$valor</option>";
 					}
@@ -261,7 +265,7 @@ if($_SESSION['level'] == 3)
                   <label>
                   R:
                   <?php
-				  	$q_rangos = mysql_query("select rango from ew_rangos",$id_connect);
+					$q_rangos = mysql_query("select distinct rango from ew_users where rango <> '' order by rango",$id_connect);
 				    if($_SESSION['level'] <= 1 && $show != 1) echo "<select name=\"rango\" class=\"tex_input_acc\">";
 					else 
 					{
@@ -270,7 +274,7 @@ if($_SESSION['level'] == 3)
 					} 
                     for($i=0;$i<mysql_num_rows($q_rangos);$i++)
 					{
-						$valor = mysql_result($q_rangos,$i,rango);
+						$valor = mysql_result($q_rangos,$i,'rango');
 						if(strcmp($rango,$valor)==0) echo "<option value=\"$valor\" selected >$valor</option>";
 						else echo "<option value=\"$valor\">$valor</option>";
 					}

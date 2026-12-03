@@ -72,10 +72,43 @@ Al cerrar el devcontainer se detienen los servicios; el volumen conserva los dat
 
 ## Estado de las aplicaciones antiguas
 
-**La base está convertida; las aplicaciones PHP todavía no están portadas.**
-La v1 usa `mysql_*`, eliminado de PHP moderno. La v2 usa `mysqli` y SQL MySQL.
-Además hay errores preexistentes y referencias a tablas ausentes del volcado.
-Cambiar la conexión por sí solo no permite ejecutarlas con PostgreSQL.
+La v1 tiene una adaptación mínima a PHP 8.3 y PostgreSQL conservando sus
+pantallas. [La conexión](evolWars_v1/conexion.php) usa `PG*` y el esquema
+`legacy_v1`; [el puente de compatibilidad](evolWars_v1/legacy_db.php) mantiene
+las llamadas de datos originales. La migración `004-v1-runtime` añade los campos
+que usan las pantallas posteriores al volcado; las estadísticas históricas por
+mitad quedan vacías porque solo se recuperaron totales. Los selectores de equipos
+y rangos se obtienen de los usuarios existentes. No se crea la tabla de respaldo
+`ew_stats2`, ausente del volcado.
+
+Con el servidor v1 y las migraciones arrancados, ejecuta desde el devcontainer:
+
+```bash
+python3 scripts/check-v1.py
+```
+
+[La comprobación](scripts/check-v1.py) recorre login, pantallas, confirmación,
+convocatorias, resultados, estadísticas y edición/borrado con registros temporales
+que elimina al terminar. No comprueba la entrega de correo externo.
+
+La v2 tiene una adaptación mínima a PHP 8.3 y PostgreSQL: carga de clases,
+login, sesión, cookie «recordarme» y altas de usuarios, equipos y squads.
+La conexión usa las variables `PG*` del entorno y exclusivamente `legacy_v2`.
+Se conservan las pantallas y el protocolo de contraseñas original.
+El selector de rangos está desactivado porque no existe la tabla `ew_rango`;
+las funciones originales sin implementar (listados, bajas y edición completa)
+siguen pendientes.
+
+La base v2 se reconstruyó sin usuarios. Para crear una cuenta administradora,
+ejecuta desde la raíz del repositorio dentro del devcontainer:
+
+```bash
+php scripts/create-v2-user.php admin
+```
+
+[El script](scripts/create-v2-user.php) solicita una contraseña sin mostrarla
+(1–15 caracteres, límite del formulario antiguo). No crea claves por defecto
+ni modifica cuentas existentes. Después accede a <http://localhost:8082>.
 
 Los servidores de referencia arrancan automáticamente con el contenedor:
 
@@ -97,12 +130,10 @@ que VS Code la instale dentro del nuevo entorno. Puedes comprobar su destino en
 **Extensions → Installed in Dev Container** y ejecutar `docker version` y
 `docker compose version` desde su terminal.
 
-Servir los archivos no garantiza login ni operaciones de base de datos: sigue
-pendiente la adaptación descrita arriba. Xdebug escucha en 9003 y se activa con
-`XDEBUG_TRIGGER=1`.
+Xdebug escucha en 9003 y se activa con `XDEBUG_TRIGGER=1`.
 
-La adaptación se desarrollará en carpetas nuevas, conservando las fuentes
-originales. El entorno incluye Node.js 24 y npm para la futura reconstrucción; todavía no
+La reconstrucción futura se desarrollará en carpetas nuevas. Las correcciones
+de compatibilidad de v2 se aplican sobre sus fuentes originales. El entorno incluye Node.js 24 y npm para la futura reconstrucción; todavía no
 se ha creado ninguna aplicación Angular ni backend Node.
 
 ## Memoria

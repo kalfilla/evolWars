@@ -2,7 +2,7 @@
 include_once "sesion.php";
 @acceso();
 //Solo usuarios de nivel igual a 0 pueden entrar
-if($_SESSION['level'] >= 2)GoTo("index.php");
+if($_SESSION['level'] >= 2)redirigir("index.php");
 ?>
 
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
@@ -28,7 +28,7 @@ if(isset($_POST['deluser']))
 	mysql_free_result($q_deluser);
 	unset($user);
 	unset($_POST['user']);
-	GoTo("evolwars.php");
+	redirigir("evolwars.php");
 }
 
 ?>
@@ -46,8 +46,8 @@ if(isset($_POST['deluser']))
 
 </form>
 
-<? include "footer_inicial.php"; ?>
-<? include "footer.php"; ?>
+<?php include "footer_inicial.php"; ?>
+<?php include "footer.php"; ?>
 
 </body>
 

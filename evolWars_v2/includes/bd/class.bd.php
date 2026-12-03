@@ -1,261 +1,83 @@
 <?php
-/*
- * Capa de conexión a la Base de Datos (BD).
- * Los parametros estan guardados en el fichero de globa_variables.
- */
-class cBD{
-	private $con;
-	private $total_consultas;
-	private $con_opened = false;
-	private $sp = NULL;
-	private $stmt = NULL;
-
-	function __construct() {
-		//La conexión se abrirá cuando se ejecuta la primera consulta.
-		//$this->openCon();
-	}
-
-	function __destruct() {
-		$this->cerrarCon();
-	}
-
-	//Este metodo ejecuta una consulta SQL y devuelve una array
-	public function consultarSQL($strSql){
-		//Validamos conectividad, si no tenemos reconectamos.
-		if(!$this->con_opened) {
-			$this->openCon();
-		}
-		$con = $this->con;
-		global_functions::debugBD("Consuta: ".$strSql);		
-		$result = $con->query($strSql);
-		return $result;
-	}
-	//En esta funcion preparamos una consulta via parametros, la ejecutamos y devolvemos la query
-	//Esta funcion hace servir las dos classes que abajo podemos observar
-	public function consultarSQLParams($strSQL,$params){
-		//Validamos conectividad, si no tenemos reconectamos.
-		if(!$this->con_opened) {
-			$this->openCon();
-		}
-		global_functions::debugBD("SQL: ".$strSQL);
-		$stmt = $this->con->prepare($strSQL);
-		$this->sp = new Statement_Parameter();
-		$num_params=0;
-		$num_params_ok=0;
-		$result=NULL;
-		if(gettype($params)=="array"){
-			foreach ($params as $param) {
-				if($this->addParam($param)) $num_params_ok++;
-				$num_params++;
-			}
-		} else {
-			if($this->addParam($params)) $num_params_ok++;
-			$num_params++;
-		}
-		debugBD("num_params_ok: ".$num_params_ok);
-		debugBD("num_params: ".$num_params);
-		if($num_params_ok==$num_params){
-			$this->sp->Bind_Params($stmt);
-			//ejecutamos la select
-			$stmt->execute();
-			//transformamos el statement en result set
-			$stmt->store_result();
-			return $stmt;
-		}
-		return NULL;
-	}
-
-	//En esta funcion ejecutaremos una consulta via parametros, la ejecutamos y devolvemos true o false dependiendo si se ha ejecutado correctamente
-	//Esta funcion hace servir las dos classes que abajo podemos observar
-	public function ejecutarSQLParams($strSQL,$params){
-		//Validamos conectividad, si no tenemos reconectamos.
-		if(!$this->con_opened) {
-			$this->openCon();
-		}
-		debugBD("SQL: ".$strSQL);
-		$stmt = $this->con->prepare($strSQL);
-		$this->sp = new Statement_Parameter();
-		$num_params=0;
-		$num_params_ok=0;
-		$result=NULL;
-		if(gettype($params)=="array"){
-			foreach ($params as $param) {
-				if($this->addParam($param,$num_params)) $num_params_ok++;
-				$num_params++;
-			}
-		} else {
-			if($this->addParam($params)) $num_params_ok++;
-			$num_params++;
-		}
-		debugBD("num_params_ok: ".$num_params_ok);
-		debugBD("num_params: ".$num_params);
-		if($num_params_ok==$num_params){
-			$this->sp->Bind_Params($stmt);
-			//ejecutamos la select
-			$stmt->execute();
-			//Recordemos que en mysql se pueden hacer multiples inserts...
-			//Documentación del STMT -> http://us2.php.net/manual/en/mysqli-stmt.affected-rows.php
-			if($stmt->affected_rows > 0){
-				return true;
-			}
-			return false;
-		}
-		return false;
-	}
-	/**
-	 * Esta función recibe dos parametros de los cuales el segundo tiende a ser ""
-	 * esto es asi porque a veces por el funcionamiento que le hemos dado uno o mas parametros
-	 * tienen el mismo con lo que no se guardan correctamente
-	 * Por eso pasamos el indice del parametro tambien, asi garantizamos que siempre es unico.
-	 */
-	private function addParam($param,$numParam = ""){
-		debugBD("param[".$numParam."](".gettype($param)."): ".$param);
-		switch (gettype($param)){
-			case "boolean":
-				$bool=0;
-				if($param){	$bool=1; }
-				$this->sp->Add_Parameter('p_'.str_replace("/", "_", $param).$numParam, global_variables::$STATEMENT_TYPE_INTEGER,$bool);
-				return true;
-			case "integer":
-				$this->sp->Add_Parameter('p_'.str_replace("/", "_", $param).$numParam, global_variables::$STATEMENT_TYPE_INTEGER,$param);
-				return true;
-			case "double":
-				$this->sp->Add_Parameter('p_'.str_replace("/", "_", $param).$numParam, global_variables::$STATEMENT_TYPE_DOUBLE,$param);
-				return true;
-			case "string":
-				$this->sp->Add_Parameter('p_'.str_replace("/", "_", $param).$numParam, global_variables::$STATEMENT_TYPE_STRING,$param);
-				return true;
-			case "array":
-				return false;
-			case "object":
-				return false;
-			case "resource":
-				return false;
-			case "NULL":
-				return false;
-			case "unknown type":
-				return false;
-			default:
-				return false;
-		}
-	}
-
-	//Abre la conexion con la BD
-	private function openCon(){
-		if(!global_variables::$haveCON){
-			//Establecemos la conexión y obtenemos la ID de la conexión o muestra mensaje del error producido
-			$this->con = new mysqli_Extended(global_variables::$bd_servidor,global_variables::$bd_usuario,global_variables::$bd_password,global_variables::$bd_bbdd);
-			if (mysqli_connect_error()) {
-				die('Connect Error (' . mysqli_connect_errno() . ') '
-				. mysqli_connect_error());
-			} else {
-				$this->con_opened = true;
-				global_variables::$haveCON = true;
-				global_variables::$CON = &$this->con;
-			}
-		} else {
-			$this->con_opened = true;
-			$this->con = &global_variables::$CON;
-		}
-	}
-	private function cerrarCon(){
-		if(global_variables::$haveCON){
-			$this->con->close();
-			$this->con_opened = false;
-			global_variables::$haveCON = false;
-			global_variables::$CON = null;
-		}
-	}
-
-}
-
-class Statement_Parameter
+/** PostgreSQL adapter preserving the result API used by the legacy DAOs. */
+class cBD
 {
-	private $_array = array();
+    private $con;
 
-	public function __constructor(){
-	}
+    private function connection()
+    {
+        if ($this->con === null) {
+            $this->con = new PDO(
+                'pgsql:host=' . global_variables::$bd_servidor
+                . ';port=' . global_variables::$bd_port
+                . ';dbname=' . global_variables::$bd_bbdd,
+                global_variables::$bd_usuario,
+                global_variables::$bd_password,
+                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+            );
+            // v1 has tables with the same names; always use the v2 schema.
+            $this->con->exec('SET search_path TO legacy_v2');
+            // The original pages and forms use ISO-8859-1.
+            $this->con->exec("SET client_encoding TO 'LATIN1'");
+        }
+        return $this->con;
+    }
 
-	public function Add_Parameter($name, $type, $value = NULL) {
-		$this->_array[$name] = array("type" => $type, "value" => $value);
-	}
+    private function prepare($sql, $params)
+    {
+        $sql = str_replace('`', '"', $sql);
+        // PostgreSQL requires quotes for the mixed-case legacy audit columns.
+        $sql = preg_replace(
+            '/(?<![a-zA-Z0-9_"\'])\b((?:users|teams|squads)_(?:isAdmin|userAlta|fechaAlta|userModi|fechaModi|userBaja|fechaBaja))\b(?!")/',
+            '"$1"',
+            $sql
+        );
+        $stmt = $this->connection()->prepare($sql);
+        foreach (array_values(is_array($params) ? $params : [$params]) as $index => $value) {
+            $type = $value === null ? PDO::PARAM_NULL
+                : ((is_int($value) || is_bool($value)) ? PDO::PARAM_INT : PDO::PARAM_STR);
+            $stmt->bindValue($index + 1, is_bool($value) ? (int) $value : $value, $type);
+        }
+        $stmt->execute();
+        return $stmt;
+    }
 
-	public function Get_Type_String()
-	{
-		$types = "";
+    public function consultarSQL($sql)
+    {
+        return $this->consultarSQLParams($sql, []);
+    }
 
-		foreach($this->_array as $name => $la)
-		$types .= $la['type'];
+    public function consultarSQLParams($sql, $params)
+    {
+        return new cBDResult($this->prepare($sql, $params));
+    }
 
-		return $types;
-	}
-
-	public function Set_Parameter($name, $value)
-	{
-		if (isset($this->_array[$name]))
-		{
-			$this->_array[$name]["value"] = $value;
-			return true;
-		}
-		return false;
-	}
-
-	public function Bind_Params(&$stmt)
-	{
-		$ar = Array();
-		$ar[] = $this->Get_Type_String();
-		global_functions::debugBD("paramCount: ".count($this->_array));
-		foreach($this->_array as $name => $la){
-			$ar[] = &$this->_array[$name]['value'];
-		}
-		return call_user_func_array(array($stmt, 'bind_param'),$ar);
-	}
+    public function ejecutarSQLParams($sql, $params)
+    {
+        return $this->prepare($sql, $params)->rowCount() > 0;
+    }
 }
 
-class mysqli_Extended extends mysqli
+class cBDResult
 {
-	protected $selfReference;
+    public $num_rows;
+    private $rows;
+    private $position = 0;
 
-	public function __construct($dbHost, $dbUsername, $dbPassword, $dbDatabase) {
-		parent::__construct($dbHost, $dbUsername, $dbPassword, $dbDatabase);
+    public function __construct($stmt)
+    {
+        $this->rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $this->num_rows = count($this->rows);
+    }
 
-	}
+    public function fetch_assoc()
+    {
+        return $this->rows[$this->position++] ?? null;
+    }
 
-	public function prepare($query) {
-		$stmt = new stmt_Extended($this, $query);
-		return $stmt;
-	}
+    public function fetch_object()
+    {
+        $row = $this->fetch_assoc();
+        return $row === null ? null : (object) $row;
+    }
 }
-
-class stmt_Extended extends mysqli_stmt
-{
-	protected $varsBound = false;
-	protected $results;
-
-	public function __construct($link, $query) {
-		parent::__construct($link, $query);
-	}
-
-	public function fetch_assoc() {
-
-		if (!$this->varsBound) {
-			$meta = $this->result_metadata();
-			while ($column = $meta->fetch_field()) {
-				$columnName = str_replace(' ', '_', $column->name);
-				$bindVarArray[] = &$this->results[$columnName];
-			}
-			call_user_func_array(array($this, 'bind_result'), $bindVarArray);
-			$this->varsBound = true;
-		}
-
-		if ($this->fetch() != null) {
-			foreach ($this->results as $k => $v) {
-				$results[$k] = $v;
-			}
-			return $results;
-		} else {
-			return null;
-		}
-	}
-}
-?>

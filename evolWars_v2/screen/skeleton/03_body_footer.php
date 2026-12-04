@@ -5,7 +5,7 @@
 	<!-- Este elemento de eliminación siempre debe ir inmediatamente después del div #mainContent para forzar al div #container a que contenga todos los elementos flotantes hijos -->
 	<!-- inicio #footer -->
 	<div id="footer">
-	<div class="hDivisor"></div>
+		<p class="back-to-index"><a href="http://localhost:8081/index.php">Volver al indice</a></p>
 		<?php //Este fichero se ejecuta dentro del ambito global, por lo tanto no hemos de puntear. ?>
 		<?php include('footer.php'); ?>
 	</div>

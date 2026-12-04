@@ -1,96 +1,12 @@
-<?php //Atención no modificar esta linia pues es una linia de seguridad ?>
-<?php if (!defined('IN_MY_SITE')) die('Esta página no es pública'); ?>
-<!-- Estamos en medio del HEAD, esto a de servir para declarar classes y scripts que luego referenciara esta pagina-->
-<link type="text/css" rel="stylesheet" href="css/jscal2.css" />
-<link type="text/css" rel="stylesheet" href="css/border-radius.css" />
-<script src="js/md5-min.js" type="text/javascript" language="javascript"></script>
-<script src="js/ew.timing.js" type="text/javascript" language="javascript"></script>
-<script src="js/jquery.validate.js" type="text/javascript"></script>
-
-<script src="js/jscal2.js"></script>
-<script src="js/lang/es.js"></script>
-<script language="javascript" type="text/javascript">
-	$(document).ready(function(){
-		Calendar.setup({
-			inputField : "_nacimiento",
-			trigger    : "_calNacimiento",
-			bottomBar: false,
-			dateFormat : "%d/%m/%Y",
-			onSelect   : function() { this.hide(); }
-		});
-		// validate signup form on keyup and submit
-		$("#formCreateUser").validate({
-			rules: {
-				_login: "required",
-				_pwd: {
-					required: true,
-					minlength: 5
-				},
-				_nombre: "required",
-				_apellido1: "required",
-				_email: {
-					required: true,
-					email: true
-				}
-			}
-		});
-		$('#formCreateUser').submit(function(){
-			$('#_passwordMD5').val(hex_md5($('#_pwd').val()));
-			$('#_pwd').val("contrasena_encriptada".substr(0,$('#_pwd').val().length));
-
-			//Hacemos la peticion en AJAX y la hacemos syncrona, de manera que no se envie el submit
-			$.ajax({type: "POST",
-				url: "evolWars_WS.php",
-				data: $('#formCreateUser').formSerialize()+"&reqCode=users&action=create&formCreateUser="+Math.floor(Math.random()*1000)+"<?php echo("&".session_name()."=".session_id())?>",
-				beforeSend: function(){
-					$.prompt('<div id="validation"><span id="validation_message">Creando usuario</span><span id="validation_load"></span></div>',{ buttons: { },prefix:'loadInfo', focus: 1 });
-					validation = true; //variable declarada en la libreria ew.timing.js
-					validation_effect(); //función definida en el include ew.timing.js
-				},
-				success: function(request){
-					/* @Out: 1 -> El proceso de creación a funcionado correctamente
-					*  @Out: 2 -> El usuario ya existe en la base de datos
-					*  @Out: 3 -> Error */
-					$.prompt.close();
-					validation = false;
-					total_time = validation_count = 0;
-					switch (request) {
-						case "1": //El proceso de creación a funcionado correctamente
-							redirect("home.php");
-							break;
-						case "2": //El usuario ya existe en la base de datos
-							$.prompt('<div>El usuario ya existe en la base de datos.<br />Por favor escoja otro nombre de usuario.</div>',{prefix:'chlog'});
-							$('#_login').addClass('error').select();
-							$('#_pwd').val('');
-							break;
-						case "3": //Error
-							$.prompt('<div>No se a podido crear el usuario.<br />Vuelva a intentar la acción y si el problema persiste pongase en contacto con el administrador del sitio<br /><a class=\"link_verde\" id=\"mailto\" href=\"mailto:kalfilla@gmail.com\" title=\"listado de cambios\">Administrador</a></div>',{prefix:'chlog'});
-							$('#Login').clearForm();
-							break;
-						default:
-							break;
-					}
-				}
-			});
-			//Paramos la ejecución normal del formulario para que no lance la petición
-			//El workflow de la petición de login, se realizaró a traves de los eventos AJAX.
-			return false;
-		});
-	});
-	function addSquad(){
-		//hacemos esta validación porque sino no se muestran correctamente los desplegables "chulos"
-		if($('#_squadsPanel').css('visibility')=="hidden"){
-			$('#_squadsPanel').css('height','auto').css('display','none').css('visibility','visible');
-		}
-		//controlamos el espacio al mostrar las squads y el enlace para mostrarlos
-		if($('#_squadsPanel').css('display')=="none"){ $('#_squadsPanel').css('padding-top','10px'); }
-		$('#_squadsPanel').slideToggle('',function(){
-			if($(this).css('display')=="none"){ $(this).css('padding-top','0'); }
-		});
-	}
-</script>
+<?php if (!defined('IN_MY_SITE')) exit; ?>
 <?php includeHeadBody(); ?>
-<form id="formCreateUser" name="formCreateUser" method="post">
+<?php
+$formAction = $isEditForm ? '/api/users/update' : '/api/users';
+$formNext = $isEditForm ? '/users/edit?userId='.$user->getId() : '/users/list';
+$formFields = static function () use ($isEditForm, $user, $isUserAdmin, $canManageSuperadmin, $activeSquads,
+	$selectedSquadId, $birthInputType, $birthDate, $locationPath, $legacyLocation): void { ?>
+
+	<?php if ($isEditForm): ?><input type="hidden" name="userId" value="<?= (int)$user->getId() ?>"><?php endif; ?>
 	<table cellpadding="0" cellspacing="1" border="0" class="mainTable borderTable">
 		<tr>
 			<td style="width: 45%"></td>
@@ -100,17 +16,17 @@
 		<tr>
 			<td style="text-align: right">Username:</td>
 			<td></td>
-			<td><input id="_login" name="_login" type="text" class="" maxlength="15" value="<?= $user->getLogin(); ?>"/></td>
+			<td><input id="_login" name="_login" required type="text" class="" maxlength="15" value="<?= encoding($user->getLogin() ?? '') ?>"/></td>
 		</tr>
 		<tr>
 			<td style="text-align: right">Password:</td>
 			<td></td>
-			<td><input id="_pwd" name="_pwd" type="password" class="" maxlength="15"/></td>
+			<td><input id="_pwd" name="_pwd" minlength="5" <?= $isEditForm ? "" : "required" ?> type="password" class="" maxlength="15" <?php if ($isEditForm): ?>placeholder="Leave blank to keep current password"<?php endif; ?>/></td>
 		</tr>
 		<tr>
 			<td style="text-align: right">Email:</td>
 			<td></td>
-			<td><input id="_email" name="_email" type="text" class="" maxlength="50" /></td>
+			<td><input id="_email" name="_email" type="email" class="" maxlength="50" value="<?= encoding($user->getEmail() ?? '') ?>" /></td>
 		</tr>
 		<tr>
 			<td colspan="3"><div class="hDivisor"></div></td>
@@ -118,30 +34,37 @@
 		<tr>
 			<td style="text-align: right">Nick (apodo):</td>
 			<td></td>
-			<td><input id="_nick" name="_nick" type="text" class="" maxlength="15" /></td>
+			<td><input id="_nick" name="_nick" type="text" class="" maxlength="15" value="<?= encoding($user->getNick() ?? '') ?>" /></td>
 		</tr>
 		<tr>
-			<td colspan="3">Sóc Admin: <?php echo($_SESSION["user"]->getEmail()) ?></td>
+		<td colspan="3"></td>
 		</tr>
 		<tr>
 			<td style="text-align: right">Nivel (poderes en el eW):</td>
 			<td></td>
 			<td>
+				<?php if ($isUserAdmin): ?>
 				<select id="_level" name="_level" >
-					<option value="-1" selected="selected">Seleccionar</option>
-					<option value="0">Adminitrador</option>
-					<option value="1">Capitan</option>
-					<option value="2">War Arranger</option>
-					<option value="3">Member</option>
+					<option value="-1" <?= $user->getLevel() === null ? 'selected="selected"' : '' ?>>Select level</option>
+					<?php if ($canManageSuperadmin): ?><option value="0" <?= (int)$user->getLevel() === 0 ? 'selected="selected"' : '' ?>>Superadmin</option><?php endif; ?>
+					<option value="3" <?= (int)$user->getLevel() === 3 ? 'selected="selected"' : '' ?>>Administrator</option>
+					<option value="<?= max(5, $user->getLevel()) ?>" <?= $user->getLevel() >= 5 ? 'selected="selected"' : '' ?>>Member</option>
+					<?php if (in_array($user->getLevel(), [1, 2, 4], true)): ?>
+						<option value="<?= $user->getLevel() ?>" selected>Level <?= $user->getLevel() ?></option>
+					<?php endif; ?>
 				</select>
+				<?php else: ?>
+				<input type="hidden" name="_level" value="<?= (int)$user->getLevel() ?>"><span><?= (int)$user->getLevel() ?></span>
+				<?php endif; ?>
 			</td>
 		</tr>
 		<tr>
 			<td colspan="3"><div class="hDivisor"></div></td>
 		</tr>
+		<?php if ($isUserAdmin): ?>
 		<tr>
-			<td colspan="3" style="text-align: center"><a class="link_verde" onclick="addSquad()">Añadir el jugador a un equipo</a>
-				<div id="_squadsPanel" style="visibility: hidden; height: 0px">
+			<td colspan="3" style="text-align: center"><label for="_squad">Equipo del jugador</label>
+				<div id="_squadsPanel">
 					<table cellpadding="0" cellspacing="1" border="0" style="width: 100%">
 						<tr>
 							<td style="width: 45%"></td>
@@ -152,7 +75,11 @@
 							<td style="text-align: right">Squad:</td>
 							<td></td>
 							<td>
-								<?php print(global_functions::pintarSelect("select `squads_id` as `id`, `squads_nombre` as `nombre` from `ew_squads` where `squads_baja` = 0","_squad","","","",true,"")); ?>
+								<select id="_squad" name="_squad"><option value="-1">Seleccionar</option>
+									<?php foreach ($activeSquads as $squad): ?>
+										<option value="<?= $squad->getId() ?>" <?= $squad->getId() === $selectedSquadId ? 'selected' : '' ?>><?= encoding($squad->getNombre()) ?></option>
+									<?php endforeach; ?>
+								</select>
 							</td>
 						</tr>
 						<tr>
@@ -169,39 +96,40 @@
 		<tr>
 			<td colspan="3"><div class="hDivisor"></div></td>
 		</tr>
+		<?php endif; ?>
 		<tr>
 			<td style="text-align: right">Nombre:</td>
 			<td></td>
-			<td><input id="_nombre" name="_nombre" type="text" class="" maxlength="15" /></td>
+			<td><input id="_nombre" name="_nombre" required type="text" class="" maxlength="15" value="<?= encoding($user->getNombre() ?? '') ?>" /></td>
 		</tr>
 		<tr>
 			<td style="text-align: right">Primer apellido:</td>
 			<td></td>
-			<td><input id="_apellido1" name="_apellido1" type="text" class="" maxlength="15" /></td>
+			<td><input id="_apellido1" name="_apellido1" type="text" class="" maxlength="15" value="<?= encoding($user->getApellido1() ?? '') ?>" /></td>
 		</tr>
 		<tr>
 			<td style="text-align: right">Segundo apellido:</td>
 			<td></td>
-			<td><input id="_apellido2" name="_apellido2" type="text" class="" maxlength="15" /></td>
+			<td><input id="_apellido2" name="_apellido2" type="text" class="" maxlength="15" value="<?= encoding($user->getApellido2() ?? '') ?>" /></td>
 		</tr>
 		<tr>
 			<td colspan="3"><div class="espacio"></div></td>
 		</tr>
-		<tr>
-			<td style="text-align: right">Comunidad:</td>
-			<td></td>
-			<td><input id="_comunidad" name="_comunidad" type="text" class="" maxlength="15" /></td>
-		</tr>
-		<tr>
-			<td style="text-align: right">Provincia:</td>
-			<td></td>
-			<td><input id="_provincia" name="_provincia" type="text" class="" maxlength="15" /></td>
-		</tr>
-		<tr>
-			<td style="text-align: right">Población:</td>
-			<td></td>
-			<td><input id="_poblacion" name="_poblacion" type="text" class="" maxlength="15" /></td>
-		</tr>
+		<tr><td colspan="3">
+			<fieldset class="location-picker" data-location-picker data-existing="<?= $user->getLocationId() ?>">
+				<legend>UbicaciÃ³n</legend>
+				<?php if ($legacyLocation !== ''): ?><p>UbicaciÃ³n anterior: <?= encoding($legacyLocation) ?></p><?php endif; ?>
+				<input type="hidden" name="_location_id" data-location-value>
+				<?php foreach (['country' => 'PaÃ­s', 'region' => 'Comunidad', 'province' => 'Provincia', 'town' => 'PoblaciÃ³n'] as $type => $label): ?>
+					<label><?= $label ?>
+						<select data-master="<?= $type ?>" data-selected="<?= $locationPath[$type]->id ?? '' ?>" disabled>
+							<option value="">Seleccionar</option>
+						</select>
+					</label>
+				<?php endforeach; ?>
+				<p data-location-status role="status"></p>
+			</fieldset>
+		</td></tr>
 		<tr>
 			<td colspan="3"><div class="espacio"></div></td>
 		</tr>
@@ -212,10 +140,9 @@
 				<table cellpadding="0" cellspacing="0" border="0">
 					<tr>
 						<td>
-							<input id="_nacimiento" name="_nacimiento" type="text" class="" maxlength="15" />
+							<input id="_nacimiento" name="_nacimiento" type="<?= $birthInputType ?>" value="<?= encoding($birthDate) ?>" />
 						</td>
 						<td>
-							<img src="images/calendar.png" alt="calendario" class="calendario" id="_calNacimiento"/>
 						</td>
 					</tr>
 				</table>
@@ -244,8 +171,6 @@
 			</td>
 		</tr>
 	</table>
-	<input id="_passwordMD5" name="_passwordMD5" type="hidden" class="" maxlength="255" />
-	<input id="_userId" name="_userId" type="hidden" class="" maxlength="255" value="<?= $user->getId(); ?>" />
-</form>
+<?php }; require 'screen/shared/form.php'; ?>
 <?php includeBodyFooter(); ?>
 <?php includeEndHtml(); ?>

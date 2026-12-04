@@ -24,6 +24,9 @@ declare -A roots=(
 for port in 8080 8081 8082; do
     (
         cd "${roots[$port]}"
+        if [[ "$port" == 8082 ]]; then
+            exec php -S "0.0.0.0:$port" -t . router.php
+        fi
         exec php -S "0.0.0.0:$port" -t .
     ) &
     pids+=("$!")

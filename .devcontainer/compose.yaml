@@ -8,21 +8,20 @@ services:
     command: ["bash", "/workspaces/evolWars/.devcontainer/start-php.sh"]
     volumes:
       - ..:/workspaces/evolWars:cached
-    environment:
-      PGHOST: postgres
-      PGPORT: "5432"
-      PGDATABASE: evolwars
-      PGUSER: evolwars
-      PGPASSWORD: evolwars_dev
-      DATABASE_URL: postgresql://evolwars:evolwars_dev@postgres:5432/evolwars
+    # environment:
+    #   PGHOST: postgres
+    #   PGPORT: "5432"
+    #   PGDATABASE: evolwars
+    #   PGUSER: evolwars
+    #   PGPASSWORD: evolwars_dev
+    #   DATABASE_URL: postgresql://evolwars:evolwars_dev@postgres:5432/evolwars
     depends_on:
       migrations:
         condition: service_completed_successfully
-    mem_limit: 768m
   postgres:
     image: postgres:17-bookworm
     environment:
-      POSTGRES_DB: evolwars
+      POSTGRES_DB: evolwars_legacy
       POSTGRES_USER: evolwars
       POSTGRES_PASSWORD: evolwars_dev
     volumes:
@@ -32,14 +31,12 @@ services:
       interval: 3s
       timeout: 3s
       retries: 30
-    mem_limit: 384m
-    shm_size: 128m
   migrations:
     image: liquibase/liquibase:4.31.1
     volumes:
       - ../db/changelog:/liquibase/changelog:ro
     environment:
-      LIQUIBASE_COMMAND_URL: jdbc:postgresql://postgres:5432/evolwars
+      LIQUIBASE_COMMAND_URL: jdbc:postgresql://postgres:5432/evolwars_legacy
       LIQUIBASE_COMMAND_USERNAME: evolwars
       LIQUIBASE_COMMAND_PASSWORD: evolwars_dev
       LIQUIBASE_SEARCH_PATH: /liquibase/changelog
@@ -49,6 +46,5 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    mem_limit: 512m
 volumes:
   postgres-data:

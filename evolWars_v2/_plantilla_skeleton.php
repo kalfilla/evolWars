@@ -1,9 +1,11 @@
-<?php include('includes/global_variables.php'); ?>
-<?php include('includes/global_functions.php'); ?>
+<?php
+include('includes/global/global_variables.php');
+include('includes/global/global_functions.php');
+?>
 <?php include('skeleton/01_head.php'); ?>
 <!-- Estamos en medio del HEAD, esto a de servir para declarar classes y scripts que luego referenciara esta pagina-->
 <?php include('skeleton/02_head_body.php'); ?>
-<!-- Estamos en medio de la página todo lo que escribamos y/o hagamos saldra centrado en medio de la página-->
+<!-- Estamos en medio de la pÃ¡gina todo lo que escribamos y/o hagamos saldra centrado en medio de la pÃ¡gina-->
 		<h1> mainContent </h1>
 		<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec lobortis odio tempor dolor scelerisque egestas. Suspendisse rutrum libero at est pharetra a mattis elit faucibus. Phasellus mattis erat non ligula lacinia dignissim. Phasellus bibendum mollis adipiscing. Pellentesque faucibus metus eget ante placerat faucibus. Morbi a enim ac tortor hendrerit laoreet. Ut adipiscing vulputate dui et vehicula. Duis eget magna diam. Mauris convallis felis vel purus varius elementum. Fusce fringilla vehicula rutrum. Mauris nec justo quis orci aliquam laoreet. Integer ut mi quam.</p>
 		<p> Curabitur ullamcorper congue scelerisque. Duis id mi sed enim pretium adipiscing sit amet eget purus. Donec auctor justo eu orci vulputate dignissim. Nulla vel auctor neque. Aenean vitae ligula vitae erat rhoncus vulputate. Vestibulum tristique cursus dolor sed pretium. Morbi volutpat tincidunt erat in sagittis. Sed mi quam, convallis non auctor vitae, placerat ut ipsum. Vestibulum suscipit sodales consectetur. Sed consectetur dui eu nulla consequat ac condimentum dolor aliquet. Sed tempus consectetur dui, sit amet congue elit dapibus id. Vivamus eros magna, dignissim porta posuere ac, pellentesque sed libero. Sed accumsan est sit amet lectus convallis imperdiet.</p>

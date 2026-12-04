@@ -83,7 +83,26 @@
       "settings": {
         "php.validate.executablePath": "/usr/local/bin/php",
         "intelephense.environment.phpVersion": "8.3.0",
-        "remote.restoreForwardedPorts": true
+        "remote.restoreForwardedPorts": true,
+		"files.watcherExclude": {
+			"**/.git/objects/**": true,
+			"**/.git/subtree-cache/**": true,
+			"**/node_modules/**": true,
+			"**/vendor/**": true,
+			"**/.venv/**": true,
+			"**/venv/**": true,
+			"**/target/**": true,
+			"**/build/**": true,
+			"**/dist/**": true
+		  },
+		  "search.exclude": {
+			"**/node_modules": true,
+			"**/vendor": true,
+			"**/.venv": true,
+			"**/dist": true,
+			"**/build": true
+		  },
+		  "search.followSymlinks": false
       }
     }
   },

@@ -26,12 +26,14 @@ if ($password === '' || strlen($password) > 15) {
     exit(1);
 }
 chdir(__DIR__ . '/../evolWars_v2');
-require_once 'includes/global_functions.php';
+require_once 'includes/global/global_functions.php';
 try {
-    $con = new cBD();
-    $con->ejecutarSQLParams(
-        'INSERT INTO ew_users (users_login, users_password, users_nick, users_level, "users_isAdmin") VALUES (?, ?, ?, ?, ?)',
-        [$argv[1], md5($password), $argv[1], 0, 1]
+    $con = databaseConnection();
+    $statement = $con->prepare(
+        'INSERT INTO ew_users (users_login, users_password, users_nick, users_level, "users_isAdmin") VALUES (?, ?, ?, ?, ?)'
+    );
+    $statement->execute(
+        [$argv[1], password_hash(md5($password), PASSWORD_DEFAULT), $argv[1], 0, 1]
     );
     echo "Usuario v2 creado. Accede en http://localhost:8082\n";
 } catch (PDOException $error) {

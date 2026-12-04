@@ -190,3 +190,43 @@ por usuario y no se instalan ni autentican desde este repositorio.
 Referencias: [autenticación de Codex](https://developers.openai.com/codex/auth/),
 [puerto de retorno en el código oficial](https://github.com/openai/codex/blob/main/codex-rs/login/src/server.rs),
 [features oficiales](https://github.com/devcontainers/features).
+
+### Rutas de v2
+
+El puerto 8082 arranca con el [router de v2](evolWars_v2/router.php). Para
+arrancarlo manualmente, ejecuta desde la raíz del repositorio:
+
+```bash
+cd evolWars_v2
+php -S localhost:8082 -t . router.php
+```
+
+Las pantallas usan rutas como `/home`, `/users/list` y `/announcements/list`.
+El router despacha desde los mapas de [web](evolWars_v2/includes/routing/web-routes.php)
+y [API](evolWars_v2/includes/routing/api-routes.php). Cada ruta indica el método,
+el acceso, la lógica que prepara los datos y la vista cuando corresponde. Los
+[alias](evolWars_v2/includes/routing/aliases.php) conservan las URLs antiguas.
+Los modelos, el conversor y los DAO viven en [bd/](evolWars_v2/bd/).
+
+#### API y sesión
+
+Configura `EVOLWARS_JWT_SECRET` en el proceso PHP con un secreto aleatorio
+de al menos 32 caracteres. En desarrollo local se puede generar con
+`openssl rand -hex 32`. Usa HTTPS cuando el servicio salga del equipo local.
+
+- `POST /api/auth/login` con JSON `{"username":"usuario","password":"contraseña"}`
+  devuelve `access_token`, `refresh_token` y sus caducidades Unix.
+- `GET /api/auth/me` acepta `Authorization: Bearer <access_token>` sin cookies.
+  Las operaciones `POST /api/users`, `/api/users/update`, `/api/squads` y
+  `/api/teams` aceptan ese mismo encabezado y conservan sus campos de formulario.
+- `POST /api/auth/refresh` recibe JSON `{"refresh_token":"…"}`. El token de
+  acceso dura 15 minutos. La sesión de tokens vence a los siete días del login.
+- El login web acepta el formulario habitual y usa una sesión PHP. La opción de
+  recordar la cuenta permite recuperar esa sesión mediante la cookie.
+
+Para activar el acceso de depuración, arranca el servidor PHP integrado con
+`EVOLWARS_DEBUG_USER` igual al nombre de una cuenta activa de nivel 0 o 3 y
+`EVOLWARS_DEBUG_KEY` igual a un secreto aleatorio de al menos 32 caracteres.
+Envía el encabezado `X-EvolWars-Debug` con ese secreto desde loopback. La
+respuesta crea una sesión web para esa cuenta. El modo queda desactivado sin
+esas variables.

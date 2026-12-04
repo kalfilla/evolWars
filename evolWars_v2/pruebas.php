@@ -1,15 +1,17 @@
-<?php include('includes/global_variables.php'); ?>
-<?php include('includes/global_functions.php'); ?>
+<?php
+include('includes/global/global_variables.php');
+include('includes/global/global_functions.php');
+?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml" xml:lang="es" dir="ltr">
 <head lang="es" dir="ltr">
-<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1" />
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
 <title>
 <?php 
-	echo $title;
-	if(strlen($title_section)>0){
+	echo global_variables::$title;
+	if(strlen(global_variables::$title_section)>0){
 		print(" - ");
-		echo $title_section;
+		echo global_variables::$title_section;
 	}
 ?>
 </title>
@@ -69,7 +71,7 @@
 		<div>
 			<img src="images/evolwars.png" alt="evolWars 2.0b" />
 			<div id="dadesUsuari">
-				<span>Welcome home: </span><b><?php echo $_SESSION['username']; ?></b>
+				<span>Welcome home: </span><b><?php echo isset($_SESSION['user']) ? $_SESSION['user']->getLogin() : ''; ?></b>
 			</div>
 		</div>
 		<div class="hDivisor"></div>
@@ -77,7 +79,7 @@
 	<!-- end #header -->
 	<!-- inicio #mainContainer -->
 	<div id="mainContent">
-		<form >
+		<form accept-charset="UTF-8">
 			<table cellpadding="0" cellspacing="1" border="0" style="margin:0 auto 0 auto; width: 60%; border: 3px solid #B1B1AD; padding: 10px">
 				<tr>
 					<td style="width: 45%"></td>
@@ -119,8 +121,8 @@
 					<td>
 						<select id="_rango" name="_rango" >
 							<option value="-1">Seleccionar</option>
-							<option value="0">Capitán</option>
-							<option value="1">Sub-Capitán</option>
+							<option value="0">CapitÃ¡n</option>
+							<option value="1">Sub-CapitÃ¡n</option>
 							<option value="2">War Arranger</option>
 							<option value="3">Member</option>
 						</select>
@@ -171,7 +173,7 @@
 					<td><input id="_provincia" name="_provincia" type="text" class="" maxlength="15" /></td>
 				</tr>
 				<tr>
-					<td style="text-align: right">Población:</td>
+					<td style="text-align: right">PoblaciÃ³n:</td>
 					<td></td>
 					<td><input id="_poblacion" name="_poblacion" type="text" class="" maxlength="15" /></td>
 				</tr>
@@ -200,7 +202,7 @@
 		<div class="hDivisor"></div>
 		<div align="center">Organizador de Wars: <a class="link_verde" id="changelog" href="#?changelog" title="listado de cambios">evolWARS (ver 2.0b)</a> - by evol.Team</div>
 		<div align="center">natural-evolUTION Team 2005-2009 | <a class="link_verde" href="http://www.natural-evolution.es" title="natural-evolUTION Team">http://www.natural-evolution.es</a></div>
-		<div align="center">Basado en la versión 1.x realizada por <span class="negrita">Hr0d1C</span></div>
+		<div align="center">Basado en la versiÃ³n 1.x realizada por <span class="negrita">Hr0d1C</span></div>
 		<br />
 	</div>
 	<!-- end #footer -->

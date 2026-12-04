@@ -1,6 +1,11 @@
-<?php //Atención no modificar esta linia pues es una linia de seguridad ?>
-<?php if (!defined('IN_MY_SITE')) die('Esta página no es pública'); ?>
-<div align="center">Organizador de Wars: <a class="link_verde" id="changelog" href="#?changelog" title="listado de cambios">evolWARS (ver 2.0b)</a> - by evol.Team</div>
-<div align="center">natural-evolUTION Team 2005-2009 | <a class="link_verde" href="http://www.natural-evolution.es" title="natural-evolUTION Team">http://www.natural-evolution.es</a></div>
-<div align="center">Basado en la versión 1.x realizada por <span class="negrita">Hr0d1C</span></div>
-<br />
+<?php if (!defined('IN_MY_SITE')) exit; ?>
+<footer class="retro-footer">
+	<p>Organizador de Wars Â· <a id="changelog" href="/api/changelog">evolWARS 2.0b</a> Â· Hr0d1C &amp; evol.Team</p>
+	<p>natural-evolUTION Team 2005â€“2009</p>
+	<img class="dancing-duck" src="/images/pollo.gif" width="85" height="85" alt="Pato bailando" />
+</footer>
+<dialog id="changelog-dialog">
+	<form method="dialog"><button>Cerrar</button></form>
+	<h2>Cambios de versiÃ³n</h2>
+	<pre data-changelog></pre>
+</dialog>

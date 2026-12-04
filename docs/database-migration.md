@@ -67,6 +67,21 @@ No se copian usuarios de v1 automáticamente a v2: no existe una correspondencia
 confirmada entre niveles, equipos, rangos y squads. No se inventan tablas de
 partidos v2 que no estén implementadas en las fuentes disponibles.
 
+[005-v2-announcements.sql](../db/changelog/005-v2-announcements.sql) añade
+`ew_announcements`, sus recibos de lectura por usuario y el historial de eventos
+de lectura/restablecimiento. Las tablas viven en `legacy_v2`; los avisos caducan
+opcionalmente y los eventos conservan el nombre del usuario como snapshot para
+mantener la trazabilidad aunque la cuenta se elimine.
+
+[006-v2-user-level-default.sql](../db/changelog/006-v2-user-level-default.sql)
+actualiza el nivel por defecto de las cuentas a `5` (usuario); el nivel `3` es
+administrador y el `0`, superadmin.
+
+No se añade una pool de conexiones PHP: `databaseConnection()` ya comparte una
+única instancia PDO durante cada petición. Si el despliegue necesita multiplexar
+conexiones entre muchos procesos PHP, debe añadirse un pool externo como
+PgBouncer; las conexiones PDO persistentes no sustituyen a ese servicio.
+
 ## Trabajo posterior
 
 Crear una copia de trabajo en otra carpeta y portar acceso a datos a PDO con

@@ -14,4 +14,16 @@
     <changeSet id="004-v1-runtime" author="evolwars">
         <sqlFile path="004-v1-runtime.sql" relativeToChangelogFile="true"/>
     </changeSet>
+    <changeSet id="005-v2-announcements" author="evolwars">
+        <sqlFile path="005-v2-announcements.sql" relativeToChangelogFile="true"/>
+    </changeSet>
+    <changeSet id="006-v2-user-level-default" author="evolwars">
+        <sqlFile path="006-v2-user-level-default.sql" relativeToChangelogFile="true"/>
+    </changeSet>
+    <changeSet id="007-v2-masters" author="evolwars">
+        <sqlFile path="007-v2-masters.sql" relativeToChangelogFile="true"/>
+    </changeSet>
+    <changeSet id="008-v2-master-types" author="evolwars">
+        <sqlFile path="008-v2-master-types.sql" relativeToChangelogFile="true"/>
+    </changeSet>
 </databaseChangeLog>

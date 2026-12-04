@@ -1,13 +1,10 @@
 <?php
 include_once "sesion.php";
+$pdo = $GLOBALS['pdo'];
 if ((!empty($_COOKIE['evol_N']) && !empty($_COOKIE['evol_P'])) != FALSE)
 {//volvemos a coger la cookie que el navegador tiene generado en el usuario, si el usuario no tiene cookies pasa directamente esta parte y se le genera una nueva.
-	$query = "select * from ew_users";
-	$result = mysql_query($query);
-	$num_results = mysql_num_rows($result);
-	for ($i=0; $i <$num_results; $i++)
-	{
-		$row = mysql_fetch_array($result);
+                $users = $pdo->query('SELECT "user", "pass", "level", "equipo" FROM ew_users')->fetchAll();
+                foreach ($users as $row) {
 		if(($row['user'] == $_COOKIE['evol_N']) && ($row['pass'] == $_COOKIE['evol_P']))
 			{	
 				$_SESSION['user']=$row['user'];
@@ -20,7 +17,8 @@ if ((!empty($_COOKIE['evol_N']) && !empty($_COOKIE['evol_P'])) != FALSE)
 }
 @acceso();
 //Solo usuarios de nivel igual a 0 pueden entrar
-if(isset($_GET['warid']))$warid = $_GET['warid'];
+$warid = filter_var($_GET['warid'] ?? $_POST['warid'] ?? null, FILTER_VALIDATE_INT);
+if ($warid === false || $warid === null || $warid < 1) redirigir('evolwars.php');
 ?>
 
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
@@ -28,7 +26,7 @@ if(isset($_GET['warid']))$warid = $_GET['warid'];
 <html>
 <head>
 <title>natural-evolUTION Team - organizador de WARS</title>
-<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <link href="css/estilo.css" rel="stylesheet" type="text/css">
 <style type="text/css">
 <!--
@@ -44,38 +42,47 @@ include "sesion_scripts.php";
 //comprobamos que accion se esta llevando a cabo
 if(isset($_GET['del']))
 {
-	if(isset($_GET['nombre']))$nombre = $_GET['nombre'];
-	$q_del = mysql_query("DELETE FROM ew_stats WHERE `warid` = $warid AND `player` = '$nombre'",$id_connect);
-	if(mysql_affected_rows($id_connect) == 0) Info("Error al borrar las Stats");
+	$nombre = is_string($_GET['nombre'] ?? null) ? trim($_GET['nombre']) : '';
+	$deleteStats = $pdo->prepare('DELETE FROM ew_stats WHERE warid = :warid AND player = :player');
+	$deleteStats->execute(['warid' => $warid, 'player' => $nombre]);
+	if($deleteStats->rowCount() === 0) Info("Error al borrar las Stats");
 	redirigir("addstats.php?warid=$warid");
 	
 }
-//Comprobamos si se ha enviado el formulario. En caso afirmativo se a�ade el resultado.
+//Comprobamos si se ha enviado el formulario. En caso afirmativo se añade el resultado.
 if(isset($_POST['addstats']))
 {
-	$warid = $_POST['warid'];
-	if(isset($_POST['jugador']))$jugador = $_POST['jugador'];
-	if(isset($_POST['frags']))$frags1 = $_POST['frags'];
-	if(isset($_POST['deaths']))$deaths1 = $_POST['deaths'];
-	if(isset($_POST['frags2']))$frags2 = $_POST['frags2'];
-	if(isset($_POST['deaths2']))$deaths2 = $_POST['deaths2'];
+	$postWarId = filter_var($_POST['warid'] ?? null, FILTER_VALIDATE_INT);
+	$jugador = is_string($_POST['jugador'] ?? null) ? trim($_POST['jugador']) : '';
+	$frags1 = filter_var($_POST['frags'] ?? null, FILTER_VALIDATE_INT);
+	$deaths1 = filter_var($_POST['deaths'] ?? null, FILTER_VALIDATE_INT);
+	$frags2 = filter_var($_POST['frags2'] ?? null, FILTER_VALIDATE_INT);
+	$deaths2 = filter_var($_POST['deaths2'] ?? null, FILTER_VALIDATE_INT);
+	if ($postWarId !== $warid || $jugador === '' || in_array(false, [$frags1, $deaths1, $frags2, $deaths2], true)
+		|| min($frags1, $deaths1, $frags2, $deaths2) < 0 || max($frags1, $deaths1, $frags2, $deaths2) > 99) {
+		Info('Los datos de estadísticas no son válidos.');
+		redirigir("addstats.php?warid=$warid");
+	}
 	$frags_t = $frags1 + $frags2;
 	$deaths_t = $deaths1 + $deaths2;
 	$diferencia = $frags_t-$deaths_t;
-	echo "<div>$jugador -> Frags: $frags_t || Deaths: $deaths_t</div>";
 	Info("$jugador -> Frags: $frags_t || Deaths: $deaths_t || $diferencia");
 
 	//insertamos los datos
-	$q = mysql_query("insert into ew_stats (`warid`,`player`,`frags`,`frags1`,`frags2`,`deaths`,`deaths1`,`deaths2`,`dif`) values ('$warid','$jugador','$frags_t','$frags1','$frags2','$deaths_t','$deaths1','$deaths2','$diferencia')",$id_connect);
+	$insertStats = $pdo->prepare('INSERT INTO ew_stats (warid, player, frags, frags1, frags2, deaths, deaths1, deaths2, dif) VALUES (:warid, :player, :frags, :frags1, :frags2, :deaths, :deaths1, :deaths2, :dif)');
+	$insertStats->execute(['warid' => $warid, 'player' => $jugador, 'frags' => $frags_t, 'frags1' => $frags1, 'frags2' => $frags2, 'deaths' => $deaths_t, 'deaths1' => $deaths1, 'deaths2' => $deaths2, 'dif' => $diferencia]);
 	redirigir("addstats.php?warid=$warid");
 }
 //Si no ha enviado el formulario y no se dispone del ID del partido, se expulsa del script al usuario
 if(!isset($warid))redirigir("evolwars.php");
 
-//Informaci�n de la war
-$query = mysql_query("select `fecha`,`rival` from ew_results where id = $warid",$id_connect);
-$fecha = mysql_result($query,0,"fecha");
-$rival = mysql_result($query,0,"rival");
+//Información de la war
+$warInfoStatement = $pdo->prepare('SELECT fecha, rival FROM ew_results WHERE id = :id');
+$warInfoStatement->execute(['id' => $warid]);
+$warInfo = $warInfoStatement->fetch();
+if (!is_array($warInfo)) redirigir('evolwars.php');
+$fecha = (string) $warInfo['fecha'];
+$rival = (string) $warInfo['rival'];
 ?>
 <table width="768" border="0" align="center">
   <tr bgcolor="#666666">
@@ -101,11 +108,10 @@ $rival = mysql_result($query,0,"rival");
   	<td><input type="hidden" name="warid" value="<?php echo $warid; ?>">
         <select name="jugador">
           <?php
-	$query = mysql_query("select `user`,`apodo` from `ew_users` where `apodo` is not null order by `apodo`",$id_connect); 
-	for($i=0;$i<mysql_num_rows($query);$i++)
-	{
-		$usuario = mysql_result($query,$i,"user");
-		$apodo = mysql_result($query,$i,"apodo");
+	$playerList = $pdo->query('SELECT "user", apodo FROM ew_users ORDER BY apodo')->fetchAll();
+	foreach ($playerList as $playerRow) {
+		$usuario = (string) $playerRow['user'];
+		$apodo = (string) $playerRow['apodo'];
 		echo "<option value='$usuario'>$apodo ($usuario)</option>";
 	}
 	?>
@@ -138,8 +144,10 @@ $rival = mysql_result($query,0,"rival");
   </tr> </form>	
 </table>
 <?php
-$q_stats = mysql_query("select `player`,`frags1`,`frags2`,`deaths1`,`deaths2`,`dif` from ew_stats where `warid` = $warid",$id_connect);
-if(mysql_num_rows($q_stats)>=1)
+$statsStatement = $pdo->prepare('SELECT player, frags1, frags2, deaths1, deaths2, dif FROM ew_stats WHERE warid = :warid');
+$statsStatement->execute(['warid' => $warid]);
+$statsRows = $statsStatement->fetchAll();
+if($statsRows !== [])
 { //en caso afirmativo mostramos la tabla auxiliar con los jugadores que han participado en la war
 ?>
 <table width="768" border="0" align="center">
@@ -184,13 +192,12 @@ if(mysql_num_rows($q_stats)>=1)
     <td></td>
   </tr>
 <?php
-for($i=0;$i<mysql_num_rows($q_stats);$i++)
-{
-	$jugador = mysql_result($q_stats,$i,"player");
-	$frags1 = mysql_result($q_stats,$i,"frags1");
-	$frags2 = mysql_result($q_stats,$i,"frags2");
-	$deaths1 = mysql_result($q_stats,$i,"deaths1");
-	$deaths2 = mysql_result($q_stats,$i,"deaths2");
+foreach ($statsRows as $statsRow) {
+	$jugador = (string) $statsRow['player'];
+	$frags1 = (int) ($statsRow['frags1'] ?? 0);
+	$frags2 = (int) ($statsRow['frags2'] ?? 0);
+	$deaths1 = (int) ($statsRow['deaths1'] ?? 0);
+	$deaths2 = (int) ($statsRow['deaths2'] ?? 0);
 	echo "<tr title=\"Eliminar el registro del jugador: $jugador\"><td class=\"letra_tabla_jugados\">$jugador</td><td align=\"center\" class=\"letra_tabla_jugados\">$frags1</td><td align=\"center\" class=\"letra_tabla_jugados\">$deaths1</td><td>&nbsp;</td><td align=\"center\" class=\"letra_tabla_jugados\">$frags2</td><td align=\"center\" class=\"letra_tabla_jugados\">$deaths2</td>";
 ?>
 <td><a href="addstats.php?warid=<?php echo "$warid"; ?>&nombre=<?php echo "$jugador"; ?>&del=1" class="link_nada"><img src="img/delete.gif" width="12" height="12" border="0" class="link_contraste"></a></td></tr>

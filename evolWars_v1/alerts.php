@@ -1,5 +1,6 @@
 <?php
 include_once "sesion.php";
+$pdo = $GLOBALS['pdo'];
 @acceso();
 //Solo usuarios de nivel war arranger o admin pueden entrar
 if($_SESSION['level'] > 1)redirigir("index.php");
@@ -10,7 +11,7 @@ if($_SESSION['level'] > 1)redirigir("index.php");
 <html>
 <head>
 <title>natural-evolUTION Team - organizador de WARS</title>
-<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <link href="css/estilo.css" rel="stylesheet" type="text/css">
 </head>
 
@@ -19,23 +20,30 @@ if($_SESSION['level'] > 1)redirigir("index.php");
 <?php
 if(isset($_GET['delete']))
 {
-	$avisoid = $_GET['delete'];
-	echo "$avisoid";
- 	mysql_query("delete from ew_avisos where id = $avisoid",$id_connect);
-	if(mysql_affected_rows($id_connect) != 0) Info("Aviso borrado");
+	$avisoid = filter_var($_GET['delete'], FILTER_VALIDATE_INT);
+	if ($avisoid === false) {
+		Info('El identificador del aviso no es válido.');
+		redirigir('evolwars.php');
+	}
+	$deleteAlert = $pdo->prepare('DELETE FROM ew_avisos WHERE id = :id');
+	$deleteAlert->execute(['id' => $avisoid]);
+	if($deleteAlert->rowCount() > 0) Info("Aviso borrado");
 	else Info("Error al borrar el aviso");
 	redirigir("evolwars.php");
 }
 
 if(isset($_POST['add']))
 {
-	if(isset($_POST['aviso']))$aviso = $_POST['aviso'];
-	if(isset($_POST['prioridad']))$prioridad = $_POST['prioridad'];
-	$fecha = date("Y-m-d H:i:s");
-	$usuario = $_SESSION['user'];
-	mysql_query("insert into ew_avisos (user,aviso,fecha,prioridad) values ('$usuario','$aviso','$fecha',$prioridad)",$id_connect);
-	if(mysql_affected_rows($id_connect) != 0) Info("Aviso a�adido correctamente");
-	else Info("Error al a�adir el aviso");
+	$aviso = is_string($_POST['aviso'] ?? null) ? trim($_POST['aviso']) : '';
+	$prioridad = filter_var($_POST['prioridad'] ?? null, FILTER_VALIDATE_INT);
+	if ($aviso === '' || $prioridad === false || !in_array($prioridad, [0, 1, 2], true)) {
+		Info('Los datos del aviso no son válidos.');
+		redirigir('alerts.php');
+	}
+	$insertAlert = $pdo->prepare('INSERT INTO ew_avisos ("user", aviso, fecha, prioridad) VALUES (:user, :aviso, :fecha, :prioridad)');
+	$insertAlert->execute(['user' => (string) $_SESSION['user'], 'aviso' => $aviso, 'fecha' => date('Y-m-d H:i:s'), 'prioridad' => $prioridad]);
+	if($insertAlert->rowCount() > 0) Info("Aviso añadido correctamente");
+	else Info("Error al añadir el aviso");
 	redirigir("evolwars.php");
 }
 ?>

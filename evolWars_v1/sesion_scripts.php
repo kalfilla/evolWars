@@ -2,8 +2,8 @@
 /*
 AUTOR: KaL_Fa(kalfilla@gmail.com)
 NOMBRE DEL SCRIPT: SESSION_scripts.PHP
-FUNCIÓN: carga algunas funciones javascript
-USO: INCORPORAR LA SENTENCIA 'include "sesion_scripts.php"' ANTES DE CUALQUIER OTRO CÓDIGO
+FUNCIÃ“N: carga algunas funciones javascript
+USO: INCORPORAR LA SENTENCIA 'include "sesion_scripts.php"' ANTES DE CUALQUIER OTRO CÃ“DIGO
 */
 ?>
 <SCRIPT LANGUAGE="JavaScript">

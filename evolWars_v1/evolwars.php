@@ -1,13 +1,10 @@
 <?php
-include "sesion.php";
+include_once "sesion.php";
+$pdo = $GLOBALS['pdo'];
 if ((!empty($_COOKIE['evol_N']) && !empty($_COOKIE['evol_P'])) != FALSE)
 {//volvemos a coger la cookie que el navegador tiene generado en el usuario, si el usuario no tiene cookies pasa directamente esta parte y se le genera una nueva.
-	$query = "select * from ew_users";
-	$result = mysql_query($query);
-	$num_results = mysql_num_rows($result);
-	for ($i=0; $i <$num_results; $i++)
-	{
-		$row = mysql_fetch_array($result);
+	$users = $pdo->query('SELECT "user", "pass", "level", "equipo", "apodo" FROM ew_users')->fetchAll();
+	foreach ($users as $row) {
 		if(($row['user'] == $_COOKIE['evol_N']) && ($row['pass'] == $_COOKIE['evol_P']))
 			{	
 				$_SESSION['user']=$row['user'];
@@ -20,16 +17,9 @@ if ((!empty($_COOKIE['evol_N']) && !empty($_COOKIE['evol_P'])) != FALSE)
 
 }
 acceso();
-$result = mysql_query("select * from ew_users"); //generamos la cookie nuevamente en el navegador v 1.6
-$num_results = mysql_num_rows($result);
-for ($i=0; $i <$num_results; $i++)
-{
-	$row = mysql_fetch_array($result);
-	if($_SESSION['user'] == $row['user'])
-	{	
-		$cookiepassword = $row['pass'];
-	}
-}
+$cookieStatement = $pdo->prepare('SELECT "pass" FROM ew_users WHERE "user" = :user');
+$cookieStatement->execute(['user' => (string) $_SESSION['user']]);
+$cookiepassword = (string) ($cookieStatement->fetchColumn() ?: '');
 $cookienombre = $_SESSION['user'];
 //Guardamos las Cookies en el cliente (v 1.6b)
 setcookie("evol_N",$cookienombre,time()+60*60*24*30);
@@ -42,7 +32,7 @@ setcookie("evol_P",$cookiepassword,time()+60*60*24*30);
 <html>
 <head>
 <title>natural-evolUTION Team - organizador de WARS</title>
-<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <link href="css/estilo.css" rel="stylesheet" type="text/css">
 </head>
 
@@ -83,9 +73,9 @@ if($_SESSION['level'] <= 2)
 	if($_SESSION['level'] == 1 || $_SESSION['level'] == 0)
 	{
 		
-		echo " | <a class=link_verde  href=adduser.php>A�adir usuario</a>";
+		echo " | <a class=link_verde  href=adduser.php>Añadir usuario</a>";
 		echo " | <a class=link_verde  href=deluser.php>Eliminar usuario</a>";
-		echo " | <a class=link_verde  href=alerts.php>A�adir un aviso</a>";
+		echo " | <a class=link_verde  href=alerts.php>Añadir un aviso</a>";
 	}
 }
 if($_SESSION['level'] == 3)
@@ -104,15 +94,14 @@ if($_SESSION['level'] == 3)
 <tr>
 <?php
 //Mostramos las wars confirmadas
-$q_avisos = mysql_query("select * from ew_avisos order by prioridad asc,fecha desc",$id_connect);
 
-for($i=0;$i<mysql_num_rows($q_avisos);$i++)
-{
-	$avisoid = mysql_result($q_avisos,$i,"id");
-	$usuario = mysql_result($q_avisos,$i,"user");
-	$aviso = mysql_result($q_avisos,$i,"aviso");
-	$fecha = mysql_result($q_avisos,$i,"fecha");
-	$prioridad = mysql_result($q_avisos,$i,"prioridad");
+$q_avisos = $pdo->query('SELECT id, "user", aviso, fecha, prioridad FROM ew_avisos ORDER BY prioridad ASC, fecha DESC')->fetchAll();
+foreach ($q_avisos as $row) {
+	$avisoid = (int) $row['id'];
+	$usuario = (string) $row['user'];
+	$aviso = (string) $row['aviso'];
+	$fecha = (string) $row['fecha'];
+	$prioridad = (int) $row['prioridad'];
 	switch($prioridad)
 	{
 		case 0: $color = "#990000";
@@ -133,7 +122,6 @@ for($i=0;$i<mysql_num_rows($q_avisos);$i++)
 	echo "<td>$aviso</td>";
 	echo "</tr>";
 }
-mysql_free_result($q_avisos);
 ?>
 
 </table>
@@ -149,7 +137,7 @@ mysql_free_result($q_avisos);
 <table width="100%" border="0" align="center">
 <tr align="center">
 	<td colspan="100%">
-	#### Pr�ximos encuentros #### <br> <hr>
+	#### Próximos encuentros #### <br> <hr>
 	</td>
 </tr>
 <tr bgcolor="#EDAB00">
@@ -172,56 +160,58 @@ $usuario=$_SESSION['user'];
 $equipo_user=$_SESSION['equipo'];
 if($nivel == 0)
 {
-	$q_wars = mysql_query("select * from ew_war where aceptado = 1 and fecha > '$fecha_actual' order by equipo,fecha desc",$id_connect);
+	$warStatement = $pdo->prepare('SELECT * FROM ew_war WHERE aceptado = 1 AND fecha > :fecha ORDER BY equipo, fecha DESC');
+	$warStatement->execute(['fecha' => $fecha_actual]);
 }
-if($nivel >= 1)
+else
 {
-	$q_wars = mysql_query("select * from ew_war where aceptado = 1 and fecha > '$fecha_actual' and equipo = '$equipo_user' order by fecha desc",$id_connect);
+	$warStatement = $pdo->prepare('SELECT * FROM ew_war WHERE aceptado = 1 AND fecha > :fecha AND equipo = :equipo ORDER BY fecha DESC');
+	$warStatement->execute(['fecha' => $fecha_actual, 'equipo' => $equipo_user]);
 }
 
-for($i=0;$i<mysql_num_rows($q_wars);$i++)
-{
-	$id = mysql_result($q_wars,$i,"id");
-	$tipo = mysql_result($q_wars,$i,"tipo");
-	$dificultad = mysql_result($q_wars,$i,"dificultad");
-	$fecha = mysql_result($q_wars,$i,"fecha");
-	$rival = mysql_result($q_wars,$i,"rival");
-	$server = mysql_result($q_wars,$i,"server");
-	$mapa = mysql_result($q_wars,$i,"mapa");
-	$comentarios = mysql_result($q_wars,$i,"comentarios");
-	$equipo = mysql_result($q_wars,$i,"equipo");
+
+foreach ($warStatement->fetchAll() as $row) {
+	$id = (int) $row['id'];
+	$tipo = (string) $row['tipo'];
+	$dificultad = (string) $row['dificultad'];
+	$fecha = (string) $row['fecha'];
+	$rival = (string) $row['rival'];
+	$server = (string) $row['server'];
+	$mapa = (string) $row['mapa'];
+	$comentarios = (string) $row['comentarios'];
+	$equipo = (string) $row['equipo'];
 	
 	if($equipo == 'A' || $equipo == 'a' || $equipo == 'A-teAm') //Introducir los valores condicionales para los diferentes squads
 	{
 		if($tipo == 'Entreno')
 		{ 
-			echo "<tr bgcolor=#0e8a01 title='La identificaci�n de esta war es: $id'>"; //Pinta verde entreno
+			echo "<tr bgcolor=#0e8a01 title='La identificación de esta war es: $id'>"; //Pinta verde entreno
 		}
 		else
 		{
-			echo "<tr bgcolor=#a31616 title='La identificaci�n de esta war es: $id'>"; //Pinta Rojo
+			echo "<tr bgcolor=#a31616 title='La identificación de esta war es: $id'>"; //Pinta Rojo
 		}
 	}
 	if($equipo == 'B' || $equipo == 'b' || $equipo == 'B.BoyZ') //Introducir los valores condicionales para los diferentes squads
 	{
 		if($tipo == 'Entreno')
 		{ 
-			echo "<tr bgcolor=#0e8a01 title='La identificaci�n de esta war es: $id'>"; //Pinta verde entreno
+			echo "<tr bgcolor=#0e8a01 title='La identificación de esta war es: $id'>"; //Pinta verde entreno
 		}
 		else
 		{
-			echo "<tr bgcolor=#041c72 title='La identificaci�n de esta war es: $id'>"; //Pinta Azul Fuerte
+			echo "<tr bgcolor=#041c72 title='La identificación de esta war es: $id'>"; //Pinta Azul Fuerte
 		}
 	}
 	if($equipo == 'DOD' || $equipo == 'dod') //Introducir los valores condicionales para los diferentes squads
 	{
 		if($tipo == 'Entreno')
 		{ 
-			echo "<tr bgcolor=#0e8a01 title='La identificaci�n de esta war es: $id'>"; //Pinta verde entreno
+			echo "<tr bgcolor=#0e8a01 title='La identificación de esta war es: $id'>"; //Pinta verde entreno
 		}
 		else
 		{
-			echo "<tr bgcolor=#000000 title='La identificaci�n de esta war es: $id'>"; //Pinta Rojo
+			echo "<tr bgcolor=#000000 title='La identificación de esta war es: $id'>"; //Pinta Rojo
 		}
 	}
 	echo "<td align=center><b>$tipo</td>";
@@ -236,7 +226,6 @@ for($i=0;$i<mysql_num_rows($q_wars);$i++)
 	echo "</tr>";
 	$acum++;
 }
-mysql_free_result($q_wars);
 ?>
 
 </table>

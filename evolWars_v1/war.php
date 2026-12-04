@@ -1,7 +1,8 @@
 <?php
-//VERSIÓN REVISADA Y CORREGIDA BY HR0D1C A 5 DE MARZO DE 2007
+//VERSIÃ“N REVISADA Y CORREGIDA BY HR0D1C A 5 DE MARZO DE 2007
 
 include_once "sesion.php";
+$pdo = $GLOBALS['pdo'];
 @acceso();
 ?>
 
@@ -10,43 +11,48 @@ include_once "sesion.php";
 <html>
 <head>
 <title>natural-evolUTION Team - organizador de WARS</title>
-<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <link href="css/estilo.css" rel="stylesheet" type="text/css">
 </head>
 
 <body>
 
 <?php
-//Primero recogemos la información del ADDME
+//Primero recogemos la informaciÃ³n del ADDME
 if(isset($_POST['addme']))
 {
-	if(isset($_POST['war']))$war = $_POST['war'];
-	if(isset($_POST['candidato']))$candidato = $_POST['candidato'];
-	$cuando = date("Y-m-d h:i:s");
-	$estado = strtolower($_POST['estado']);
-	//Me añado a la lista de candidatos disponibles para jugar la war
-	$q_convocados = mysql_query("insert into ew_convocados (user,war,joined,status) values ('$candidato',$war,'$cuando','$estado')",$id_connect);
-	if(mysql_affected_rows($id_connect) != 0) Info("Has sido añadido a la lista de candidatos");
-	else Info("Error al añadirte a la lista de candidatos");
+	$war = filter_var($_POST['war'] ?? null, FILTER_VALIDATE_INT);
+	$estado = is_string($_POST['estado'] ?? null) ? strtolower($_POST['estado']) : '';
+	if ($war === false || $war < 1 || !in_array($estado, ['disponible', 'nodisponible'], true)) {
+		Info('Los datos de inscripciÃ³n no son vÃ¡lidos.');
+		redirigir('evolwars.php');
+	}
+	$candidato = (string) $_SESSION['user'];
+	$cuando = date('Y-m-d H:i:s');
+	//Me aÃ±ado a la lista de candidatos disponibles para jugar la war
+	$insertCandidate = $pdo->prepare('INSERT INTO ew_convocados ("user", war, joined, status) VALUES (:user, :war, :joined, :status) ON CONFLICT ("user", war) DO UPDATE SET joined = EXCLUDED.joined, status = EXCLUDED.status');
+	$insertCandidate->execute(['user' => $candidato, 'war' => $war, 'joined' => $cuando, 'status' => $estado]);
+	if($insertCandidate->rowCount() > 0) Info("Has sido aÃ±adido a la lista de candidatos");
+	else Info("Error al aÃ±adirte a la lista de candidatos");
 	redirigir("evolwars.php");
 }
 
-//Mostramos información del a WAR
-if(isset($_GET['war']))$war = @$_GET['war'];
-
-$q_comprueba = mysql_query("select `id` from `ew_war` where `id` = '$war' and aceptado = 1",$id_connect);
-if(mysql_num_rows($q_comprueba) == 0)
+//Mostramos informaciÃ³n del a WAR
+ $war = filter_var($_GET['war'] ?? null, FILTER_VALIDATE_INT);
+if ($war === false || $war === null || $war < 1)
 {
-	mysql_free_result($q_comprueba);
-	Info("Esta war no existe o no ha sido aceptada todavía");
+	Info("Esta war no existe o no ha sido aceptada todavÃ­a");
 	redirigir("evolwars.php");
 }
-mysql_free_result($q_comprueba);
-
-$q_infowar = mysql_query("select fecha,rival from ew_war where id = '$war'",$id_connect);
-$cuando = mysql_result($q_infowar,0,"fecha");
-$rival = mysql_result($q_infowar,0,"rival");
-mysql_free_result($q_infowar);
+$warInfoStatement = $pdo->prepare('SELECT fecha, rival FROM ew_war WHERE id = :id AND aceptado = 1');
+$warInfoStatement->execute(['id' => $war]);
+$warInfo = $warInfoStatement->fetch();
+if (!is_array($warInfo)) {
+	Info("Esta war no existe o no ha sido aceptada todavÃ­a");
+	redirigir("evolwars.php");
+}
+$cuando = (string) $warInfo['fecha'];
+$rival = (string) $warInfo['rival'];
 ?>
 
 <table bgcolor="#003366" width="100%" border="0" align="center">
@@ -54,20 +60,22 @@ mysql_free_result($q_infowar);
 	<td colspan="5">Listado de jugadores disponibles / no disponibles para la WAR - Rival: <?php echo $rival; ?> - Fecha: <?php echo $cuando; ?></td>
 </tr>
 <tr>
-	<td>User Name</td><td>Nick Name</td><td>Team Position</td><td>Fecha de adición</td><td>Estado</td>
+	<td>User Name</td><td>Nick Name</td><td>Team Position</td><td>Fecha de adiciÃ³n</td><td>Estado</td>
 </tr>
 
 <?php
-$q_convocados = mysql_query("select `user`,`joined`,`status` from ew_convocados where war = $war order by `joined` desc",$id_connect);
+$candidateStatement = $pdo->prepare('SELECT "user", joined, status FROM ew_convocados WHERE war = :war ORDER BY joined DESC');
+$candidateStatement->execute(['war' => $war]);
 $flag=0;
-for($i=0;$i<mysql_num_rows($q_convocados);$i++)
-{
-	$usuario = mysql_result($q_convocados,$i,"user");
-	$fecha = mysql_result($q_convocados,$i,"joined");
-	$estado = mysql_result($q_convocados,$i,"status");
-	$q_infouser = mysql_query("select apodo,rango from ew_users where user = '$usuario'",$id_connect);
-	$apodo = mysql_result($q_infouser,0,"apodo");
-	$rango = mysql_result($q_infouser,0,"rango");
+foreach ($candidateStatement->fetchAll() as $candidate) {
+	$usuario = (string) $candidate['user'];
+	$fecha = (string) $candidate['joined'];
+	$estado = (string) $candidate['status'];
+	$userInfoStatement = $pdo->prepare('SELECT apodo, rango FROM ew_users WHERE "user" = :user');
+	$userInfoStatement->execute(['user' => $usuario]);
+	$userInfo = $userInfoStatement->fetch() ?: ['apodo' => '', 'rango' => ''];
+	$apodo = (string) $userInfo['apodo'];
+	$rango = (string) $userInfo['rango'];
 	
 	echo "<tr bgcolor=#00000C>";
 	echo "<td>$usuario</td>";
@@ -81,15 +89,12 @@ for($i=0;$i<mysql_num_rows($q_convocados);$i++)
 		default: 			echo "<td><font color=#FF0000>NO DISPONIBLE</font></td>";
 	}
 	echo "</tr>";
-	if($usuario == $_SESSION['user'])$flag=1; //no saldra el botón de ser candidato
-	mysql_free_result($q_infouser);
+	if($usuario == $_SESSION['user'])$flag=1; //no saldra el botÃ³n de ser candidato
 }
-
-mysql_free_result($q_convocados);
 
 //Si la war ha expirado no es posible inscribirse
 $fecha_actual = time();
-$substr1 = substr($cuando,0,10); //Cojemos año, mes, dia
+$substr1 = substr($cuando,0,10); //Cojemos aÃ±o, mes, dia
 $substr1 = explode("-",$substr1,3);
 $substr2 = substr($cuando,11,9); //Cojemos hora, minuto, segundo
 $substr2 = explode(":",$substr2,3);
@@ -101,7 +106,7 @@ if ($fecha_actual >= $fecha)
 }
 else
 {
-	if($flag==1)Info("Ya estás en la lista");
+	if($flag==1)Info("Ya estÃ¡s en la lista");
 	else
 	{
 		?>

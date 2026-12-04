@@ -1,17 +1,14 @@
 <?php
 /*
 EVOLWARS - EVOLSTATS
-MUESTRA ESTADÕSTICAS CONTENIDAS EN EW_RESULTS Y EW_STATS DE LA BD
+MUESTRA ESTAD√çSTICAS CONTENIDAS EN EW_RESULTS Y EW_STATS DE LA BD
 */
 include_once "sesion.php";
+$pdo = $GLOBALS['pdo'];
 if ((!empty($_COOKIE['evol_N']) && !empty($_COOKIE['evol_P'])) != FALSE)
 {//volvemos a coger la cookie que el navegador tiene generado en el usuario, si el usuario no tiene cookies pasa directamente esta parte y se le genera una nueva.
-	$query = "select * from ew_users";
-	$result = mysql_query($query);
-	$num_results = mysql_num_rows($result);
-	for ($i=0; $i <$num_results; $i++)
-	{
-		$row = mysql_fetch_array($result);
+	$users = $pdo->query('SELECT "user", "pass", "level", "equipo" FROM ew_users')->fetchAll();
+	foreach ($users as $row) {
 		if(($row['user'] == $_COOKIE['evol_N']) && ($row['pass'] == $_COOKIE['evol_P']))
 			{	
 				$_SESSION['user']=$row['user'];
@@ -23,45 +20,16 @@ if ((!empty($_COOKIE['evol_N']) && !empty($_COOKIE['evol_P'])) != FALSE)
 
 }
 @acceso();
-//Retorna el numero de jugadores que est·n participando en las STATS
-function getTotalPlayers($id_connect){
-	$q = mysql_query("select count(`user`) as total from `ew_users`",$id_connect);
-	return (mysql_result($q,0,"total"));
-}
-//Retorna el numero de partidos jugados
-function getTotalMatches($id_connect){
-	$q = mysql_query("select count(`id`) as total from `ew_results`",$id_connect);
-	return (mysql_result($q,0,"total"));
-}
-//Retorna el numero de partidos ganados
-function getTotalWon($id_connect){
-	$q = mysql_query("select count(`id`) as total from `ew_results` where resultado = 1",$id_connect);
-	return (mysql_result($q,0,"total"));
-}
-//Retorna el numero de partidos empatados
-function getTotalDrew($id_connect){
-	$q = mysql_query("select count(`id`) as total from `ew_results` where resultado = 0",$id_connect);
-	return (mysql_result($q,0,"total"));
-}
-//Retorna el numero de partidos perdidos
-function getTotalLost($id_connect){
-	$q = mysql_query("select count(`id`) as total from `ew_results` where resultado = 2",$id_connect);
-	return (mysql_result($q,0,"total"));
-}
-//Retorna el total de rondas ganadas
-function getTotalWonRounds($id_connect){
-	$q = mysql_query("select sum(`ganadas`) as total from `ew_results`",$id_connect);
-	return (mysql_result($q,0,"total"));
-}
-//Retorna el total de rondas perdidas
-function getTotalLostRounds($id_connect){
-	$q = mysql_query("select sum(`perdidas`) as total from `ew_results`",$id_connect);
-	return (mysql_result($q,0,"total"));
-}
-//Retorna el numero de rondas jugadas
-function getTotalRounds($id_connect){
-	return (getTotalWonRounds($id_connect)+getTotalLostRounds($id_connect));
-}
+$totals = $pdo->query('SELECT
+    (SELECT COUNT(*) FROM ew_users) AS players,
+    COUNT(*) AS matches,
+    COUNT(*) FILTER (WHERE resultado = 1) AS won,
+    COUNT(*) FILTER (WHERE resultado = 0) AS drew,
+    COUNT(*) FILTER (WHERE resultado = 2) AS lost,
+    COALESCE(SUM(ganadas), 0) AS rounds_won,
+    COALESCE(SUM(perdidas), 0) AS rounds_lost
+    FROM ew_results')->fetch();
+$roundsPlayed = (int) $totals['rounds_won'] + (int) $totals['rounds_lost'];
 ?>
 
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
@@ -69,7 +37,7 @@ function getTotalRounds($id_connect){
 <html>
 <head>
 <title>natural-evolUTION Team - organizador de WARS</title>
-<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <link href="css/estilo.css" rel="stylesheet" type="text/css">
 </head>
 
@@ -81,53 +49,49 @@ function getTotalRounds($id_connect){
 	<table bgcolor="#000033" border="0">
 	<th bgcolor="#003366" colspan="2">TOTALES</th>
 	<tr bgcolor=#006699>
-		<td>PLAYERS: </td><td align="right" bgcolor="#006699"><?php echo getTotalPlayers($id_connect); ?>
+		<td>PLAYERS: </td><td align="right" bgcolor="#006699"><?php echo (int) $totals['players']; ?>
 	</tr>
 	<tr bgcolor=#006699>
-		<td>WARS PLAYED: </td><td align="right" bgcolor="#006699"><?php echo getTotalMatches($id_connect); ?>
+		<td>WARS PLAYED: </td><td align="right" bgcolor="#006699"><?php echo (int) $totals['matches']; ?>
 	</tr>
 	<tr bgcolor=#006699>
-		<td>WARS WON: </td><td align="right" bgcolor="#006699"><?php echo getTotalWon($id_connect); ?>
+		<td>WARS WON: </td><td align="right" bgcolor="#006699"><?php echo (int) $totals['won']; ?>
 	</tr>
 	<tr bgcolor=#006699>
-		<td>WARS DREW: </td><td align="right" bgcolor="#006699"><?php echo getTotalDrew($id_connect); ?>
+		<td>WARS DREW: </td><td align="right" bgcolor="#006699"><?php echo (int) $totals['drew']; ?>
 	</tr>
 	<tr bgcolor=#006699>
-		<td>WARS LOST: </td><td align="right" bgcolor="#006699"><?php echo getTotalLost($id_connect); ?>
+		<td>WARS LOST: </td><td align="right" bgcolor="#006699"><?php echo (int) $totals['lost']; ?>
 	</tr>
 	<tr bgcolor=#006699>
-	<td>ROUNDS PLAYED: </td><td align="right" bgcolor="#006699"><?php echo getTotalRounds($id_connect); ?>
+	<td>ROUNDS PLAYED: </td><td align="right" bgcolor="#006699"><?php echo $roundsPlayed; ?>
 	</tr>
 	<tr bgcolor=#006699>
 		<td>WON ROUNDS: </td><td align="right" bgcolor="#006699">
 		<?php
-			if(getTotalWonRounds($id_connect) == '0') echo "0";
-			else echo getTotalWonRounds($id_connect);
+			echo (int) $totals['rounds_won'];
 		?>
 	</tr>
 	<tr bgcolor=#006699>
 		<td>WON ROUNDS (%): </td><td align="right" bgcolor="#006699">
 		<?php
-			if(getTotalRounds($id_connect) == '0') echo "0";
-			else echo (round(getTotalWonRounds($id_connect)/getTotalRounds($id_connect)*100,2));
+			echo $roundsPlayed === 0 ? '0' : round((int) $totals['rounds_won'] / $roundsPlayed * 100, 2);
 		?>
 	</tr>
 	<tr bgcolor=#006699>
 		<td>LOST ROUNDS: </td><td align="right" bgcolor="#006699">
 		<?php
-			if(getTotalLostRounds($id_connect) == '0') echo "0";
-			else echo getTotalLostRounds($id_connect);
+			echo (int) $totals['rounds_lost'];
 		?>
 	</tr>
 	<tr bgcolor=#006699>
 		<td>LOST ROUNDS (%): </td><td align="right" bgcolor="#006699">
 		<?php
-			if(getTotalRounds($id_connect) == '0') echo "0";
-			else echo (round(getTotalLostRounds($id_connect)/getTotalRounds($id_connect)*100,2));
+			echo $roundsPlayed === 0 ? '0' : round((int) $totals['rounds_lost'] / $roundsPlayed * 100, 2);
 		?>
 	</tr>
 	<tr bgcolor=#006699>
-		<td>ROUNDS WIN/LOOSE DIFF: </td><td align="right" bgcolor="#006699"><?php echo (getTotalWonRounds($id_connect)-getTotalLostRounds($id_connect)); ?>
+		<td>ROUNDS WIN/LOOSE DIFF: </td><td align="right" bgcolor="#006699"><?php echo (int) $totals['rounds_won'] - (int) $totals['rounds_lost']; ?>
 	</tr>
 	</table>
 </td>
@@ -140,16 +104,16 @@ function getTotalRounds($id_connect){
 	$maxfpdname = "Sin Ganador";
 	$minfpd = 100; //El que menos Frags por Death tenga
 	$minfpdname = "Sin Ganador";
-	$maxdeaths = 0; //El que m·s Death sufre
+	$maxdeaths = 0; //El que m√°s Death sufre
 	$maxdeathsname = "Sin Ganador";
-	$maxfrags = 0; //El que m·s Frags consigue
+	$maxfrags = 0; //El que m√°s Frags consigue
 	$maxfragsname = "Sin Ganador";
-	$q = mysql_query("select player,sum(`frags`) as frags, sum(`deaths`) as deaths, sum(`dif`) as dif from `ew_stats` group by `player` order by `frags` desc",$id_connect);
-	for($i=0;$i<mysql_num_rows($q);$i++)
+	$ranking = $pdo->query('SELECT player, SUM(frags) AS frags, SUM(deaths) AS deaths, SUM(dif) AS dif FROM ew_stats GROUP BY player ORDER BY frags DESC')->fetchAll();
+	foreach ($ranking as $i => $row)
 	{
-		$player = mysql_result($q,$i,"player");
-		$frags = mysql_result($q,$i,"frags");
-		$deaths = mysql_result($q,$i,"deaths");
+		$player = (string) $row['player'];
+		$frags = (int) $row['frags'];
+		$deaths = (int) $row['deaths'];
 		$fpd = ($deaths == 0 ? $frags : round($frags / $deaths,2));
 		if($frags > $maxfrags) //Mas Deaths
 		{
@@ -171,7 +135,7 @@ function getTotalRounds($id_connect){
 			$minfpd = $fpd;
 			$minfpdname = strtoupper($player);
 		}
-		$dif = mysql_result($q,$i,"dif");
+		$dif = (int) $row['dif'];
 		echo "<tr bgcolor=#006699>
 		<td>".($i+1)."</td><td>$player</td><td>$frags</td><td>$deaths</td><td>$dif</td><td>$fpd</td>
 		</tr>";
@@ -223,17 +187,17 @@ else echo "<td align=\"center\" bgcolor=\"#000000\"></td>";
 </tr>
 <?php
 //Recojemos la info de la BD
-$q = mysql_query("select id,fecha,squad,rival,mapa,resultado,ganadas,perdidas from `ew_results` order by fecha desc",$id_connect);
-for($i=0;$i<mysql_num_rows($q);$i++)
+$results = $pdo->query('SELECT id, fecha, squad, rival, mapa, resultado, ganadas, perdidas FROM ew_results ORDER BY fecha DESC')->fetchAll();
+foreach ($results as $row)
 {
-	$id = mysql_result($q,$i,"id");
-	$f = mysql_result($q,$i,"fecha");
-	$s = mysql_result($q,$i,"squad");
-	$r = mysql_result($q,$i,"rival");
-	$m = mysql_result($q,$i,"mapa");
-	$g = mysql_result($q,$i,"ganadas");
-	$p = mysql_result($q,$i,"perdidas");
-	$res = mysql_result($q,$i,"resultado");
+	$id = (int) $row['id'];
+	$f = (string) $row['fecha'];
+	$s = (string) $row['squad'];
+	$r = (string) $row['rival'];
+	$m = (string) $row['mapa'];
+	$g = (int) $row['ganadas'];
+	$p = (int) $row['perdidas'];
+	$res = (int) $row['resultado'];
 	switch($res)
 	{
 		case 0: $res = "<b>EMPATADO</b>";

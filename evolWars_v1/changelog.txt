@@ -5,7 +5,7 @@ v.1.9.3 [KaL_Fa]
 v.1.9.2 [KaL_Fa]
 -----------
 [ADD] Modificada la select que muestra el nick en evolwars.php. Ahora muestra el "apodo" registrado en la BD.
-[ADD] Añadida la pagina cuenta.php
+[ADD] AÃ±adida la pagina cuenta.php
 [ADD] Diversos campos en la Base de Dados
 [ADD] Preparacion para sistema de rangos dinamico
 [ADD] Preparacion para sistema de equipos dinamico
@@ -14,35 +14,35 @@ v.1.9.2 [KaL_Fa]
 
 v.1.8.3 --> v.1.9[KaL_Fa]
 -----------
-[ADD] Añadido 2 campos a la base de datos, ahora se guardan los resultados especificos por partes en la stats´
-[ADD] Añadido nuevo archivo sesion_scripts.php que incluye dos funciones javascript
-[ADD] Añadido inicio de soporte para multisquad en evolstats.php y addresult.php, modificado el schema de la BD para soportar esta modificacion
-[ADD] Añadido sistema de control para usuarios SA, Capitan y WA en evolSTATS.php, estos pueden editar los partidos introducidos
-[ADD] Añadidos resultados en el evolstats.php
+[ADD] AÃ±adido 2 campos a la base de datos, ahora se guardan los resultados especificos por partes en la statsÂ´
+[ADD] AÃ±adido nuevo archivo sesion_scripts.php que incluye dos funciones javascript
+[ADD] AÃ±adido inicio de soporte para multisquad en evolstats.php y addresult.php, modificado el schema de la BD para soportar esta modificacion
+[ADD] AÃ±adido sistema de control para usuarios SA, Capitan y WA en evolSTATS.php, estos pueden editar los partidos introducidos
+[ADD] AÃ±adidos resultados en el evolstats.php
 [ADD] Columna SQUAD y ordenacion de las wars por squad y fecha en el apartado addresult.php
 [ADD] Mas informacion en la pantalla de warSTATS
-[ADD] Rediseñado el apartado del evolSTATS, se han reformado las tablas
+[ADD] RediseÃ±ado el apartado del evolSTATS, se han reformado las tablas
 [ADD] Selector de nivel en el formulario addwar.php
-[ADD] Añadido nueva opcion modif_partido.php ke nos permite modificar el resultado en rondas de un partido determinado
-[ADD] Añadido nuevo sistema de introduccion de partidos (addwar.php), ahora tenemos la opcion de replicar al resto de la semana los entrenos
-[ADD] Añadido nuevo selector de fecha (addwar.php), ahora nos aparecera un agradable calendario
+[ADD] AÃ±adido nueva opcion modif_partido.php ke nos permite modificar el resultado en rondas de un partido determinado
+[ADD] AÃ±adido nuevo sistema de introduccion de partidos (addwar.php), ahora tenemos la opcion de replicar al resto de la semana los entrenos
+[ADD] AÃ±adido nuevo selector de fecha (addwar.php), ahora nos aparecera un agradable calendario
 [ADD] Modificada la redireccion en el formulario addwar.php, ahora nos redirige directamente a la pagina confirm.php
-[ADD] Añadidos selectores multiples al formulario confirm.php, ahora este permite confirmar diferentes wars a la vez
+[ADD] AÃ±adidos selectores multiples al formulario confirm.php, ahora este permite confirmar diferentes wars a la vez
 [FIX] Corregido bug a la hora de introducir resultados
 [minor ADD] Facilitado la navegacion en los paneles del evolSTATS
 [minor FIX] Reorganizado el selector de usuarios en evolSTATS
 
 v.1.8.2 [Hr0d1C]
 -----------
-[ADD] Añadido nueva pagina warstats.php con funciones:
-	- Mostrar información de jugador, kill, death, dif y ratio de una war en concreto
+[ADD] AÃ±adido nueva pagina warstats.php con funciones:
+	- Mostrar informaciÃ³n de jugador, kill, death, dif y ratio de una war en concreto
 [ADD] Evolstats.php incorpora un nuevo enlace por cada war a warstats.php
 
 v.1.8.1.1 [KaL_Fa]
 -----------
 [minor FIX] Reorganizado todos los complementos en las carpetas del evolWARS, ahora los archivos son los ultimos y estan actualizados.
 [FIX] Modificado el formulario de edicion de jugadores (members.php). Los usuarios de nivel 1 no podian modificar los members.
-[ADD] Añadido a la vista Super-Admin, ordenacion por equipos. De esta manera los SA pueden visualizar claramente todos los partidos.
+[ADD] AÃ±adido a la vista Super-Admin, ordenacion por equipos. De esta manera los SA pueden visualizar claramente todos los partidos.
 
 v.1.8.1 [KaL_Fa]
 -----------
@@ -52,7 +52,7 @@ v.1.8.1 [KaL_Fa]
 
 v.1.8.0 [Hr0d1C]
 -----------
-[FIX] Corregido el problema al añadir candidato en war.php
+[FIX] Corregido el problema al aÃ±adir candidato en war.php
 
 v.1.8.0b - BETA FASE[KaL_Fa]
 -----------
@@ -66,7 +66,7 @@ v.1.8.0b - BETA FASE[KaL_Fa]
 [ADD] Pollo bailongo
 [ADD] Ahora cualquier nivel puede insertar resultados
 [FIX] Solucionado en el war.php con los mysql_free_result. Ahora se han colocado correctamente
-[FIX] Solucionado problema al AÑADIR un nuevo aviso
+[FIX] Solucionado problema al AÃ‘ADIR un nuevo aviso
 [FIX] Solucionado problema al BORRAR un aviso
 [FIX] Solucionado un bug a la hora de introducir jugadores
 [FIX] Reajustado las columans del confirm.php
@@ -76,7 +76,7 @@ v.1.8.0b - BETA FASE[KaL_Fa]
 
 v.1.7.3 [Hr0d1C]
 -----------
-[FIX] Ahora los candidatos de los partidos se muestran ordenados por fecha de adición
+[FIX] Ahora los candidatos de los partidos se muestran ordenados por fecha de adiciÃ³n
 
 v.1.7.2 [TRoDi]
 -----------
@@ -92,7 +92,7 @@ v.1.7 [Hr0d1C]
 [FIX] evolwars.php ahora solo muestra las wars proximas
 [FIX] Actualizada la BD con prefijo en las tablas
 [FIX] Actualizados todos los Scripts PHP con los nuevos prefijos de tablas
-[FIX] Optimizada la validación de cookies
+[FIX] Optimizada la validaciÃ³n de cookies
 
 v 1.6 [KaL_Fa]
 -----------
@@ -100,7 +100,7 @@ v 1.6 [KaL_Fa]
 
 v 1.5.7 [KaL_Fa]
 -----------
-[ADD] Añadido un sistema de generacion de cookies.
+[ADD] AÃ±adido un sistema de generacion de cookies.
 
 v 1.5.6 [KaL_Fa]
 -----------
@@ -109,7 +109,7 @@ v 1.5.6 [KaL_Fa]
 
 v 1.5.5 [KaL_Fa]
 -----------
-[ADD] Añadido clasificacion de partidos por colores
+[ADD] AÃ±adido clasificacion de partidos por colores
 [FIX] Modificado el footer de la pagina, ahora se muestra bien en la pagina de inicio
 [FIX] Modificado el numero maximo de wars visibles a 12, ahora la web lo ajusta automaticamente.
 
@@ -119,28 +119,28 @@ v 1.5.4 [KaL_Fa]
 
 v 1.5.3 [KaL_Fa]
 -----------
-[ADD] Añadido form en el envio de los mails informativos.
+[ADD] AÃ±adido form en el envio de los mails informativos.
 
 v 1.5.2 [KaL_Fa]
 -----------
-[FIX] Retocado el diseño de evolStats, reducido el ancho de la tabla partidos.
-[FIX] Rediseñada la imagen de la portada. Ahora se muestran correctamente todos los nombres
+[FIX] Retocado el diseÃ±o de evolStats, reducido el ancho de la tabla partidos.
+[FIX] RediseÃ±ada la imagen de la portada. Ahora se muestran correctamente todos los nombres
 [FIX] Cambiado el color de los partidos jugados en la pagina central.
-[ADD] Añadido ID de war al formulario confirm.php
-[FIX] Rediseñado formato de mailing. Añadido la info del mapa y los comentarios
+[ADD] AÃ±adido ID de war al formulario confirm.php
+[FIX] RediseÃ±ado formato de mailing. AÃ±adido la info del mapa y los comentarios
 
 v.1.5.1 [Hr0d1C]
 -----------
-[FIX] Retocado el diseño de evolStats, aumentado el numero de estadísticas
-[FIX] Ya no se permite añadirse como jugador en partidos que hayan caducado
+[FIX] Retocado el diseÃ±o de evolStats, aumentado el numero de estadÃ­sticas
+[FIX] Ya no se permite aÃ±adirse como jugador en partidos que hayan caducado
 [ADD] Ahora es posible visualizar las convocatorias de partidos ya expirados
 
 v.1.5.0 [Hr0d1C]
 -----------
-[ADD] Nuevo enlace de usuario para acceder a las estadísticas (evolstats)
-[ADD] Nuevo enlace de administrador para acceder a la gestión de resultados
-[ADD] Nuevo script para añadir resultados de partidos
-[ADD] Nuevo script para añadir estadísticas de jugadores en partidos
+[ADD] Nuevo enlace de usuario para acceder a las estadÃ­sticas (evolstats)
+[ADD] Nuevo enlace de administrador para acceder a la gestiÃ³n de resultados
+[ADD] Nuevo script para aÃ±adir resultados de partidos
+[ADD] Nuevo script para aÃ±adir estadÃ­sticas de jugadores en partidos
 
 v.1.4.9 [Hr0d1C]
 -----------
@@ -148,4 +148,4 @@ v.1.4.9 [Hr0d1C]
 
 v.1.4.8 [Hr0d1C]
 -----------
-[FIX] Ahora las wars se muestran en la página principal separadas en proximos partid
+[FIX] Ahora las wars se muestran en la pÃ¡gina principal separadas en proximos partid

@@ -1,5 +1,6 @@
 <?php
-include "sesion.php";
+include_once "sesion.php";
+$pdo = $GLOBALS['pdo'];
 @acceso();
 //Solo usuarios de nivel menor a 3 pueden entrar
 if($_SESSION['level'] >= 3)redirigir("index.php");
@@ -10,14 +11,14 @@ if($_SESSION['level'] >= 3)redirigir("index.php");
 <html>
 <head>
 <title>natural-evolUTION Team - organizador de WARS</title>
-<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <!--Hoja de estilos del calendario -->
 <link rel="stylesheet" type="text/css" media="all" href="css/calendar-green.css" title="win2k-cold-1" />
-<!-- librería principal del calendario -->
+<!-- librerÃ­a principal del calendario -->
 <script type="text/javascript" src="calendario/calendar.js"></script>
-<!-- librería para cargar el lenguaje deseado -->
+<!-- librerÃ­a para cargar el lenguaje deseado -->
 <script type="text/javascript" src="calendario/lang/calendar-es.js"></script>
-<!-- librería que declara la función Calendar.setup, que ayuda a generar un calendario en unas pocas líneas de código -->
+<!-- librerÃ­a que declara la funciÃ³n Calendar.setup, que ayuda a generar un calendario en unas pocas lÃ­neas de cÃ³digo -->
 <script type="text/javascript" src="calendario/calendar-setup.js"></script>
 <link href="css/estilo.css" rel="stylesheet" type="text/css">
 </head>
@@ -26,35 +27,58 @@ if($_SESSION['level'] >= 3)redirigir("index.php");
 
 <?php
 include "sesion_scripts.php";
-//Comprobamos si se ha enviado el formulario. En caso afirmativo se añade la WAR y se redirecciona a evolwars.php
-if(isset($_POST['addwar']))
-{
-	$wa = $_SESSION['user'];
-	if(isset($_POST['tipo']))$tipo = $_POST['tipo'];
-	if(isset($_POST['dificultad']))$dificultad = $_POST['dificultad'];
-	if(isset($_POST['date']))$fecha = $_POST['date'];
-	$extension = $_POST['extension'] ?? 0;
-	if(isset($_POST['rival']))$rival = $_POST['rival'];
-	if(isset($_POST['server']))$server = $_POST['server'];
-	if(isset($_POST['mapa']))$mapa = $_POST['mapa'];
-	if(isset($_POST['equipo']))$equipo = $_POST['equipo'];
-	if(isset($_POST['comentarios']))$comentarios = $_POST['comentarios'];
-	//insertamos la solicitud de war
-	$fechaunix = strtotime ("$fecha"); //pasamos la fecha a formato unix y esta cogera por defecto 00 segundos
-	$fecha = date('Y/m/d H:i:s',$fechaunix); //volvemos a recarga la fecha en formato americano y mostrando los segundos (para la BD)
-	$q_addwar = mysql_query("insert into ew_war (war_arranger,tipo,dificultad,fecha,rival,server,mapa,equipo,comentarios) values ('$wa','$tipo','$dificultad','$fecha','$rival','$server','$mapa','$equipo','$comentarios')",$id_connect);
-	$fechaunix = strtotime ("$fecha"); //volvemos nuevamente a pasar la fecha a formato unix
-	$dia = date('l',$fechaunix); //obetenmos el dia de la fecha cogida mediante el $_POST
-	if($extension == 1 && strcmp("Monday",$dia) == 0) //comparamos si esta picada la casilla de extension y si el primer dia es lunes
-	{
-		for($i=1;$i<=3;$i++) //de ser cierto hacemos un bucle
-		{
-			$suma = strtotime("$fecha + $i days");
-			$fecha2 = date('Y/m/d H:i:s',$suma);
-			$q_addwar = mysql_query("insert into ew_war (war_arranger,tipo,dificultad,fecha,rival,server,mapa,equipo,comentarios) values ('$wa','$tipo','$dificultad','$fecha2','$rival','$server','$mapa','$equipo','$comentarios')",$id_connect);
-		}
-	}
-	redirigir("confirm.php");
+//Comprobamos si se ha enviado el formulario. En caso afirmativo se aÃ±ade la WAR y se redirecciona a evolwars.php
+if (isset($_POST['addwar'])) {
+    $arranger = (string) $_SESSION['user'];
+    $tipo = is_string($_POST['tipo'] ?? null) ? $_POST['tipo'] : '';
+    $dificultad = is_string($_POST['dificultad'] ?? null) ? $_POST['dificultad'] : '';
+    $fechaInput = is_string($_POST['date'] ?? null) ? trim($_POST['date']) : '';
+    $extension = ($_POST['extension'] ?? '') === '1';
+    $rival = is_string($_POST['rival'] ?? null) ? trim($_POST['rival']) : '';
+    $server = is_string($_POST['server'] ?? null) ? trim($_POST['server']) : '';
+    $mapa = is_string($_POST['mapa'] ?? null) ? trim($_POST['mapa']) : '';
+    $equipo = is_string($_POST['equipo'] ?? null) ? $_POST['equipo'] : '';
+    $comentarios = is_string($_POST['comentarios'] ?? null) ? trim($_POST['comentarios']) : '';
+    $fecha = DateTimeImmutable::createFromFormat('!Y-m-d H:i', $fechaInput);
+    $fechaValida = $fecha !== false && $fecha->format('Y-m-d H:i') === $fechaInput;
+
+    if (!in_array($tipo, ['Entreno', 'Oficial'], true)
+        || $dificultad === '' || strlen($dificultad) > 20
+        || !$fechaValida || $equipo === '' || strlen($equipo) > 20
+        || $rival === '' || strlen($rival) > 20 || strlen($server) > 20 || strlen($mapa) > 255) {
+        Info('Los datos de la war no son vÃ¡lidos.');
+        redirigir('addwar.php');
+    }
+
+    $insertWar = $pdo->prepare('INSERT INTO ew_war (war_arranger, tipo, dificultad, fecha, rival, server, mapa, equipo, comentarios) VALUES (:arranger, :tipo, :dificultad, :fecha, :rival, :server, :mapa, :equipo, :comentarios)');
+    $dates = [$fecha];
+    if ($extension && $fecha->format('l') === 'Monday') {
+        for ($day = 1; $day <= 3; $day++) {
+            $dates[] = $fecha->modify('+' . $day . ' days');
+        }
+    }
+
+    $pdo->beginTransaction();
+    try {
+        foreach ($dates as $warDate) {
+            $insertWar->execute([
+                'arranger' => $arranger,
+                'tipo' => $tipo,
+                'dificultad' => $dificultad,
+                'fecha' => $warDate->format('Y-m-d H:i:s'),
+                'rival' => $rival,
+                'server' => $server,
+                'mapa' => $mapa,
+                'equipo' => $equipo,
+                'comentarios' => $comentarios,
+            ]);
+        }
+        $pdo->commit();
+    } catch (Throwable $exception) {
+        $pdo->rollBack();
+        throw $exception;
+    }
+    redirigir('confirm.php');
 }
 
 ?>
@@ -63,7 +87,7 @@ if(isset($_POST['addwar']))
 
 <table width="768" border="0" align="center">
 <tr>
-	<td colspan="2">Es importante añadir la fecha en formato americano (YYYY-MM-DD HH:MM:SS), gracias</td>
+	<td colspan="2">Es importante aÃ±adir la fecha en formato americano (YYYY-MM-DD HH:MM:SS), gracias</td>
 </tr>
 <tr>
 	<td>Arranger: </td><td><input name="wa" type="text" size="12" disabled value="<?php echo $_SESSION['user']; ?>"></td>

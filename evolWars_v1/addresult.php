@@ -1,13 +1,10 @@
 <?php
 include_once "sesion.php";
+$pdo = $GLOBALS['pdo'];
 if ((!empty($_COOKIE['evol_N']) && !empty($_COOKIE['evol_P'])) != FALSE)
 {//volvemos a coger la cookie que el navegador tiene generado en el usuario, si el usuario no tiene cookies pasa directamente esta parte y se le genera una nueva.
-	$query = "select * from ew_users";
-	$result = mysql_query($query);
-	$num_results = mysql_num_rows($result);
-	for ($i=0; $i <$num_results; $i++)
-	{
-		$row = mysql_fetch_array($result);
+	$users = $pdo->query('SELECT "user", "pass", "level", "equipo" FROM ew_users')->fetchAll();
+	foreach ($users as $row) {
 		if(($row['user'] == $_COOKIE['evol_N']) && ($row['pass'] == $_COOKIE['evol_P']))
 			{	
 				$_SESSION['user']=$row['user'];
@@ -27,7 +24,7 @@ if ((!empty($_COOKIE['evol_N']) && !empty($_COOKIE['evol_P'])) != FALSE)
 <html>
 <head>
 <title>natural-evolUTION Team - organizador de WARS</title>
-<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <link href="css/estilo.css" rel="stylesheet" type="text/css">
 </head>
 
@@ -35,41 +32,47 @@ if ((!empty($_COOKIE['evol_N']) && !empty($_COOKIE['evol_P'])) != FALSE)
 
 <?php
 //cargamos el nivel y el ekipo del individuo
-//Comprobamos si se ha enviado el formulario. En caso afirmativo se añade el resultado.
+//Comprobamos si se ha enviado el formulario. En caso afirmativo se aÃ±ade el resultado.
 if(isset($_POST['addresult']))
 {
-	
-	$id_war=$_POST['id'];
-	$i=0;
-	$q_result = mysql_query("select * from ew_war where id = '$id_war'",$id_connect);
-	$arranger = mysql_result($q_result,0,"war_arranger");
-	$fecha = mysql_result($q_result,0,"fecha");
-	$squad = mysql_result($q_result,0,"equipo");
-	$rival = mysql_result($q_result,0,"rival");
-	$mapa = mysql_result($q_result,0,"mapa");
-	mysql_free_result($q_result);
-	//if(isset($_POST['fecha']))$fecha = $_POST['fecha'];
-	//if(isset($_POST['rival']))$rival = $_POST['rival'];
-	//if(isset($_POST['mapa']))$mapa = $_POST['mapa'];
-	if(isset($_POST['ganadas']))$ganadas = $_POST['ganadas'];
-	if(isset($_POST['perdidas']))$perdidas = $_POST['perdidas'];
-	$resultado = $ganadas-$perdidas;
-	$usuario=$_SESSION['user'];
-	switch($resultado)
-	{
-		case 0:	$resultado = 0; //empate
-				break;
-		case $resultado>0:	$resultado = 1; //victoria
-							break;
-		case $resultado<0:	$resultado = 2; //derrota
-							break;
+	$id_war = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
+	$ganadas = filter_var($_POST['ganadas'] ?? null, FILTER_VALIDATE_INT);
+	$perdidas = filter_var($_POST['perdidas'] ?? null, FILTER_VALIDATE_INT);
+	if ($id_war === false || $id_war < 1 || $ganadas === false || $perdidas === false || $ganadas < 0 || $perdidas < 0) {
+		Info('Los datos del resultado no son vÃ¡lidos.');
+		redirigir('addresult.php');
 	}
-
-	//insertamos los datos
-	$w = mysql_query("update ew_war set stats=1 where id = '$id_war'",$id_connect);
-	$q = mysql_query("insert into ew_results (id,fecha,squad,rival,mapa,resultado,ganadas,perdidas,arranger,uploader) values ('$id_war','$fecha','$squad','$rival','$mapa','$resultado','$ganadas','$perdidas','$arranger','$usuario')",$id_connect);
-	if(mysql_affected_rows($id_connect) != 0) Info("Resultado añadido correctamente");
-	else Info("Error al añadir el resultado");
+	$warStatement = $pdo->prepare('SELECT war_arranger, fecha, equipo, rival, mapa FROM ew_war WHERE id = :id AND aceptado = 1 AND tipo = :tipo');
+	$warStatement->execute(['id' => $id_war, 'tipo' => 'Oficial']);
+	$war = $warStatement->fetch();
+	if (!is_array($war)) {
+		Info('La war indicada no estÃ¡ disponible para introducir resultados.');
+		redirigir('addresult.php');
+	}
+	$resultado = $ganadas === $perdidas ? 0 : ($ganadas > $perdidas ? 1 : 2);
+	$insertResult = $pdo->prepare('INSERT INTO ew_results (id, fecha, squad, rival, mapa, resultado, ganadas, perdidas, arranger, uploader) VALUES (:id, :fecha, :squad, :rival, :mapa, :resultado, :ganadas, :perdidas, :arranger, :uploader)');
+	$updateWar = $pdo->prepare('UPDATE ew_war SET stats = 1 WHERE id = :id');
+	$pdo->beginTransaction();
+	try {
+		$insertResult->execute([
+			'id' => $id_war,
+			'fecha' => $war['fecha'],
+			'squad' => $war['equipo'],
+			'rival' => $war['rival'],
+			'mapa' => $war['mapa'],
+			'resultado' => $resultado,
+			'ganadas' => $ganadas,
+			'perdidas' => $perdidas,
+			'arranger' => $war['war_arranger'],
+			'uploader' => (string) $_SESSION['user'],
+		]);
+		$updateWar->execute(['id' => $id_war]);
+		$pdo->commit();
+		Info('Resultado aÃ±adido correctamente');
+	} catch (Throwable $exception) {
+		$pdo->rollBack();
+		throw $exception;
+	}
 	$warid = $id_war;
 	redirigir("addstats.php?warid=$warid");
 }
@@ -91,23 +94,24 @@ $nivel_user=$_SESSION['level'];
 $equipo_user=$_SESSION['equipo'];
 if($nivel_user == 0)
 {
-	$q_wars = mysql_query("select * from ew_war where stats = '0' and tipo = 'Oficial' and aceptado = '1' order by equipo,fecha desc",$id_connect);
+	$warList = $pdo->query("SELECT * FROM ew_war WHERE stats = 0 AND tipo = 'Oficial' AND aceptado = 1 ORDER BY equipo, fecha DESC")->fetchAll();
 }
-if($nivel_user >= 1)
+else
 {
-	$q_wars = mysql_query("select * from ew_war where stats = 0 and tipo = 'Oficial' and aceptado = 1 and equipo='$equipo_user' order by equipo,fecha desc",$id_connect);
+	$warListStatement = $pdo->prepare("SELECT * FROM ew_war WHERE stats = 0 AND tipo = 'Oficial' AND aceptado = 1 AND equipo = :equipo ORDER BY equipo, fecha DESC");
+	$warListStatement->execute(['equipo' => (string) $equipo_user]);
+	$warList = $warListStatement->fetchAll();
 }
 
-for($i=0;$i<mysql_num_rows($q_wars);$i++)
-{
-	$id = mysql_result($q_wars,$i,"id");
-	$tipo = mysql_result($q_wars,$i,"tipo");
-	$dificultad = mysql_result($q_wars,$i,"dificultad");
-	$fecha = mysql_result($q_wars,$i,"fecha");
-	$rival = mysql_result($q_wars,$i,"rival");
-	$server = mysql_result($q_wars,$i,"server");
-	$equipo = mysql_result($q_wars,$i,"equipo");
-	$comentarios = mysql_result($q_wars,$i,"comentarios");
+foreach ($warList as $row) {
+	$id = (int) $row['id'];
+	$tipo = (string) $row['tipo'];
+	$dificultad = (string) $row['dificultad'];
+	$fecha = (string) $row['fecha'];
+	$rival = (string) $row['rival'];
+	$server = (string) $row['server'];
+	$equipo = (string) $row['equipo'];
+	$comentarios = (string) $row['comentarios'];
 	echo "<tr bgcolor=#006699 title='Esta war tiene identificacion: $id'>";
 	echo "<td align=center class=letra_tabla_jugados><b>$id</b></td>";
 	echo "<td align=center class=letra_tabla_jugados><b>$equipo</b></td>";
@@ -118,7 +122,6 @@ for($i=0;$i<mysql_num_rows($q_wars);$i++)
 	echo "<td align=center class=letra_tabla_jugados>$server</td>";
 	echo "</tr>";
 }
-mysql_free_result($q_wars);
 ?>
     <tr height="80" valign="middle">
       <td colspan="4">Introducir resultado de la WAR con ID:

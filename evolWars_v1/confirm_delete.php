@@ -1,9 +1,10 @@
 <?php
 /*
 EVOLWARS - EVOLSTATS
-MUESTRA ESTADÍSTICAS CONTENIDAS EN EW_RESULTS Y EW_STATS DE LA BD
+MUESTRA ESTADÃSTICAS CONTENIDAS EN EW_RESULTS Y EW_STATS DE LA BD
 */
 include_once "sesion.php";
+$pdo = $GLOBALS['pdo'];
 @acceso();
 
 if(isset($_GET['warid']))$warid = $_GET['warid'];
@@ -16,7 +17,7 @@ else die("No se ha encontrado la war");
 <html>
 <head>
 <title>natural-evolUTION Team - organizador de WARS</title>
-<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <link href="css/estilo.css" rel="stylesheet" type="text/css">
 </head>
 
@@ -24,10 +25,21 @@ else die("No se ha encontrado la war");
 <?php //Acciones de comprobacion
 if(isset($_POST['eliminar']))
 {
-	$id_war = $warid;
-	$w = mysql_query("update ew_war set stats=0 where id = '$id_war'",$id_connect);
-	$w = mysql_query("delete from `ew_stats` where `warid` = '$id_war'",$id_connect);
-	$w = mysql_query("delete from `ew_results` WHERE `id` = '$id_war'",$id_connect);
+	$id_war = filter_var($warid, FILTER_VALIDATE_INT);
+	if ($id_war === false || $id_war < 1) redirigir('evolstats.php');
+	$pdo->beginTransaction();
+	try {
+		$deleteStats = $pdo->prepare('DELETE FROM ew_stats WHERE warid = :id');
+		$deleteStats->execute(['id' => $id_war]);
+		$deleteResult = $pdo->prepare('DELETE FROM ew_results WHERE id = :id');
+		$deleteResult->execute(['id' => $id_war]);
+		$resetWar = $pdo->prepare('UPDATE ew_war SET stats = 0 WHERE id = :id');
+		$resetWar->execute(['id' => $id_war]);
+		$pdo->commit();
+	} catch (Throwable $exception) {
+		$pdo->rollBack();
+		throw $exception;
+	}
 	?>
 	<script language=JavaScript>
 	opener.location.reload(true);

@@ -1,19 +1,22 @@
 <?php
+declare(strict_types=1);
 /*
 AUTOR: Hr0d1C(Pr0xNT4@hotmail.com)
 FECHA: 14/05/06
 NOMBRE DEL SCRIPT: SESSION.PHP
-FUNCI覰: SE ENCARGA DE INICIALIZAR LAS SESIONES
-USO: INCORPORAR LA SENTENCIA 'include "sesion.php"' ANTES DE CUALQUIER OTRO C覦IGO
+FUNCI脫N: SE ENCARGA DE INICIALIZAR LAS SESIONES
+USO: INCORPORAR LA SENTENCIA 'include "sesion.php"' ANTES DE CUALQUIER OTRO C脫DIGO
 MODIFIED by KaL_Fa(kalfilla@gmail.com)
 */
 
-//inicializa sesi髇
+//inicializa sesi贸n
+// Cookies are shared across localhost ports; keep v1 separate from v2.
+session_name('EVOLWARS_V1');
 session_start();
-header('Content-Type: text/html; charset=windows-1252');
+header('Content-Type: text/html; charset=UTF-8');
 
-//Funci髇 que controla el acceso a las p醙inas protegidas
-function acceso()
+//Funci贸n que controla el acceso a las p谩ginas protegidas
+function acceso(): void
 {
 	if(@$_SESSION['acceso'] != TRUE)
 	{
@@ -22,8 +25,8 @@ function acceso()
 	}
 }
 
-//Funci髇 que carga en la ventana actual una nueva p醙ina web (redirecciona) especificada por par醡etro
-function redirigir($target)
+//Funci贸n que carga en la ventana actual una nueva p谩gina web (redirecciona) especificada por par谩metro
+function redirigir(string $target): never
 {
     if (preg_match('~^(?:[a-z]+:)?//~i', $target)) $target = "index.php";
     if (!headers_sent()) {
@@ -34,7 +37,7 @@ function redirigir($target)
     exit;
 }
 //funcion que nos abrira una ventana emergente
-function ventana($target,$nombre,$w,$h)
+function ventana(string $target, string $nombre, int $w, int $h): void
 {
 	$ancho = (768/2)-($h/2);
 	$alto = (1024/2)-($w/2);
@@ -42,7 +45,7 @@ function ventana($target,$nombre,$w,$h)
 	window.open('$target','$nombre','width=$w,height=$h,left=$alto,top=$ancho')
 	");
 }
-function ventana2($target,$nombre,$w,$h)
+function ventana2(string $target, string $nombre, int $w, int $h): void
 {
 	$ancho = (768/2)-($h/2);
 	$alto = (1024/2)-($w/2);
@@ -53,8 +56,8 @@ function ventana2($target,$nombre,$w,$h)
 	");
 }
 
-//Funci髇 que muestra un aviso Javascript
-function Info($target)
+//Funci贸n que muestra un aviso Javascript
+function Info(string $target): void
 {
 	print("
 	<script language=javascript>
@@ -63,13 +66,13 @@ function Info($target)
 	");
 }
 
-//Funci髇 que comprueba que un email tenga un formato v醠ido (acepta subdominios)
-function valida_mail($mail)
+//Funci贸n que comprueba que un email tenga un formato v谩lido (acepta subdominios)
+function valida_mail(string $mail): bool
 {
     if (preg_match("~^[_a-zA-Z0-9-]+(\.[_a-zA-Z0-9-]+)*@+([_a-zA-Z0-9-]+\.)*[a-zA-Z0-9-]{2,200}\.[a-zA-Z]{2,6}$~", $mail ) ) return true;
     else return false; 
 }
 
-//Inicializa la conexi髇 a la bbdd
-include_once "conexion.php";
+//Inicializa la conexi贸n a la bbdd
+require_once __DIR__ . '/conexion.php';
 ?>

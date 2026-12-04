@@ -1,18 +1,14 @@
 <?php
 include_once "sesion.php";
 // 1.recogemos las cookies y las comparamos con la informacion contenida en la DB
-// 2.comprobamos la contraseña introducida en la cookie
+// 2.comprobamos la contraseÃ±a introducida en la cookie
 // 3.rellenamos los campos de la variable global session
 if ((!empty($_COOKIE['evol_N']) && !empty($_COOKIE['evol_P'])) != FALSE)
 {
-	$query = "select * from ew_users";
-	$result = mysql_query($query);
-	$num_results = mysql_num_rows($result);
-	for ($i=0; $i <$num_results; $i++)
-	{
-		$row = mysql_fetch_array($result);
+	$users = $pdo->query('SELECT "user", "pass", "level" FROM ew_users')->fetchAll();
+	foreach ($users as $row) {
 		if(($row['user'] == $_COOKIE['evol_N']) && ($row['pass'] == $_COOKIE['evol_P']))
-			{	
+			{
 				$_SESSION['user']=$row['user'];
 				$_SESSION['level']=$row['level'];
 				$_SESSION['acceso'] = TRUE;
@@ -20,7 +16,7 @@ if ((!empty($_COOKIE['evol_N']) && !empty($_COOKIE['evol_P'])) != FALSE)
 	}
 
 }
-if(isset($_SESSION['user']))redirigir("evolwars.php");
+if(!empty($_SESSION['acceso']) && isset($_SESSION['user']))redirigir("evolwars.php");
 ?>
 
 
@@ -29,7 +25,7 @@ if(isset($_SESSION['user']))redirigir("evolwars.php");
 <html>
 <head>
 <title>natural-evolUTION Team - organizador de WARS</title>
-<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <link href="css/estilo.css" rel="stylesheet" type="text/css">
 <style type="text/css">
 <!--
@@ -43,14 +39,14 @@ if(isset($_SESSION['user']))redirigir("evolwars.php");
 <body>
 <table align="center">
 	<tr height="390" valign="middle">
-		<td><img src="http://www.natural-evolution.com/imagenes/evolwars.png" name="natural-evolUTION" width="750" height="350" longdesc="natural-evolUTION Team"></td>
+		<td><img src="./img/evolwars.png" name="natural-evolUTION" width="750" height="350" longdesc="natural-evolUTION Team"></td>
 	</tr>
 </table>
 <hr color="#00FF00" size="2" />
 <table width="768" align="center" border="0">
 <tr  valign="baseline" height="60">
 	<td width="516">
-		<table> 
+		<table>
 		 <tr align="center">
 			<form method="post" action="login.php">
 			<td>User: </td>

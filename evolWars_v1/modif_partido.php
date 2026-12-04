@@ -1,14 +1,14 @@
 <?php
 /*
 EVOLWARS - EVOLSTATS
-MUESTRA ESTAD�STICAS CONTENIDAS EN EW_RESULTS Y EW_STATS DE LA BD
+MUESTRA ESTADÍSTICAS CONTENIDAS EN EW_RESULTS Y EW_STATS DE LA BD
 */
 include_once "sesion.php";
+$pdo = $GLOBALS['pdo'];
 @acceso();
 
-if(isset($_GET['warid']))$warid = $_GET['warid'];
-else if(isset($_POST['warid']))$warid = $_POST['warid'];
-else die("No se ha encontrado la war");
+$warid = filter_var($_GET['warid'] ?? $_POST['warid'] ?? null, FILTER_VALIDATE_INT);
+if ($warid === false || $warid === null || $warid < 1) die("No se ha encontrado la war");
 ?>
 
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
@@ -16,7 +16,7 @@ else die("No se ha encontrado la war");
 <html>
 <head>
 <title>natural-evolUTION Team - organizador de WARS</title>
-<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <link href="css/estilo.css" rel="stylesheet" type="text/css">
 </head>
 
@@ -25,26 +25,22 @@ else die("No se ha encontrado la war");
 include "sesion_scripts.php"; 
 if(isset($_POST['update'])) 
 {
-	$p_fecha = $_POST['fecha'];
-	$p_squad = $_POST['squad'];
-	$p_rival = $_POST['rival'];
-	$p_mapa = $_POST['mapa'];
-	$p_ganadas = $_POST['ganadas'];
-	$p_perdidas = $_POST['perdidas'];
-	$p_arranger = $_POST['arranger'];
-	$p_uploader = $_POST['uploader'];
-	$p_resultado = $p_ganadas-$p_perdidas;
-	switch($p_resultado)
-	{
-		case 0:	$p_resultado = 0; //empate
-				break;
-		case $p_resultado>0:	$p_resultado = 1; //victoria
-							break;
-		case $p_resultado<0:	$p_resultado = 2; //derrota
-							break;
+	$p_fecha = is_string($_POST['fecha'] ?? null) ? trim($_POST['fecha']) : '';
+	$p_squad = is_string($_POST['squad'] ?? null) ? trim($_POST['squad']) : '';
+	$p_rival = is_string($_POST['rival'] ?? null) ? trim($_POST['rival']) : '';
+	$p_mapa = is_string($_POST['mapa'] ?? null) ? trim($_POST['mapa']) : '';
+	$p_ganadas = filter_var($_POST['ganadas'] ?? null, FILTER_VALIDATE_INT);
+	$p_perdidas = filter_var($_POST['perdidas'] ?? null, FILTER_VALIDATE_INT);
+	$p_arranger = is_string($_POST['arranger'] ?? null) ? trim($_POST['arranger']) : '';
+	$p_uploader = is_string($_POST['uploader'] ?? null) ? trim($_POST['uploader']) : '';
+	$date = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $p_fecha);
+	if ($date === false || $date->format('Y-m-d H:i:s') !== $p_fecha
+		|| $p_ganadas === false || $p_perdidas === false || $p_ganadas < 0 || $p_perdidas < 0) {
+		die('Los datos del resultado no son válidos.');
 	}
-	$q = mysql_query("update ew_results set fecha='$p_fecha',squad='$p_squad',rival='$p_rival',mapa='$p_mapa',resultado='$p_resultado',ganadas='$p_ganadas',perdidas='$p_perdidas',arranger='$p_arranger',uploader='$p_uploader' where id = '$warid'",$id_connect);
-	if(!$q) die('Invalid query: ' . mysql_error($id_connect));
+	$p_resultado = $p_ganadas === $p_perdidas ? 0 : ($p_ganadas > $p_perdidas ? 1 : 2);
+	$updateResult = $pdo->prepare('UPDATE ew_results SET fecha = :fecha, squad = :squad, rival = :rival, mapa = :mapa, resultado = :resultado, ganadas = :ganadas, perdidas = :perdidas, arranger = :arranger, uploader = :uploader WHERE id = :id');
+	$updateResult->execute(['fecha' => $p_fecha, 'squad' => $p_squad, 'rival' => $p_rival, 'mapa' => $p_mapa, 'resultado' => $p_resultado, 'ganadas' => $p_ganadas, 'perdidas' => $p_perdidas, 'arranger' => $p_arranger, 'uploader' => $p_uploader, 'id' => $warid]);
 }
 ?>
 <table width="95%" border="0" align="center">
@@ -64,16 +60,16 @@ if(isset($_POST['update']))
 $nombre_user=$_SESSION['user'];
 $nivel_user=$_SESSION['level'];
 $equipo_user=$_SESSION['equipo'];
-$q_wars = mysql_query("select * from ew_results where id = $warid",$id_connect);
-
-for($i=0;$i<mysql_num_rows($q_wars);$i++)
-{
-	$id = mysql_result($q_wars,$i,"id");
-	$fecha = mysql_result($q_wars,$i,"fecha");
-	$squad = mysql_result($q_wars,$i,"squad");
-	$rival = mysql_result($q_wars,$i,"rival");
-	$mapa = mysql_result($q_wars,$i,"mapa");
-	$resultado = mysql_result($q_wars,$i,"resultado");
+$resultStatement = $pdo->prepare('SELECT id, fecha, squad, rival, mapa, resultado, ganadas, perdidas, arranger, uploader FROM ew_results WHERE id = :id');
+$resultStatement->execute(['id' => $warid]);
+$resultRow = $resultStatement->fetch();
+if (!is_array($resultRow)) die('No se encontró el resultado.');
+	$id = (int) $resultRow['id'];
+	$fecha = (string) $resultRow['fecha'];
+	$squad = (string) $resultRow['squad'];
+	$rival = (string) $resultRow['rival'];
+	$mapa = (string) $resultRow['mapa'];
+	$resultado = (int) $resultRow['resultado'];
 	$res = $resultado;
 	switch($resultado)
 	{
@@ -84,10 +80,10 @@ for($i=0;$i<mysql_num_rows($q_wars);$i++)
 		case 2: $resultado = "<b><font color=red>PERDIDO</font></b>";
 				break;
 	}
-	$ganadas = mysql_result($q_wars,$i,"ganadas");
-	$perdidas = mysql_result($q_wars,$i,"perdidas");
-	$arranger = mysql_result($q_wars,$i,"arranger");
-	$uploader = mysql_result($q_wars,$i,"uploader");
+	$ganadas = (int) $resultRow['ganadas'];
+	$perdidas = (int) $resultRow['perdidas'];
+	$arranger = (string) $resultRow['arranger'];
+	$uploader = (string) $resultRow['uploader'];
 	echo "<tr bgcolor=#006699 title='Esta war tiene identificacion: $id' >";
 	echo "<td align=center class=letra_tabla_jugados>$id</td>";
 	echo "<td align=center class=letra_tabla_jugados><b>$fecha</b></td>";
@@ -100,8 +96,6 @@ for($i=0;$i<mysql_num_rows($q_wars);$i++)
 	echo "<td align=center class=letra_tabla_jugados>$arranger</td>";
 	echo "<td align=center class=letra_tabla_jugados>$uploader</td>";
 	echo "</tr>";
-}
-mysql_free_result($q_wars);
 ?>
 </table>
 <table width="95%" border="0" align="center">

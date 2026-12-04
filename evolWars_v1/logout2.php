@@ -14,7 +14,7 @@ setcookie("evol_P",$cookiepassword,time()+60*60*24*30);
 <html>
 <head>
 <title>natural-evolUTION Team - organizador de WARS</title>
-<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <link href="css/estilo.css" rel="stylesheet" type="text/css">
 <style type="text/css">
 <!--

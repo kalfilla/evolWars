@@ -1,5 +1,6 @@
 <?php
 include_once "sesion.php";
+$pdo = $GLOBALS['pdo'];
 @acceso();
 //Solo usuarios de nivel igual a 0 pueden entrar
 if($_SESSION['level'] >= 2)redirigir("index.php");
@@ -10,24 +11,30 @@ if($_SESSION['level'] >= 2)redirigir("index.php");
 <html>
 <head>
 <title>natural-evolUTION Team - organizador de WARS</title>
-<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <link href="css/estilo.css" rel="stylesheet" type="text/css">
 </head>
 
 <body>
 
 <?php
-//Comprobamos si se ha enviado el formulario. En caso afirmativo se añade la WAR y se redirecciona a evolwars.php
+//Comprobamos si se ha enviado el formulario. En caso afirmativo se aÃ±ade la WAR y se redirecciona a evolwars.php
 if(isset($_POST['adduser']))
 {
-	if(isset($_POST['user']))$usuario = $_POST['user'];
-	if(isset($_POST['pass']))$passw = md5($_POST['pass']);
-	if(isset($_POST['level']))$nivel = $_POST['level'];
-	if(isset($_POST['equipo']))$equipo = $_POST['equipo'];
+	$usuario = is_string($_POST['user'] ?? null) ? trim($_POST['user']) : '';
+	$password = is_string($_POST['pass'] ?? null) ? $_POST['pass'] : '';
+	$nivel = filter_var($_POST['level'] ?? null, FILTER_VALIDATE_INT);
+	$equipo = is_string($_POST['equipo'] ?? null) ? trim($_POST['equipo']) : '';
+	if ($usuario === '' || strlen($usuario) > 10 || $password === '' || $nivel === false || !in_array($nivel, [1, 2, 3], true) || !in_array($equipo, ['A', 'B', 'DOD'], true)) {
+		Info('Los datos del usuario no son vÃ¡lidos.');
+		redirigir('adduser.php');
+	}
+	$passw = md5($password);
 
 	//Comprobamos que no exista
-	$q_adduser = mysql_query("select user from ew_users where user = '$usuario'",$id_connect);
-	if(mysql_num_rows($q_adduser) > 0)
+	$checkUser = $pdo->prepare('SELECT 1 FROM ew_users WHERE "user" = :user');
+	$checkUser->execute(['user' => $usuario]);
+	if($checkUser->fetchColumn() !== false)
 	{
 		unset($_POST['user']);
 		unset($_POST['pass']);
@@ -39,16 +46,10 @@ if(isset($_POST['adduser']))
 		redirigir("evolwars.php");
 	}
 	
-	mysql_query("insert into ew_users (user,pass,level,equipo) values ('$usuario','$passw','$nivel','$equipo')",$id_connect);
-	if(mysql_affected_rows($id_connect) != 0) Info("Usuario añadido correctamente");
-	else Info("Error al añadir usuario");
-	mysql_free_result($q_adduser);	
-	unset($_POST['user']);
-	unset($_POST['pass']);
-	unset($_POST['level']);
-	unset($usuario);
-	unset($passw);
-	unset($nivel);
+	$insertUser = $pdo->prepare('INSERT INTO ew_users ("user", "pass", "level", equipo) VALUES (:user, :pass, :level, :team)');
+	$inserted = $insertUser->execute(['user' => $usuario, 'pass' => $passw, 'level' => $nivel, 'team' => $equipo]);
+	if($inserted) Info("Usuario aÃ±adido correctamente");
+	else Info("Error al aÃ±adir usuario");
 	redirigir("evolwars.php");
 }
 

@@ -6,7 +6,7 @@ class PHPMailer
     var $Priority          = 3;
 
    
-    var $CharSet           = "iso-8859-1";
+    var $CharSet           = "UTF-8";
 
   
     var $ContentType        = "text/plain";
@@ -800,12 +800,15 @@ class PHPMailer
             $this->SetError($this->Lang("file_open") . $path);
             return "";
         }
-        $magic_quotes = get_magic_quotes_runtime();
-        set_magic_quotes_runtime(0);
-        $file_buffer = fread($fd, filesize($path));
+        // Runtime magic quotes were removed in PHP 7; stream reads are now raw.
+        $file_buffer = stream_get_contents($fd);
+        if ($file_buffer === false) {
+            fclose($fd);
+            $this->SetError($this->Lang("file_open") . $path);
+            return "";
+        }
         $file_buffer = $this->EncodeString($file_buffer, $encoding);
         fclose($fd);
-        set_magic_quotes_runtime($magic_quotes);
 
         return $file_buffer;
     }

@@ -1,5 +1,6 @@
 <?php
 include_once "sesion.php";
+$pdo = $GLOBALS['pdo'];
 @acceso();
 //Solo usuarios de nivel menor a 2 pueden entrar
 if($_SESSION['level'] > 2)redirigir("index.php");
@@ -10,7 +11,7 @@ if($_SESSION['level'] > 2)redirigir("index.php");
 <html>
 <head>
 <title>natural-evolUTION Team - organizador de WARS</title>
-<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <link href="css/estilo.css" rel="stylesheet" type="text/css">
 </head>
 
@@ -20,19 +21,51 @@ if($_SESSION['level'] > 2)redirigir("index.php");
 //Comprobamos si se ha enviado el formulario. En caso afirmativo se elimina la WAR y se redirecciona a evolwars.php
 if(isset($_POST['delwar']))
 {
-	if(isset($_POST['id']))$id = $_POST['id'];
-	if($id != "") $q_delwar = mysql_query("delete from ew_war where id = $id",$id_connect);
-	if(isset($_POST['fecha']))$fecha = $_POST['fecha'];
-	if($fecha != "") $q_delwar = mysql_query("delete from ew_war where CAST(fecha AS text) like '%$fecha%'",$id_connect);
-	$noaceptados = $_POST['noaceptados'] ?? '';
-	if($noaceptados == "on") $q_delwar = mysql_query("delete from ew_war where aceptado = 0",$id_connect);
-
-	if(mysql_affected_rows($id_connect) != 0) 
-	{
-		$q_delwar = mysql_query("delete from ew_convocados where war = $id",$id_connect);
-		Info("War eliminada correctamente");
+	$conditions = [];
+	$params = [];
+	$id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
+	if ($id !== false && $id !== null && $id > 0) {
+		$conditions[] = 'id = :id';
+		$params['id'] = $id;
 	}
-	else Info("Error al eliminar la war");
+	$dateInput = is_string($_POST['fecha'] ?? null) ? trim($_POST['fecha']) : '';
+	if ($dateInput !== '') {
+		$date = DateTimeImmutable::createFromFormat('!Y-m-d', $dateInput);
+		if ($date === false || $date->format('Y-m-d') !== $dateInput) {
+			Info('La fecha debe tener formato AAAA-MM-DD.');
+			redirigir('delwar.php');
+		}
+		$conditions[] = 'CAST(fecha AS date) = :fecha';
+		$params['fecha'] = $dateInput;
+	}
+	if (isset($_POST['noaceptados'])) {
+		$conditions[] = 'aceptado = 0';
+	}
+	if ($conditions === []) {
+		Info('Indica un ID, una fecha o selecciona las wars no aceptadas.');
+		redirigir('delwar.php');
+	}
+	$selectWars = $pdo->prepare('SELECT id FROM ew_war WHERE ' . implode(' OR ', $conditions));
+	$selectWars->execute($params);
+	$warIds = array_map('intval', $selectWars->fetchAll(PDO::FETCH_COLUMN));
+	if ($warIds === []) {
+		Info('No se encontraron wars para eliminar.');
+		redirigir('evolwars.php');
+	}
+	$pdo->beginTransaction();
+	try {
+		$deleteCandidates = $pdo->prepare('DELETE FROM ew_convocados WHERE war = :id');
+		$deleteWars = $pdo->prepare('DELETE FROM ew_war WHERE id = :id');
+		foreach ($warIds as $warId) {
+			$deleteCandidates->execute(['id' => $warId]);
+			$deleteWars->execute(['id' => $warId]);
+		}
+		$pdo->commit();
+		Info('War eliminada correctamente');
+	} catch (Throwable $exception) {
+		$pdo->rollBack();
+		throw $exception;
+	}
 	redirigir("evolwars.php");
 }
 ?>

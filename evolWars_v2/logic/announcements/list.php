@@ -1,7 +1,8 @@
 <?php
 if (!defined('IN_MY_SITE')) die('Esta página no es pública');
-require_once('logic/authorization.php');
+require_once('includes/auth/authorization.php');
 requireSuperAdmin($_SESSION['user'] ?? null);
+require_once "includes/auth/session.php";
 $announcementDao = new announcementDAO(databaseConnection());
 $announcements = $announcementDao->listAll();
 $readersByAnnouncement = [];

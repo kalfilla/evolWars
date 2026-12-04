@@ -26,4 +26,7 @@
     <changeSet id="008-v2-master-types" author="evolwars">
         <sqlFile path="008-v2-master-types.sql" relativeToChangelogFile="true"/>
     </changeSet>
+    <changeSet id="009-v2-memberships" author="evolwars">
+        <sqlFile path="009-v2-memberships.sql" relativeToChangelogFile="true"/>
+    </changeSet>
 </databaseChangeLog>

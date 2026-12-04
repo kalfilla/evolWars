@@ -33,4 +33,8 @@ class teamDAO extends GenericDAO
 	{
 		return $this->many('SELECT * FROM ew_teams WHERE teams_baja = 0 ORDER BY teams_nombre');
 	}
+	public function listAll(): array
+	{
+		return $this->many('SELECT * FROM ew_teams ORDER BY teams_baja, teams_nombre');
+	}
 }

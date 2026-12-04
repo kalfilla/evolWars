@@ -50,11 +50,7 @@ function userFromRequest(array $request, ?userM $existing = null, bool $canSetLe
 			throw new InvalidArgumentException('Invalid user level.');
 		}
 		$user->setLevel($level);
-		if (array_key_exists('_squad', $request)) {
-			$squadId = filter_var($request['_squad'], FILTER_VALIDATE_INT);
-			if ($squadId === false || $squadId < -1) throw new InvalidArgumentException('Invalid squad.');
-			$user->setSquad($squadId > 0 ? $squadId : null);
-		}
+
 	}
 	if ($user->getLogin() === '' || $user->getPass() === '') throw new InvalidArgumentException('Username and password are required.');
 	return $user;

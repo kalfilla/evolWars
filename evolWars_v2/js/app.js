@@ -23,7 +23,7 @@ document.addEventListener('submit', async (event) => {
             window.location.assign(form.dataset.next || '/home');
             return;
         }
-        status.textContent = form.id === 'Login' ? 'Unable to sign in.' :
+        status.textContent = form.dataset.api === '/api/auth/login' ? 'Unable to sign in.' :
             result === '2' ? 'That name already exists.' : 'Unable to save. Check the form and try again.';
     } catch {
         status.textContent = 'Connection failed. Try again.';
@@ -102,8 +102,15 @@ document.addEventListener('submit', event => {
     if (message && !window.confirm(message)) event.preventDefault();
 });
 
-jQuery(document).on('click', event => {
-    for (const menu of document.querySelectorAll('.profile-menu[open]')) {
-        if (!menu.contains(event.target)) menu.open = false;
+document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
+    const root = document.documentElement;
+    root.dataset.bsTheme = root.dataset.bsTheme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('ew-theme', root.dataset.bsTheme); } catch {}
+});
+
+document.addEventListener('click', event => {
+    const row = event.target.closest('tr[data-row-url]');
+    if (row && !event.target.closest('a,button,input,select,textarea,form,label')) {
+        window.location.assign(row.dataset.rowUrl);
     }
 });

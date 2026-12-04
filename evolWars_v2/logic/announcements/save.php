@@ -1,7 +1,9 @@
 <?php
 if (!defined('IN_MY_SITE')) die('Esta página no es pública');
-require_once('logic/authorization.php');
+require_once('includes/auth/authorization.php');
 requireSuperAdmin($_SESSION['user'] ?? null);
+require_once "includes/auth/session.php";
+requireCsrfToken();
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 	header('Allow: POST');
 	http_response_code(405);

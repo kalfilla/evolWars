@@ -1,7 +1,8 @@
 <?php
 if (!defined('IN_MY_SITE')) die('Esta página no es pública');
-require_once('logic/authorization.php');
+require_once('includes/auth/authorization.php');
 requireSuperAdmin($_SESSION['user'] ?? null);
+require_once "includes/auth/session.php";
 $announcementId = filter_var($_REQUEST['announcementId'] ?? null, FILTER_VALIDATE_INT);
 $announcementDao = new announcementDAO(databaseConnection());
 $announcement = ($announcementId !== false && $announcementId > 0) ? $announcementDao->load($announcementId) : null;

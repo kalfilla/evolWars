@@ -10,8 +10,8 @@ function apiJson(array $payload, int $status = 200): void
 
 function authorizeApi(bool $acceptsBearer): bool
 {
-	require_once 'logic/restore-session.php';
-	require_once 'logic/jwt.php';
+	require_once 'includes/auth/restore-session.php';
+	require_once 'includes/auth/jwt.php';
 	$authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? null;
 	if ($authorization !== null) {
 		$auth = preg_match('/^Bearer ([A-Za-z0-9_.-]+)$/iD', $authorization, $match)

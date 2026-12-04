@@ -230,3 +230,20 @@ Para activar el acceso de depuración, arranca el servidor PHP integrado con
 Envía el encabezado `X-EvolWars-Debug` con ese secreto desde loopback. La
 respuesta crea una sesión web para esa cuenta. El modo queda desactivado sin
 esas variables.
+
+#### Equipos, escuadras y eventos
+
+La asignación de usuarios se gestiona en la ficha de cada equipo o escuadra.
+Cada ámbito tiene su propio rol. Los roles del catálogo de permisos son
+`member`, `war-arranger`, `admin` y `owner`. El rol `war-arranger` solo se
+puede asignar en escuadras. Los administradores y propietarios de equipo
+heredan sus permisos en las escuadras del equipo. Los niveles administrativos
+globales tienen acceso a todos los ámbitos.
+
+Las escuadras disponen de eventos con confirmación individual. Un miembro
+puede confirmar o rechazar su asistencia, y un war-arranger puede publicar
+eventos. La [migración 009](db/changelog/009-v2-memberships.sql) recupera las
+asignaciones antiguas de escuadra como rol `member`.
+
+El tema de v2 usa Bootstrap y Bootstrap Icons locales. El selector bajo el
+menú del perfil guarda la preferencia claro u oscuro en el navegador.

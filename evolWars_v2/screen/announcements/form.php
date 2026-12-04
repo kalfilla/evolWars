@@ -1,37 +1,45 @@
-<?php //Atención no modificar esta linia pues es una linia de seguridad ?>
-<?php if (!defined('IN_MY_SITE')) die('Esta página no es pública'); ?>
+<?php if (!defined('IN_MY_SITE')) exit; ?>
 <?php includeHeadBody(); ?>
-<h2><?= $announcement?->id !== null ? 'Edit announcement' : 'Create announcement' ?></h2>
-<?php if ($message !== ''): ?><p role="alert"><?= encoding($message) ?></p><?php endif; ?>
-<form method="post" action="/announcements/save">
-	<?php if ($announcement?->id !== null): ?><input type="hidden" name="announcementId" value="<?= (int)$announcement->id ?>"><?php endif; ?>
-	<table cellpadding="0" cellspacing="1" border="0" class="mainTable borderTable">
-		<tr><td>Title</td><td><input type="text" name="title" maxlength="200" required value="<?= encoding($announcement->title ?? ($title ?? '')) ?>"></td></tr>
-		<tr><td>Message</td><td><textarea name="body" rows="6" cols="70" required><?= encoding($announcement->body ?? ($body ?? '')) ?></textarea></td></tr>
-		<tr><td>Priority</td><td><select name="priority"><option value="0" <?= (int)($announcement->priority ?? ($priority ?? 2)) === 0 ? 'selected' : '' ?>>Very important</option><option value="1" <?= (int)($announcement->priority ?? ($priority ?? 2)) === 1 ? 'selected' : '' ?>>Important</option><option value="2" <?= (int)($announcement->priority ?? ($priority ?? 2)) === 2 ? 'selected' : '' ?>>Notice</option></select></td></tr>
-		<tr><td>Expires at (optional)</td><td><input type="datetime-local" name="expires_at" value="<?= encoding($expiryValue) ?>"></td></tr>
-		<tr><td colspan="2"><button type="submit" name="saveAnnouncement" value="1">Save</button> <a href="/announcements/list">Cancel</a></td></tr>
-	</table>
-</form>
-
-<?php if ($announcement?->id !== null): ?>
-	<h3>Read receipts</h3>
-	<table class="mainTable borderTable" cellpadding="0" cellspacing="1" border="0">
-		<thead><tr><th>User</th><th>Status</th><th>Seen at</th><th>Action</th></tr></thead>
-		<tbody>
-		<?php foreach ($reads as $reader): ?>
-			<tr><td><?= encoding($reader->username) ?></td><td><?= $reader->seenAt ? 'Seen' : 'Not seen' ?></td><td><?= encoding($reader->seenAt ?? '') ?></td><td>
-			<?php if ($reader->seenAt): ?><form method="post" action="/announcements/reset-read"><input type="hidden" name="announcementId" value="<?= (int) $announcement->id ?>"><input type="hidden" name="userId" value="<?= (int) $reader->userId ?>"><button type="submit" name="resetRead" value="1">Reset for user</button></form><?php endif; ?>
-			</td></tr>
+<h1 class="h3"><?= $announcement?->id !== null ? 'Edit announcement' : 'Create announcement' ?></h1>
+<?php if ($message !== ''): ?><div class="alert alert-info py-2" role="status"><?= encoding($message) ?></div><?php endif; ?>
+<?php
+$formAction = '/announcements/save';
+$formFields = static function () use ($announcement, $expiryValue): void { ?>
+	<input type="hidden" name="csrf" value="<?= encoding(csrfToken()) ?>">
+	<?php if ($announcement?->id !== null): ?><input type="hidden" name="announcementId" value="<?= $announcement->id ?>"><?php endif; ?>
+	<label class="form-label w-100">Title <input class="form-control" name="title" maxlength="200" required value="<?= encoding($announcement->title ?? '') ?>"></label>
+	<label class="form-label w-100">Message <textarea class="form-control" name="body" rows="3" required><?= encoding($announcement->body ?? '') ?></textarea></label>
+	<label class="form-label">Priority <select class="form-select" name="priority">
+		<?php foreach (['Very important', 'Important', 'Notice'] as $priority => $label): ?>
+			<option value="<?= $priority ?>" <?= ($announcement->priority ?? 2) === $priority ? 'selected' : '' ?>><?= $label ?></option>
 		<?php endforeach; ?>
-		</tbody>
-	</table>
-	<h3>Read history</h3>
-	<?php if (!$readEvents): ?><p>No read or reset events recorded.</p><?php else: ?>
-	<table class="mainTable borderTable" cellpadding="0" cellspacing="1" border="0"><thead><tr><th>Event</th><th>User</th><th>By</th><th>At</th></tr></thead><tbody>
-	<?php foreach ($readEvents as $event): ?><tr><td><?= $event->type === 'seen' ? 'Seen' : 'Reset' ?></td><td><?= encoding($event->username) ?></td><td><?= encoding($event->actor) ?></td><td><?= encoding($event->occurredAt) ?></td></tr><?php endforeach; ?>
-	</tbody></table>
-	<?php endif; ?>
-<?php endif; ?>
-<?php includeBodyFooter(); ?>
-<?php includeEndHtml(); ?>
+	</select></label>
+	<label class="form-label">Expires at <input class="form-control" type="datetime-local" name="expires_at" value="<?= encoding($expiryValue) ?>"></label>
+	<button class="btn btn-success" name="saveAnnouncement" value="1">Save</button>
+	<a href="/announcements/list" class="btn btn-outline-secondary">Cancel</a>
+<?php };
+require 'screen/shared/form.php';
+if ($announcement?->id !== null) {
+	$listTitle = 'Read receipts';
+	$columns = ['User', 'Status', 'Seen at'];
+	$rows = $reads;
+	$rowCells = static fn(ReadReceipt $receipt): array => [$receipt->username, $receipt->hiddenAt ? 'Hidden' : ($receipt->seenAt ? 'Seen' : 'Not seen'), $receipt->seenAt ?? ''];
+	$rowActions = static function (ReadReceipt $receipt) use ($announcement): void {
+		if ($receipt->seenAt === null) return; ?>
+		<form method="post" action="/announcements/reset-read">
+			<input type="hidden" name="csrf" value="<?= encoding(csrfToken()) ?>">
+			<input type="hidden" name="announcementId" value="<?= $announcement->id ?>">
+			<input type="hidden" name="userId" value="<?= $receipt->userId ?>">
+			<button class="btn btn-sm btn-outline-secondary" name="resetRead" value="1"><i class="bi bi-arrow-counterclockwise"></i> Mostrar de nuevo</button>
+		</form>
+	<?php };
+	require 'screen/shared/list.php';
+	unset($rowActions);
+	$listTitle = 'Read history';
+	$columns = ['Event', 'User', 'By', 'At'];
+	$rows = $readEvents;
+	$rowCells = static fn(ReadEvent $event): array => [$event->type, $event->username, $event->actor, $event->occurredAt];
+	require 'screen/shared/list.php';
+}
+includeBodyFooter();
+includeEndHtml();

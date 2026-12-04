@@ -15,56 +15,14 @@ include('includes/global/global_functions.php');
 	}
 ?>
 </title>
-<link href="css/mainLayout.css" rel="stylesheet" type="text/css" />
-<link href="css/plugins.css" rel="stylesheet" type="text/css" />
-<script language="javascript" type="text/javascript" src="js/jquery-1.3.2.js"></script>
-<script language="javascript" type="text/javascript" src="js/jquery-impromptu.2.7.min.js"></script>
-<script language="javascript" type="text/javascript" src="js/mbMenu.min.js"></script>
-<script language="javascript" type="text/javascript" src="js/jquery.metadata.js"></script>
-<script language="javascript" type="text/javascript" src="js/jquery.hoverIntent.js"></script>
-<script language="javascript" type="text/javascript">
-	$(document).ready(function(){
-		$('#changelog').click(function(){
-			//var txt = $('#div_changelog').html();
-			//$.prompt(txt,{prefix:'chlog'});
-			$.prompt('<div id="div_changelog_show"><p>Cargando datos...</p></div>',{prefix:'chlog'});
-			$.ajax({
-				type: "POST",
-				url: "evolWars_WS.php",
-				data: "reqCode=changelog",
-				cache: false,
-				success: function(msg){
-					//$.prompt('<div id="div_changelog_show"><p>'+msg+'</p></div>',{prefix:'chlog'});
-					$('#div_changelog_show').html('<p>'+msg+'</p>');
-				},
-				error: function(XMLHttpRequest, textStatus, errorThrown){
-				}                
-			});
-		});
-		$(".myMenu").buildMenu({
-			menuWidth:200,
-			openOnRight:false,
-			menuSelector: ".menuContainer",
-			iconPath:"images/plugins/menu/ico/",
-			hasImages:true,
-			fadeInTime:100,
-			fadeOutTime:300,
-			adjustLeft:2,
-			minZindex:"auto",
-			adjustTop:10,
-			opacity:.95,
-			shadow:true,
-			openOnClick:false,
-			closeOnMouseOut:true,
-			closeAfter:1000
-		});
-	});
-	//this function get the id of the element that fires the context menu.	
-	function testForContextMenu(el){
-		if (!el) el= $.mbMenu.lastContextMenuEl;
-		alert("the ID of the element is:   "+$(el).attr("id"));
-	}
-</script>
+
+
+
+
+
+
+
+
 <!--[if IE]>
 <style type="text/css"> 
 /* coloque las reparaciones de css para todas las versiones de IE en este comentario condicional */

@@ -1,7 +1,7 @@
 <?php
 if (!defined('IN_MY_SITE')) exit;
-require_once 'logic/authorization.php';
-require_once 'logic/session.php';
+require_once 'includes/auth/authorization.php';
+require_once 'includes/auth/session.php';
 require_once 'bd/masters/dao.master.php';
 requireSuperAdmin($_SESSION['user'] ?? null);
 
@@ -17,6 +17,7 @@ if (!is_string($type) || !isset($types[$type])) {
 $master = $types[$type];
 $url = '/masters?type='.rawurlencode($type);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+	if ($type === "scope-role") { http_response_code(403); exit("Los roles de sistema son fijos."); }
 	requireCsrfToken();
 	$id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
 	$parent = filter_var($_POST['parent'] ?? null, FILTER_VALIDATE_INT);
@@ -47,7 +48,7 @@ $rows = $dao->values($type);
 $parents = $master->parentCode === null ? [] : array_column($dao->values($master->parentCode), null, 'id');
 $editId = filter_var($_GET['edit'] ?? null, FILTER_VALIDATE_INT);
 $edit = $editId > 0 ? (array_column($rows, null, 'id')[$editId] ?? null) : null;
-$showForm = isset($_GET['add']) || $edit !== null;
+$showForm = $type !== "scope-role" && (isset($_GET['add']) || $edit !== null);
 $message = $_SESSION['masterMessage'] ?? '';
 unset($_SESSION['masterMessage']);
 global_variables::$title_section = 'Maestros';

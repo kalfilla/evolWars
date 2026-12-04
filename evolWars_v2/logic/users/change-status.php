@@ -1,6 +1,6 @@
 <?php
 if (!defined('IN_MY_SITE')) exit;
-require_once 'logic/authorization.php';
+require_once 'includes/auth/authorization.php';
 
 $actor = $_SESSION['user'] ?? null;
 requireSuperAdmin($actor);

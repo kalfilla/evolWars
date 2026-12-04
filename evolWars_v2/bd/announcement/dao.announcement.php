@@ -13,7 +13,7 @@ class announcementDAO
 			LEFT JOIN ew_users u ON u.users_id = a.created_by
 			LEFT JOIN ew_announcement_reads r
 				ON r.announcement_id = a.announcement_id AND r.user_id = ?
-			WHERE a.expires_at IS NULL OR a.expires_at > CURRENT_TIMESTAMP
+			WHERE (a.expires_at IS NULL OR a.expires_at > CURRENT_TIMESTAMP) AND r.hidden_at IS NULL
 			ORDER BY a.priority ASC, a.created_at DESC';
 		$statement = $this->con->prepare($sql);
 		$statement->execute([$userId]);
@@ -30,13 +30,13 @@ class announcementDAO
 
 	public function listReads(int $announcementId): array
 	{
-		$statement = $this->con->prepare('SELECT u.users_id, u.users_login, r.seen_at
+		$statement = $this->con->prepare('SELECT u.users_id, u.users_login, r.seen_at, r.hidden_at
 			FROM ew_users u LEFT JOIN ew_announcement_reads r
 			ON r.user_id = u.users_id AND r.announcement_id = ?
 			ORDER BY u.users_login');
 		$statement->execute([$announcementId]);
 		return array_map(
-			fn(array $row): ReadReceipt => new ReadReceipt((int)$row['users_id'], $row['users_login'], $row['seen_at']),
+			fn(array $row): ReadReceipt => new ReadReceipt((int)$row['users_id'], $row['users_login'], $row['seen_at'], $row['hidden_at']),
 			$statement->fetchAll(),
 		);
 	}
@@ -91,6 +91,13 @@ class announcementDAO
 		if ($statement->rowCount() > 0) {
 			$this->recordReadEvent($announcementId, $userId, 'seen', $userId);
 		}
+	}
+
+	public function hide(int $announcementId, int $userId): void
+	{
+		$statement = $this->con->prepare('UPDATE ew_announcement_reads SET hidden_at = CURRENT_TIMESTAMP
+			WHERE announcement_id = ? AND user_id = ? AND hidden_at IS NULL');
+		$statement->execute([$announcementId, $userId]);
 	}
 
 	public function resetRead(int $announcementId, int $userId, int $actorId): bool

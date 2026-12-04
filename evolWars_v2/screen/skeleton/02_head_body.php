@@ -1,14 +1,5 @@
-<?php //Atención no modificar esta linia pues es una linia de seguridad ?>
-<?php if (!defined('IN_MY_SITE')) die('Esta página no es pública'); ?>
+<?php if (!defined('IN_MY_SITE')) exit; ?>
 </head>
-<body class="bodyClass">
-	<div id="container">
-		<!-- inicio #header -->
-		<div id="header">
-			<?php //Este fichero se ejecuta dentro del ambito global, por lo tanto no hemos de puntear. ?>
-			<?php include('menu.php'); ?>
-			<div class="hDivisor"></div>
-		</div>
-		<!-- end #header -->
-		<!-- inicio #mainContainer -->
-		<div id="mainContent">
+<body class="d-flex flex-column min-vh-100">
+<?php require 'menu.php'; ?>
+<main class="container flex-grow-1 py-4">

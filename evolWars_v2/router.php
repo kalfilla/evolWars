@@ -2,10 +2,12 @@
 $path = rtrim(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '', '/');
 $method = $_SERVER['REQUEST_METHOD'];
 
-if (preg_match('~^/(?:css|js|images)/[a-zA-Z0-9_./-]+\\.(?:css|js|png|jpe?g|gif|ico|svg)$~iD', $path)
-	&& (!str_starts_with($path, '/js/') || in_array($path, ['/js/app.js', '/js/jquery-4.1.0.min.js'], true))
+if (preg_match('~^/(?:css|js|images)/[a-zA-Z0-9_./-]+\\.(?:css|js|png|jpe?g|gif|ico|svg|woff2?)$~iD', $path)
+	&& (!str_starts_with($path, '/js/') || in_array($path, ['/js/app.js', '/js/bootstrap-5.3.9.bundle.min.js'], true))
 	&& !str_contains($path, '..') && is_file(__DIR__.$path)) {
-	return false;
+	require __DIR__.'/includes/routing/static-assets.php';
+	serveStaticAsset(__DIR__.$path, $method);
+	return;
 }
 
 chdir(__DIR__);

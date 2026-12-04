@@ -1,14 +1,4 @@
-<?php //Atención no modificar esta linia pues es una linia de seguridad ?>
-<?php if (!defined('IN_MY_SITE')) die('Esta página no es pública'); ?>
+<?php if (!defined('IN_MY_SITE')) exit; ?>
 </head>
-<body class="bodyClass">
-	<div id="container">
-		<!-- inicio #header -->
-		<div id="headerLogin">
-			<img src="images/evolwars.png" alt="evolWars 2.0b" />
-			<div class="hDivisor"></div>
-		</div>
-		<!-- end #header -->
-		<!-- inicio #mainContainer -->
-		<div id="mainContent">
-		
+<body class="d-flex flex-column min-vh-100">
+<main class="container flex-grow-1 py-5">

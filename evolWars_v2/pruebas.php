@@ -15,47 +15,17 @@ include('includes/global/global_functions.php');
 	}
 ?>
 </title>
-<link href="css/mainLayout.css" rel="stylesheet" type="text/css" />
-<link href="css/plugins.css" rel="stylesheet" type="text/css" />
-<link type="text/css" rel="stylesheet" href="css/jscal2.css" />
-<link type="text/css" rel="stylesheet" href="css/border-radius.css" />	
-<script language="javascript" type="text/javascript" src="js/jquery-1.3.2.js"></script>
-<script language="javascript" type="text/javascript" src="js/jquery-ui-1.7.2.custom.min.js"></script>
-<script language="javascript" type="text/javascript" src="js/jquery-impromptu.2.7.min.js"></script>
-<script language="javascript" type="text/javascript" src="js/ui.selectmenu.js"></script>
-<script src="js/jscal2.js"></script>
-<script src="js/lang/en.js"></script>
-<script language="javascript" type="text/javascript">
-	$(document).ready(function(){
-		$('#changelog').click(function(){
-			//var txt = $('#div_changelog').html();
-			//$.prompt(txt,{prefix:'chlog'});
-			$.prompt('<div id="div_changelog_show"><p>Cargando datos...</p></div>',{prefix:'chlog'});
-			$.ajax({
-				type: "POST",
-				url: "evolWars_WS.php",
-				data: "reqCode=changelog",
-				cache: false,
-				success: function(msg){
-					//$.prompt('<div id="div_changelog_show"><p>'+msg+'</p></div>',{prefix:'chlog'});
-					$('#div_changelog_show').html('<p>'+msg+'</p>');
-				},
-				error: function(XMLHttpRequest, textStatus, errorThrown){
-				}                
-			});
-		});
-		$('select').selectmenu();
-		Calendar.setup({
-			inputField : "_nacimiento",
-			trigger    : "_calNacimiento",
-			bottomBar: false,
-			dateFormat : "%d/%m/%Y",
-			onSelect   : function() { this.hide() }
-		});
 
-	});
+
+
 	
-</script>
+
+
+
+
+
+
+
 <!--[if IE]>
 <style type="text/css"> 
 /* coloque las reparaciones de css para todas las versiones de IE en este comentario condicional */

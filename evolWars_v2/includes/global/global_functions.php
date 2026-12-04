@@ -25,7 +25,7 @@ spl_autoload_register(static function (string $class): void {
 		if (is_file($path)) require_once $path;
 	} elseif (in_array($class, ['cLogin', 'cCookies'], true)) {
 		$name = strtolower(substr($class, 1));
-		require_once __DIR__.'/../../logic/class.'.$name.'.php';
+		require_once __DIR__.'/../auth/class.'.$name.'.php';
 	}
 });
 if (!defined('EVOLWARS_STATELESS')) {

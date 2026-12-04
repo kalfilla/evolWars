@@ -27,4 +27,13 @@ class squadDAO extends GenericDAO
 	{
 		return $this->many('SELECT * FROM ew_squads WHERE squads_baja = 0 ORDER BY squads_nombre');
 	}
+	public function listAll(): array
+	{
+		return $this->many('SELECT * FROM ew_squads ORDER BY squads_baja, squads_nombre');
+	}
+
+	public function listForTeam(int $teamId): array
+	{
+		return $this->many('SELECT * FROM ew_squads WHERE squads_teams_id=? AND squads_baja=0 ORDER BY squads_nombre', [$teamId]);
+	}
 }

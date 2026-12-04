@@ -1,21 +1,23 @@
-<?php //Atención no modificar esta linia pues es una linia de seguridad ?>
-<?php if (!defined('IN_MY_SITE')) die('Esta página no es pública'); ?>
+<?php if (!defined('IN_MY_SITE')) exit; ?>
 <?php includeHeadBody(); ?>
-<h2>Announcements</h2>
-<?php if ($message !== ''): ?><p role="status"><?= encoding($message) ?></p><?php endif; ?>
-<p><a class="link_verde" href="/announcements/create">Create announcement</a></p>
-<?php if (!$announcements): ?><p>No announcements have been created.</p><?php endif; ?>
-<?php foreach ($announcements as $announcement): ?>
-	<section style="border:1px solid #999; margin:1em 0; padding:0.75em;">
-		<h3><?= encoding($announcement->title) ?></h3>
-		<p><?= nl2br(encoding($announcement->body)) ?></p>
-		<p><small>By <?= encoding($announcement->author) ?> · Priority <?= (int) $announcement->priority ?> · Created <?= encoding($announcement->createdAt) ?> · Expires <?= encoding($announcement->expiresAt ?? 'Never') ?></small></p>
-		<p><a href="/announcements/edit?announcementId=<?= (int) $announcement->id ?>">Edit / read receipts</a></p>
-		<form method="post" action="/announcements/delete" style="display:inline" onsubmit="return confirm('Delete this announcement?');"><input type="hidden" name="announcementId" value="<?= (int) $announcement->id ?>"><button type="submit" name="deleteAnnouncement" value="1">Delete</button></form>
-		<details><summary>Read status by user (<?= count($readersByAnnouncement[(int)$announcement->id]) ?>)</summary>
-			<ul><?php foreach ($readersByAnnouncement[(int)$announcement->id] as $reader): ?><li><?= encoding($reader->username) ?> — <?= $reader->seenAt ? 'Seen ' . encoding($reader->seenAt) : 'Not seen' ?></li><?php endforeach; ?></ul>
-		</details>
-	</section>
-<?php endforeach; ?>
-<?php includeBodyFooter(); ?>
-<?php includeEndHtml(); ?>
+<header class="crud-toolbar"><h1 class="h3">Announcements</h1>
+	<a class="btn btn-success" href="/announcements/create"><i class="bi bi-plus-lg"></i> Create announcement</a>
+</header>
+<?php if ($message !== ''): ?><div class="alert alert-info py-2" role="status"><?= encoding($message) ?></div><?php endif; ?>
+<?php
+$columns = ['Title', 'Author', 'Priority', 'Expires'];
+$rows = $announcements;
+$listTitle = 'All announcements';
+$rowCells = static fn(announcementM $item): array => [$item->title, $item->author, $item->priority, $item->expiresAt ?? 'Never'];
+$rowUrl = static fn(announcementM $item): string => '/announcements/edit?announcementId='.$item->id;
+$rowActions = static function (announcementM $item) use ($rowUrl): void { ?>
+	<a class="btn btn-sm btn-outline-secondary" aria-label="Edit and review receipts" href="<?= encoding($rowUrl($item)) ?>"><i class="bi bi-pencil"></i></a>
+	<form class="d-inline" method="post" action="/announcements/delete" data-confirm="Delete this announcement?">
+		<input type="hidden" name="announcementId" value="<?= $item->id ?>">
+		<input type="hidden" name="csrf" value="<?= encoding(csrfToken()) ?>">
+		<button class="btn btn-sm btn-outline-danger" aria-label="Delete" name="deleteAnnouncement" value="1"><i class="bi bi-trash"></i></button>
+	</form>
+<?php };
+require 'screen/shared/list.php';
+includeBodyFooter();
+includeEndHtml();

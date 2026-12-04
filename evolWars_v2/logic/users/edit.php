@@ -1,6 +1,6 @@
 <?php
 if (!defined('IN_MY_SITE')) die('Esta página no es pública');
-require_once('logic/authorization.php');
+require_once('includes/auth/authorization.php');
 $currentUser = $_SESSION['user'] ?? null;
 $userId = filter_var($_REQUEST['userId'] ?? ($currentUser instanceof userM ? $currentUser->getId() : null), FILTER_VALIDATE_INT);
 if (!($currentUser instanceof userM) || ($userId === false ? !isSuperAdmin($currentUser) : ($userId !== (int)$currentUser->getId() && !isSuperAdmin($currentUser)))) {
@@ -17,6 +17,5 @@ $canManageSuperadmin = (int)$currentUser->getLevel() === 0;
 global_variables::$title_section = 'Users - Edit';
 
 if ($isUser) {
-	require 'logic/users/squad-options.php';
 	require 'logic/users/location-options.php';
 }

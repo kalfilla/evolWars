@@ -1,7 +1,7 @@
 <?php
 if (!defined('IN_MY_SITE')) exit;
-require_once 'logic/session.php';
-require_once 'logic/jwt.php';
+require_once 'includes/auth/session.php';
+require_once 'includes/auth/jwt.php';
 
 $isJson = str_starts_with($_SERVER['CONTENT_TYPE'] ?? '', 'application/json');
 $request = $isJson ? json_decode(file_get_contents('php://input'), true) : $_POST;

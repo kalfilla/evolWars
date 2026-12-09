@@ -1,3 +1,40 @@
 {
-  "security"
+  "files.watcherExclude": {
+    "**/.git/objects/**": true,
+    "**/.git/subtree-cache/**": true,
+    "**/node_modules/**": true,
+    "**/vendor/**": true,
+    "**/dist/**": true,
+    "**/build/**": true,
+    "**/.angular/**": true,
+    "**/.cache/**": true,
+    "**/.vite/**": true,
+    "**/.turbo/**": true,
+    "**/.parcel-cache/**": true,
+    "**/.next/**": true,
+    "**/.nuxt/**": true,
+    "**/coverage/**": true,
+    "**/.svn/**": true,
+    "**/.idea/**": true,
+    "**/.history/**": true,
+    "**/.vscode-test/**": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/vendor": true,
+    "**/dist": true,
+    "**/build": true,
+    "**/.angular": true,
+    "**/.cache": true,
+    "**/.vite": true,
+    "**/.turbo": true,
+    "**/.parcel-cache": true,
+    "**/.next": true,
+    "**/.nuxt": true,
+    "**/coverage": true,
+    "**/.svn": true,
+    "**/.idea": true,
+    "**/.history": true,
+    "**/.vscode-test": true
+  }
 }

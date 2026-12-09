@@ -1,0 +1,6 @@
+services:
+    App\Security\GoogleIdentity:
+        public: true
+        autowire: true
+        arguments:
+            $clientId: '%env(GOOGLE_CLIENT_ID)%'

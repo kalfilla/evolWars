@@ -1,0 +1,87 @@
+@let item = event();
+<h2 mat-dialog-title class="detail-title" [class]="item.type">{{item.title}}</h2>
+<mat-dialog-content class="detail-content stack">
+  <p><strong>{{labels[item.type]}}</strong> · {{item.startsAt | ewDate}} – {{item.endsAt | ewDate}}</p>
+  <dl>
+    <dt>Estado</dt><dd>{{item.status === 'draft' ? 'Borrador' : item.status === 'cancelled' ? 'Cancelado' : 'Publicado'}}</dd>
+    <dt>Equipo / escuadra</dt><dd>{{scopeLabel(item)}}</dd>
+    @if (item.difficulty) { <dt>Categoría</dt><dd>{{item.difficulty}}</dd> }
+    @if (item.opponent) { <dt>Rival</dt><dd>{{item.opponent}}</dd> }
+    @if (item.server) { <dt>Servidor</dt><dd>{{item.server}}</dd> }
+    @if (item.map) { <dt>Mapa</dt><dd>{{item.map}}</dd> }
+    @if (item.roundsWon != null) { <dt>Resultado</dt><dd>{{item.roundsWon}} – {{item.roundsLost}}</dd> }
+    @if (item.seriesId) { <dt>Recurrencia</dt><dd>Evento de una serie</dd> }
+  </dl>
+  @if (item.description) { <p>{{item.description}}</p> }
+  @if (item.comments) { <p>{{item.comments}}</p> }
+  <section class="stack" aria-label="Convocatoria">
+    <h3>Asistencia</h3>
+    @if (item.attendance) { <p>Tu respuesta: {{statuses[item.attendance]}}</p> }
+    @if (responses().length) {
+      <div class="stack">
+        @for (attendee of responses(); track attendee.userId) {
+          <div class="row">
+            <mat-checkbox [checked]="lineup().has(attendee.userId)" [disabled]="busy()" (change)="selectPlayer(attendee.userId, $event.checked)">Jugador {{attendee.userId}} · {{statuses[attendee.status]}}</mat-checkbox>
+            @if (management() === 'result') {
+              <button matButton (click)="addPlayer(attendee.userId)">Añadir al resultado</button>
+            }
+          </div>
+        }
+      </div>
+    }
+    @if (canRespond()) {
+      <div class="row">
+        <button matButton="filled" [disabled]="busy()" (click)="respond('confirmed')">Confirmar asistencia</button>
+        <button matButton="outlined" [disabled]="busy()" (click)="respond('declined')">Rechazar asistencia</button>
+        <button matButton [disabled]="busy()" (click)="respond('tentative')">Provisional</button>
+      </div>
+    }
+  </section>
+  @if (links(); as links) {
+    <div class="row">
+      <a matButton [href]="links.google" target="_blank" rel="noopener noreferrer">Añadir a Google Calendar</a>
+      <a matButton [href]="links.outlook" target="_blank" rel="noopener noreferrer">Añadir a Outlook</a>
+      <button matButton [disabled]="busy()" (click)="download()">Descargar .ics</button>
+      <button matButton (click)="subscribe()">Suscribir calendario</button>
+    </div>
+  }
+  @if (editable() && item.status !== 'cancelled') {
+    @if (item.seriesId) {
+      <mat-form-field><mat-label>Publicar convocatoria en</mat-label>
+        <mat-select [(ngModel)]="scope"><mat-option value="occurrence">Esta ocurrencia</mat-option>
+          <mat-option value="series">Toda la serie</mat-option></mat-select>
+      </mat-form-field>
+    }
+    <div class="row">
+      <button matButton [disabled]="busy()" (click)="edit()">Editar{{item.seriesId ? ' ocurrencia' : ''}}</button>
+      <button matButton [disabled]="busy() || item.roundsWon != null" (click)="management.set('delete')">Eliminar{{item.seriesId ? ' ocurrencia' : ''}}</button>
+      @if (item.status === 'draft') { <button matButton [disabled]="busy()" (click)="publish()">Publicar evento</button> }
+      @if (item.status === 'published' && item.roundsWon == null) {
+        <button matButton [disabled]="busy() || !lineup().size" (click)="publish(true)">Publicar convocatoria definitiva</button>
+      }
+      @if (canResult()) { <button matButton [disabled]="busy()" (click)="management.set('result')">Registrar resultado</button> }
+    </div>
+    @if (management() === 'delete') {
+      <p>¿Eliminar {{item.seriesId ? 'esta ocurrencia' : 'este evento'}}?</p>
+      <button matButton="filled" [disabled]="busy()" (click)="remove()">Confirmar eliminación</button>
+    }
+    @if (management() === 'result') {
+      <form class="stack" #resultForm="ngForm" (ngSubmit)="saveResult(resultForm)">
+        <div class="fields">
+          <mat-form-field><mat-label>Rondas ganadas</mat-label><input matInput type="number" min="0" max="1000" step="1" name="home" [(ngModel)]="home" required></mat-form-field>
+          <mat-form-field><mat-label>Rondas perdidas</mat-label><input matInput type="number" min="0" max="1000" step="1" name="away" [(ngModel)]="away" required></mat-form-field>
+        </div>
+        @for (player of players(); track player.userId) {
+          <div class="row"><strong>Jugador {{player.userId}}</strong>
+            <mat-form-field><mat-label>Bajas</mat-label><input matInput type="number" min="0" max="100000" [name]="'frags' + player.userId" [(ngModel)]="player.frags" required></mat-form-field>
+            <mat-form-field><mat-label>Muertes</mat-label><input matInput type="number" min="0" max="100000" [name]="'deaths' + player.userId" [(ngModel)]="player.deaths" required></mat-form-field>
+            <button type="button" matButton (click)="removePlayer(player.userId)">Quitar</button>
+          </div>
+        }
+        <button matButton="filled" [disabled]="busy() || resultForm.invalid">Guardar resultado</button>
+      </form>
+    }
+  }
+  @if (error()) { <p class="error" role="alert">{{error()}}</p> }
+</mat-dialog-content>
+<mat-dialog-actions align="end"><button matButton (click)="dismiss()">Cerrar</button></mat-dialog-actions>

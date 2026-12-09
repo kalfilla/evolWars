@@ -1,0 +1,63 @@
+<div class="stack">
+  <h1>{{home ? 'Inicio' : 'Eventos / Wars'}}</h1>
+  @if (home) {
+    <ew-invitations />
+    <section class="panel stack" aria-labelledby="home-notices">
+      <div class="row spread"><h2 id="home-notices">Avisos</h2><a matButton routerLink="/avisos">Ver avisos</a></div>
+      <ew-notices />
+    </section>
+  }
+  <section class="panel stack" aria-labelledby="events-heading">
+    <div class="row spread">
+      <h2 id="events-heading">{{view() === 'list' ? 'Próximos encuentros' : 'Calendario de eventos'}}</h2>
+      <div class="row" role="group" aria-label="Vista de eventos">
+        <button [matButton]="view() === 'list' ? 'filled' : 'outlined'" [attr.aria-pressed]="view() === 'list'" (click)="changeView('list')">Listado</button>
+        <button [matButton]="view() === 'calendar' ? 'filled' : 'outlined'" [attr.aria-pressed]="view() === 'calendar'" (click)="changeView('calendar')">Calendario</button>
+        @if (session.mayOrganize()) { <button matButton="outlined" (click)="create()">Nuevo evento</button> }
+      </div>
+    </div>
+    @if (view() === 'list') {
+      @if (upcoming(); as data) {
+        <ew-event-table [items]="data.items" (select)="detail($event)" />
+        @if (page() > 1 || data.total > limit) {
+          <div class="row">
+            <button matButton [disabled]="page() === 1" (click)="page.update(previous)">Anterior</button>
+            <span>Página {{page()}}</span>
+            <button matButton [disabled]="page() * limit >= data.total" (click)="page.update(next)">Siguiente</button>
+          </div>
+        }
+      } @else if (error()) { <p class="error" role="alert">{{error()}}</p><button matButton (click)="reload()">Reintentar</button> }
+      @else { <p role="status">Cargando próximos encuentros…</p> }
+      <details [open]="historyOpen()" (toggle)="toggleHistory($event)">
+        <summary>Mostrar los partidos jugados</summary>
+        @if (historyOpen()) {
+          @if (history(); as data) {
+            <ew-event-table [items]="data.items" [upcoming]="false" (select)="detail($event)" />
+            @if (pastPage() > 1 || data.total > limit) {
+              <div class="row">
+                <button matButton [disabled]="pastPage() === 1" (click)="pastPage.update(previous)">Anterior</button>
+                <span>Página {{pastPage()}}</span>
+                <button matButton [disabled]="pastPage() * limit >= data.total" (click)="pastPage.update(next)">Siguiente</button>
+              </div>
+            }
+          } @else if (historyError()) { <p class="error" role="alert">{{historyError()}}</p> }
+          @else { <p role="status">Cargando resultados…</p> }
+        }
+      </details>
+    } @else {
+      <div class="row" role="group" aria-label="Calendario externo">
+        <button matButton="outlined" (click)="subscribe()">Suscribir calendario</button>
+        @if (selectedLinks(); as links) {
+          <a matButton [href]="links.google" target="_blank" rel="noopener noreferrer">Añadir a Google Calendar</a>
+          <a matButton [href]="links.outlook" target="_blank" rel="noopener noreferrer">Añadir a Outlook</a>
+          <button matButton (click)="downloadSelected()">Descargar .ics</button>
+          <span class="muted">{{selected()?.title}}</span>
+        } @else {
+          <span class="muted">Selecciona un evento para exportarlo.</span>
+        }
+      </div>
+      @if (calendarError()) { <p class="error" role="alert">{{calendarError()}}</p><button matButton (click)="reload()">Reintentar</button> }
+      <full-calendar [options]="options" />
+    }
+  </section>
+</div>

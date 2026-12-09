@@ -1,0 +1,98 @@
+<h2 mat-dialog-title>{{item() ? itemTitle(item()!) : 'Nuevo registro'}}</h2>
+<mat-dialog-content class="stack">
+  @if (canEdit()) {
+    <form class="stack" #formRef="ngForm" (ngSubmit)="save(formRef)">
+      <div class="fields">
+        @for (field of columns; track field.key) {
+          @if (field.type === 'boolean') {
+            <mat-checkbox [checked]="form()[field.key] === true" (change)="setValue(field.key, $event.checked)">{{field.label}}</mat-checkbox>
+          } @else if (field.type === 'role') {
+            <mat-form-field><mat-label>{{field.label}}</mat-label>
+              <mat-select [name]="field.key" [ngModel]="form()[field.key]" (ngModelChange)="setValue(field.key, $event)">
+                <mat-option value="member">Miembro</mat-option><mat-option value="admin">Administrador</mat-option><mat-option value="superadmin">Superadministrador</mat-option>
+              </mat-select>
+            </mat-form-field>
+          } @else {
+            <mat-form-field><mat-label>{{field.label}}</mat-label>
+              @if (field.type === 'long') {
+                <textarea matInput [name]="field.key" [ngModel]="form()[field.key]" (ngModelChange)="setValue(field.key, $event)" [required]="!!field.required"></textarea>
+              } @else if (field.type === 'number') {
+                <input matInput type="number" [name]="field.key" [disabled]="field.key === 'teamId' && !!item()"
+                  [ngModel]="form()[field.key]" (ngModelChange)="setValue(field.key, $event)" [required]="!!field.required"
+                  [min]="field.key === 'priority' ? 0 : 1" [max]="field.key === 'priority' ? 2 : 2147483647" step="1">
+              } @else {
+                <input matInput [name]="field.key" [type]="field.type || 'text'" [ngModel]="form()[field.key]" (ngModelChange)="setValue(field.key, $event)" [required]="!!field.required">
+              }
+            </mat-form-field>
+          }
+        }
+      </div>
+      <div class="row">
+        <button matButton="filled" [disabled]="busy() || formRef.invalid">Guardar</button>
+        @if (item() && canDelete()) { <button matButton type="button" [disabled]="busy()" (click)="confirmDelete.set(true)">Eliminar</button> }
+      </div>
+    </form>
+    @if (confirmDelete()) {
+      <div class="row"><p>¿Eliminar este registro?</p>
+        <button matButton="filled" [disabled]="busy()" (click)="remove()">Confirmar eliminación</button>
+        <button matButton (click)="confirmDelete.set(false)">Cancelar</button>
+      </div>
+    }
+  } @else if (item(); as current) {
+    <dl>@for (field of columns; track field.key) { <dt>{{field.label}}</dt><dd>{{field.type === 'datetime-local' ? ($any(current[field.key]) | ewDate) : display(current[field.key])}}</dd> }</dl>
+  }
+  @if (membershipResource && item()) {
+    <section class="stack">
+      <h3>Miembros e invitaciones</h3>
+      @if (members(); as members) {
+        @for (member of members; track member.userId) {
+          <div class="row">
+            <strong>{{member.username}}</strong>
+            @if (member.state === 'invited') { <span>Invitación pendiente</span> }
+            @if (canEdit()) {
+              <mat-form-field><mat-label>Rol de {{member.username}}</mat-label>
+                <mat-select [value]="member.role" [disabled]="busy()" (selectionChange)="updateMember(member.userId, $event.value)">
+                  @for (role of roles; track role) { <mat-option [value]="role">{{role}}</mat-option> }
+                </mat-select>
+              </mat-form-field>
+              <button matButton [disabled]="busy()" (click)="updateMember(member.userId)">Dar de baja</button>
+            } @else { <span>{{member.role}}</span> }
+          </div>
+        } @empty { <p>No hay miembros.</p> }
+      }
+      @if (canEdit()) {
+        <form class="row" (ngSubmit)="invite()">
+          <mat-form-field><mat-label>ID del usuario</mat-label><input matInput name="memberId" [(ngModel)]="memberId" required></mat-form-field>
+          <mat-form-field><mat-label>Rol para la invitación</mat-label><mat-select name="role" [(ngModel)]="memberRole">
+            @for (role of roles; track role) { <mat-option [value]="role">{{role}}</mat-option> }
+          </mat-select></mat-form-field>
+          <button matButton="outlined" [disabled]="busy() || !memberId.trim()">Invitar</button>
+        </form>
+      }
+    </section>
+  }
+  @if (resource === 'announcements' && item()) {
+    <div class="row">
+      @if (item()?.['seenAt']) { <span role="status">Leído</span> }
+      @else { <button matButton [disabled]="busy()" (click)="markRead()">Marcar como leído</button> }
+      @if (global()) { <button matButton [disabled]="busy()" (click)="loadHistory()">Historial de lectura</button> }
+    </div>
+    @if (history(); as entries) {
+      @for (entry of entries; track $index) {
+        <div>{{entry.username}} · {{entry.occurredAt | ewDate}} · {{entry.action === 'seen' ? 'Lectura' : 'Restablecimiento'}} ({{entry.actor}})</div>
+      } @empty { <p>No hay lecturas registradas.</p> }
+      @if (reads().length) {
+        <h3>Lecturas vigentes</h3>
+        @for (read of reads(); track read.userId) {
+          <div class="row">
+            <span>{{read.username}} · {{read.seenAt | ewDate}}</span>
+            <button matButton [disabled]="busy()" (click)="resetRead(read.userId)"
+              [attr.aria-label]="'Restablecer lectura de ' + read.username">Restablecer lectura</button>
+          </div>
+        }
+      }
+    }
+  }
+  @if (error()) { <p class="error" role="alert">{{error()}}</p> }
+</mat-dialog-content>
+<mat-dialog-actions align="end"><button matButton (click)="close()">Cerrar</button></mat-dialog-actions>

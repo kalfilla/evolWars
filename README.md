@@ -112,7 +112,6 @@ ni modifica cuentas existentes. Después accede a <http://localhost:8082>.
 
 Los servidores de referencia arrancan automáticamente con el contenedor:
 
-- v3 (reservado; pendiente de implementar): <http://localhost:8080>
 - v1: <http://localhost:8081>
 - v2: <http://localhost:8082>
 
@@ -133,8 +132,8 @@ que VS Code la instale dentro del nuevo entorno. Puedes comprobar su destino en
 Xdebug escucha en 9003 y se activa con `XDEBUG_TRIGGER=1`.
 
 La reconstrucción futura se desarrollará en carpetas nuevas. Las correcciones
-de compatibilidad de v2 se aplican sobre sus fuentes originales. El entorno incluye Node.js 24 y npm para la futura reconstrucción; todavía no
-se ha creado ninguna aplicación Angular ni backend Node.
+de compatibilidad de v2 se aplican sobre sus fuentes originales. Node.js 24
+y npm se utilizan para la SPA de v3.
 
 ## Memoria
 
@@ -247,3 +246,37 @@ asignaciones antiguas de escuadra como rol `member`.
 
 El tema de v2 usa Bootstrap y Bootstrap Icons locales. El selector bajo el
 menú del perfil guarda la preferencia claro u oscuro en el navegador.
+
+## evolWars v3: SPA Angular
+
+El Dev Container ya instala Node.js 24 LTS. Se necesita al menos Node 24.15
+para Angular 22. Si el contenedor todavía ejecuta el servidor PHP antiguo en
+8080, reconstruye el Dev Container para liberar ese puerto para Angular.
+
+Desde la raíz, con la API Symfony configurada y migrada:
+
+```bash
+npm ci
+npm start
+```
+
+Abre <http://localhost:8080>. El proxy de desarrollo reenvía `/api` a
+`http://127.0.0.1:8083`; si Symfony está en otro origen, define
+`EVOLWARS_API_ORIGIN` antes de arrancar. La API publica el contrato en
+[`/api/doc.json`](http://localhost:8080/api/doc.json).
+
+Para servir la compilación de producción con el mismo proxy:
+
+```bash
+npm run build
+npm run serve
+```
+
+Usa solo uno de los dos servidores en 8080. Para habilitar Google Identity,
+configura el ID de cliente público en [config.json](public/config.json), el
+mismo ID en Symfony y el origen de la SPA entre los orígenes autorizados en
+Google. No incluyas secretos en la configuración pública.
+
+Los enlaces de suscripción deben apuntar a un origen HTTPS accesible desde
+Google Calendar u Outlook. Una URL emitida en `localhost` sirve para validar
+el feed localmente, pero los proveedores externos no pueden acceder a ella.

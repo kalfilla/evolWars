@@ -1,0 +1,13 @@
+#!/usr/bin/env php
+<?php
+
+require dirname(__DIR__).'/bootstrap.php';
+
+use App\Kernel;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
+use Symfony\Component\Console\Input\ArgvInput;
+
+$input = new ArgvInput();
+$environment = $input->getParameterOption(['--env', '-e'], $_SERVER['APP_ENV'] ?? 'prod', true);
+$debug = !$input->hasParameterOption('--no-debug', true) && (bool) ($_SERVER['APP_DEBUG'] ?? false);
+(new Application(new Kernel($environment, $debug)))->run($input);

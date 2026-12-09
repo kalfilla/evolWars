@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Security;
+
+use App\Entity\{Announcement, Event, Membership, Squad, Team, User};
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Authorization\Voter\Voter;
+
+final class ScopeVoter extends Voter
+{
+    public const RANK = ['member' => 1, 'war-arranger' => 2, 'admin' => 3, 'owner' => 4];
+    private const REQUIRED = ['ver' => 1, 'organizar' => 2, 'gestionar' => 3, 'poseer' => 4];
+
+    public function __construct(private EntityManagerInterface $em) {}
+
+    public function rank(User $user, Team|Squad $scope): int
+    {
+        $filter = ['user' => $user, 'state' => 'active'];
+        $repository = $this->em->getRepository(Membership::class);
+        $direct = $repository->findOneBy($filter + [
+            $scope instanceof Team ? 'team' : 'squad' => $scope,
+        ]);
+        $rank = self::RANK[$direct?->role] ?? 0;
+        if ($scope instanceof Squad) {
+            $inherited = $this->rank($user, $scope->team);
+            if ($inherited >= self::RANK['admin']) {
+                return max($rank, $inherited);
+            }
+        }
+
+        return $rank;
+    }
+
+    protected function supports(string $attribute, mixed $subject): bool
+    {
+        return isset(self::REQUIRED[$attribute]) && (
+            $subject instanceof Team || $subject instanceof Squad || $subject instanceof Event
+            || $subject instanceof Announcement || $subject instanceof User || $subject === null
+        );
+    }
+
+    protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token): bool
+    {
+        $user = $token->getUser();
+        if (!$user instanceof User || !$user->active) {
+            return false;
+        }
+        if (in_array($user->globalRole, ['admin', 'superadmin'], true)) {
+            return true;
+        }
+
+        return match (true) {
+            $subject instanceof User => $attribute === 'ver' || ($attribute === 'gestionar' && $user === $subject),
+            $subject instanceof Announcement => $attribute === 'ver',
+            $subject instanceof Event => $this->rank($user, $subject->squad) >= self::REQUIRED[$attribute]
+                && ($attribute !== 'ver' || $subject->status !== 'draft' || $this->rank($user, $subject->squad) >= 2),
+            $subject instanceof Team, $subject instanceof Squad => $this->rank($user, $subject) >= self::REQUIRED[$attribute],
+            default => false,
+        };
+    }
+}

@@ -1,0 +1,18 @@
+parameters:
+    env(GOOGLE_CLIENT_ID): ''
+    env(JWT_PASSPHRASE): ''
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+    App\:
+        resource: '../src/'
+        exclude: ['../src/Entity/', '../src/Kernel.php']
+    Google\AccessToken\Verify: ~
+    App\Security\GoogleIdentity:
+        arguments:
+            $clientId: '%env(GOOGLE_CLIENT_ID)%'
+    App\Domain\Calendar:
+        arguments:
+            $uidDomain: '%env(CALENDAR_UID_DOMAIN)%'

@@ -125,7 +125,7 @@
     }
   },
   "overrideCommand": false,
-  "postCreateCommand": "sudo cp -r /tmp/host-ca-certificates/. /usr/local/share/ca-certificates/ && sudo update-ca-certificates",
+  "postCreateCommand": "sudo cp -r /tmp/host-ca-certificates/. /usr/local/share/ca-certificates/ && sudo update-ca-certificates && bash .devcontainer/setup-v3.sh",
   "remoteEnv": {
     "CODEX_HOME": "/home/vscode/.codex",
     "CODEX_CA_CERTIFICATE": "/etc/ssl/certs/ca-certificates.crt",

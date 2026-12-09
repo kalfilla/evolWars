@@ -1,7 +1,7 @@
 FROM php:8.3-cli-bookworm
 RUN apt update && apt install -y --no-install-recommends \
-    git curl unzip libpq-dev postgresql-client sudo ripgrep shellcheck \
-    && docker-php-ext-install pdo_pgsql pgsql \
+    git curl unzip libpq-dev postgresql-client sudo ripgrep shellcheck openssl libicu-dev python3 \
+    && docker-php-ext-install pdo_pgsql pgsql intl \
     && pecl install xdebug-3.3.2 && docker-php-ext-enable xdebug \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer

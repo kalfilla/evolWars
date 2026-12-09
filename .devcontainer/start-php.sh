@@ -4,6 +4,8 @@ set -euo pipefail
 # Resolve paths independently of the working directory chosen by VS Code.
 workspace="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 pids=()
+# Invocado desde trap.
+# shellcheck disable=SC2317
 cleanup() {
     trap - EXIT INT TERM
     if ((${#pids[@]})); then
@@ -16,14 +18,20 @@ trap 'exit 143' TERM
 trap 'exit 130' INT
 
 declare -A roots=(
-    [8080]="$workspace"
     [8081]="$workspace/evolWars_v1"
     [8082]="$workspace/evolWars_v2"
+    [8083]="$workspace/api-public"
 )
 
-for port in 8080 8081 8082; do
+for port in 8081 8082 8083; do
     (
         cd "${roots[$port]}"
+        if [[ "$port" == 8083 ]]; then
+            exec runuser -u vscode -- php -S "127.0.0.1:$port" -t . router.php
+        fi
+        if [[ "$port" == 8081 ]]; then
+            export PGDATABASE="${PGDATABASE:-evolwars_legacy}"
+        fi
         if [[ "$port" == 8082 ]]; then
             exec php -S "0.0.0.0:$port" -t . router.php
         fi

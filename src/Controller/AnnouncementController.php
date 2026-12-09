@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Controller;
+
+use App\Domain\{Dates, Input, Representation, Resources};
+use App\Entity\{Announcement, ReadHistory, ReadReceipt, User};
+use Doctrine\DBAL\LockMode;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\{JsonResponse, Request, Response};
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Symfony\Component\Routing\Attribute\Route;
+
+#[Route('/api/announcements/{id}', requirements: ['id' => '\d+'])]
+final class AnnouncementController extends AbstractController
+{
+    public function __construct(private Resources $resources, private EntityManagerInterface $em) {}
+
+    #[Route('/read', methods: ['PUT'])]
+    #[Route('/reads/{userId}', requirements: ['userId' => '\d+'], methods: ['DELETE'])]
+    public function read(int $id, ?int $userId = null): Response
+    {
+        $announcement = $this->resources->find(Announcement::class, $id);
+        $this->denyAccessUnlessGranted($userId === null ? 'ver' : 'gestionar', $announcement);
+        $actor = $this->getUser();
+        $user = $userId === null ? $actor : $this->resources->find(User::class, $userId);
+        return $this->em->wrapInTransaction(function () use ($announcement, $actor, $user, $userId): Response {
+            $this->em->lock($announcement, LockMode::PESSIMISTIC_WRITE);
+            $filters = ['announcement' => $announcement, 'user' => $user];
+            $receipt = $this->em->getRepository(ReadReceipt::class)->findOneBy($filters);
+            if ($userId === null) {
+                if ($announcement->expiresAt !== null && $announcement->expiresAt <= Dates::now()) {
+                    throw new ConflictHttpException('El aviso ha caducado.');
+                }
+                if (!$receipt) {
+                    $receipt = new ReadReceipt();
+                    $receipt->announcement = $announcement;
+                    $receipt->user = $user;
+                    $receipt->seenAt = Dates::now();
+                    $this->em->persist($receipt);
+                    $this->record($announcement, $user, $actor, 'seen');
+                }
+
+                return $this->json(['seenAt' => Representation::date($receipt->seenAt), 'readAt' => Representation::date($receipt->seenAt)]);
+            }
+            if ($receipt) {
+                $this->em->remove($receipt);
+                $this->record($announcement, $user, $actor, 'reset');
+            }
+
+            return new Response(null, 204);
+        });
+    }
+
+    #[Route('/dismiss', methods: ['PUT'])]
+    public function dismiss(int $id): JsonResponse
+    {
+        $announcement = $this->resources->find(Announcement::class, $id);
+        $this->denyAccessUnlessGranted('ver', $announcement);
+        $receipt = $this->em->getRepository(ReadReceipt::class)->findOneBy([
+            'announcement' => $announcement, 'user' => $this->getUser(),
+        ]);
+        if (!$receipt) {
+            throw new ConflictHttpException('Primero debes marcar el aviso como leído.');
+        }
+        $receipt->hiddenAt ??= Dates::now();
+        $this->em->flush();
+        return $this->json(['hiddenAt' => Representation::date($receipt->hiddenAt)]);
+    }
+
+    #[Route('/reads', methods: ['GET'])]
+    public function reads(int $id, Request $request): JsonResponse
+    {
+        $announcement = $this->resources->find(Announcement::class, $id);
+        $this->denyAccessUnlessGranted('gestionar', $announcement);
+        $params = $request->query->all();
+        Input::only($params, ['page', 'limit']);
+        $page = Input::queryInt($params['page'] ?? '1', 'page', 1000000);
+        $limit = Input::queryInt($params['limit'] ?? '25', 'limit', 100);
+        $repository = $this->em->getRepository(ReadReceipt::class);
+        $filter = ['announcement' => $announcement];
+
+        return $this->json([
+            'items' => array_map(static fn (ReadReceipt $receipt) => [
+                'userId' => $receipt->user->id, 'username' => $receipt->user->username,
+                'seenAt' => Representation::date($receipt->seenAt), 'readAt' => Representation::date($receipt->seenAt),
+                'hiddenAt' => Representation::date($receipt->hiddenAt),
+            ], $repository->findBy($filter, ['seenAt' => 'DESC', 'id' => 'DESC'], $limit, ($page - 1) * $limit)),
+            'total' => $repository->count($filter), 'page' => $page, 'limit' => $limit,
+        ]);
+    }
+
+    #[Route('/read-history', methods: ['GET'])]
+    public function history(int $id, Request $request): JsonResponse
+    {
+        $announcement = $this->resources->find(Announcement::class, $id);
+        $this->denyAccessUnlessGranted('gestionar', $announcement);
+        $params = $request->query->all();
+        Input::only($params, ['userId', 'username', 'action', 'start', 'end', 'page', 'limit', 'order']);
+        $page = Input::queryInt($params['page'] ?? '1', 'page', 1000000);
+        $limit = Input::queryInt($params['limit'] ?? '25', 'limit', 100);
+        $order = Input::choice($params['order'] ?? 'desc', 'order', ['asc', 'desc']);
+        $query = $this->em->getRepository(ReadHistory::class)->createQueryBuilder('h')
+            ->where('h.announcement = :announcement')->setParameter('announcement', $announcement);
+        Resources::range($query, $params, 'h.occurredAt');
+        if (isset($params['userId'])) {
+            $query->andWhere('IDENTITY(h.reader) = :reader')
+                ->setParameter('reader', Input::queryInt($params['userId'], 'userId', 2147483647));
+        }
+        if (isset($params['username'])) {
+            $query->andWhere('h.username = :username')->setParameter('username', Input::text($params['username'], 'username', 100));
+        }
+        if (isset($params['action'])) {
+            $query->andWhere('h.action = :action')->setParameter('action', Input::choice($params['action'], 'action', ['seen', 'reset']));
+        }
+        $total = (int) (clone $query)->select('COUNT(h.id)')->getQuery()->getSingleScalarResult();
+        $history = $query->orderBy('h.occurredAt', $order)->addOrderBy('h.id', $order)
+            ->setFirstResult(($page - 1) * $limit)->setMaxResults($limit)->getQuery()->getResult();
+
+        return $this->json([
+            'items' => array_map(static fn (ReadHistory $row) => [
+                'userId' => $row->reader?->id, 'actorId' => $row->performedBy?->id,
+                'username' => $row->username, 'actor' => $row->actor, 'action' => $row->action,
+                'occurredAt' => Representation::date($row->occurredAt),
+            ], $history),
+            'total' => $total, 'page' => $page, 'limit' => $limit,
+        ]);
+    }
+
+    private function record(Announcement $notice, User $user, User $actor, string $action): void
+    {
+        $history = new ReadHistory();
+        $history->announcement = $notice;
+        $history->reader = $user;
+        $history->performedBy = $actor;
+        $history->username = $user->username;
+        $history->actor = $actor->username;
+        $history->action = $action;
+        $history->occurredAt = Dates::now();
+        $this->em->persist($history);
+    }
+}

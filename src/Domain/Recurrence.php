@@ -11,7 +11,7 @@ final class Recurrence
     /** La primera instancia es la fecha indicada; la regla determina las siguientes. */
     public function dates(DateTimeImmutable $start, array $rule): array
     {
-        Input::only($rule, ['frequency', 'weekdays', 'count', 'until', 'timeZone']);
+        Input::only($rule, ['frequency', 'weekdays', 'count', 'until', 'timeZone', 'interval']);
         $frequency = Input::choice($rule['frequency'] ?? null, 'frequency', ['weekly', 'biweekly', 'monthly']);
         if (isset($rule['count']) === isset($rule['until'])) {
             throw new BadRequestHttpException('Indica exactamente una fecha de fin o un número de ocurrencias.');
@@ -42,6 +42,7 @@ final class Recurrence
             $days = [(int) $start->format('N')];
         }
 
+        $interval = Input::number($rule['interval'] ?? 1, 'interval', 52, 1);
         $weekStart = $start->modify('monday this week')->setTime(0, 0);
         $dates = [$start];
         for ($offset = 1; count($dates) < $count || $until !== null; ++$offset) {
@@ -51,10 +52,12 @@ final class Recurrence
                 break;
             }
             $week = intdiv((int) $weekStart->diff($next->setTime(0, 0))->days, 7);
+            $months = ((int) $next->format('Y') - (int) $start->format('Y')) * 12
+                + (int) $next->format('n') - (int) $start->format('n');
             $matches = match ($frequency) {
-                'monthly' => $days ? in_array((int) $next->format('N'), $days, true) : $next->format('j') === $start->format('j'),
-                'biweekly' => $week % 2 === 0 && in_array((int) $next->format('N'), $days, true),
-                'weekly' => in_array((int) $next->format('N'), $days, true),
+                'monthly' => $months % $interval === 0 && ($days ? in_array((int) $next->format('N'), $days, true) : $next->format('j') === $start->format('j')),
+                'biweekly' => $week % (2 * $interval) === 0 && in_array((int) $next->format('N'), $days, true),
+                'weekly' => $week % $interval === 0 && in_array((int) $next->format('N'), $days, true),
             };
             if ($frequency === 'monthly' && $days) {
                 // Misma posición semanal dentro del mes, aplicada a los días elegidos.

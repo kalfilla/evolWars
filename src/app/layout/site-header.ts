@@ -1,0 +1,44 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatMenuModule } from '@angular/material/menu';
+import { Role, Session } from '../api';
+import { Preferences } from '../preferences';
+import { Icon, IconName } from '../icon';
+
+@Component({
+  selector: 'ew-site-header',
+  imports: [RouterLink, RouterLinkActive, MatButtonModule, MatMenuModule, Icon],
+  templateUrl: './site-header.html',
+  styleUrl: './site-header.css',
+})
+export class SiteHeader {
+  readonly session = inject(Session);
+  private readonly preferences = inject(Preferences);
+  readonly roleLabel = computed(() => {
+    const user = this.session.user();
+    const labels: Record<Role, string> = {
+      member: 'Miembro', 'war-arranger': 'Organizador', admin: 'Administrador',
+      owner: 'Propietario', superadmin: 'Superadministrador',
+    };
+    if (!user) return '';
+    if (user.globalRole !== 'member') return labels[user.globalRole];
+    const scoped = new Set(user.memberships?.map(membership => labels[membership.role]));
+    return [...scoped].join(' · ') || labels.member;
+  });
+  readonly navOpen = signal(false);
+  readonly links: { path: string; label: string; icon: IconName }[] = [
+    { path: '/', label: 'Inicio', icon: 'home' },
+    { path: '/events', label: 'Eventos', icon: 'events' },
+    { path: '/users', label: 'Usuarios', icon: 'users' },
+    { path: '/teams', label: 'Teams', icon: 'teams' },
+    { path: '/stats', label: 'evolStats', icon: 'stats' },
+    { path: '/announcements', label: 'Avisos', icon: 'notices' },
+  ];
+  readonly theme = this.preferences.theme;
+  readonly themeLabel = computed(() => this.theme() === 'dark' ? 'Activar tema claro' : 'Activar tema oscuro');
+
+  toggleTheme() {
+    this.preferences.update({ theme: this.theme() === 'dark' ? 'light' : 'dark' });
+  }
+}

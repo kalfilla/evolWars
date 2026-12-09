@@ -1,0 +1,47 @@
+<h2 mat-dialog-title>Miembros · {{data.title}}</h2>
+<mat-dialog-content class="stack">
+  @if (data.editable) {
+    <div class="fields">
+      <mat-form-field><mat-label>Buscar usuarios</mat-label>
+        <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="Nombre o usuario">
+        <ew-icon matSuffix name="search" />
+      </mat-form-field>
+      <mat-form-field><mat-label>Rol</mat-label>
+        <mat-select [(ngModel)]="role">@for (option of roles; track option) { <mat-option [value]="option">{{option}}</mat-option> }</mat-select>
+      </mat-form-field>
+    </div>
+    @if (searching()) { <p role="status">Buscando usuarios…</p> }
+    @else if (search().trim()) {
+      @for (user of results(); track user.id) {
+        <div class="row spread">
+          <span>{{user.displayName || user.username}} · {{user.username}}</span>
+          @if (!belongs(user.id)) {
+            <div class="row">
+              <button matIconButton [attr.aria-label]="'Añadir a ' + user.username" matTooltip="Añadir como miembro"
+                [disabled]="busy()" (click)="change(user.id, role)"><ew-icon name="add" /></button>
+              <button matIconButton [attr.aria-label]="'Invitar a ' + user.username" matTooltip="Invitar"
+              [disabled]="busy()" (click)="change(user.id, role, true)"><ew-icon name="mail" /></button>
+            </div>
+          } @else { <span class="muted">Ya está en el listado</span> }
+        </div>
+      } @empty { <p>No se han encontrado usuarios.</p> }
+    }
+  }
+  <h3>Miembros e invitaciones</h3>
+  @for (member of members(); track member.userId) {
+    <div class="row">
+      <strong>{{member.username}}</strong>
+      @if (member.state === 'invited') { <span>Invitación pendiente</span> }
+      @if (mayChange(member)) {
+        <mat-form-field><mat-label>Rol de {{member.username}}</mat-label>
+          <mat-select [value]="member.role" [disabled]="busy()" (selectionChange)="change(member.userId, $event.value, member.state === 'invited')">
+            @for (role of roles; track role) { <mat-option [value]="role">{{role}}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <button matIconButton [disabled]="busy()" aria-label="Dar de baja" matTooltip="Dar de baja" (click)="change(member.userId)"><ew-icon name="delete" /></button>
+      } @else { <span>{{member.role}}</span> }
+    </div>
+  } @empty { <p>Sin miembros ni invitaciones.</p> }
+  @if (error()) { <p class="error" role="alert">{{error()}}</p> }
+</mat-dialog-content>
+<mat-dialog-actions align="end"><button matButton mat-dialog-close>Cerrar</button></mat-dialog-actions>

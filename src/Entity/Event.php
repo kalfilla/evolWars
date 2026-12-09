@@ -7,16 +7,43 @@ namespace App\Entity;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
+#[ORM\UniqueConstraint(name: 'events_series_occurrence_unique', columns: ['series', 'occurrence_at'])]
 #[ORM\Table(name: 'events')]
 #[ORM\Index(columns: ['squad_id', 'starts_at'])]
 #[ORM\Index(columns: ['starts_at'])]
 class Event
 {
+    #[ORM\ManyToOne, ORM\JoinColumn(onDelete: 'RESTRICT')]
+    public ?CatalogEntry $game = null;
+
+    #[ORM\ManyToOne, ORM\JoinColumn(onDelete: 'RESTRICT')]
+    public ?CatalogEntry $eventType = null;
+
+    #[ORM\ManyToOne, ORM\JoinColumn(onDelete: 'RESTRICT')]
+    public ?CatalogEntry $gameMap = null;
+
+    #[ORM\ManyToOne, ORM\JoinColumn(onDelete: 'RESTRICT')]
+    public ?CatalogEntry $venue = null;
+
+    #[ORM\Column(type: 'json', nullable: true)]
+    public ?array $repeatRule = null;
+
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    public ?\DateTimeImmutable $occurrenceAt = null;
+
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
     public ?int $id = null;
 
-    #[ORM\ManyToOne, ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
-    public Squad $squad;
+    #[ORM\ManyToOne, ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
+    public ?Squad $squad = null;
+
+    #[ORM\ManyToOne, ORM\JoinColumn(nullable: true, onDelete: 'RESTRICT')]
+    public ?Team $team = null;
+
+    public function scope(): Team|Squad
+    {
+        return $this->squad ?? $this->team ?? throw new \LogicException('El evento no tiene ámbito.');
+    }
 
     #[ORM\ManyToOne, ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     public ?User $author = null;

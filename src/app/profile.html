@@ -1,0 +1,91 @@
+<section class="stack panel profile">
+  <h1>Editar perfil</h1>
+  <form class="stack" (ngSubmit)="save()" #profile="ngForm">
+    <div class="stack">
+      <h2>Foto de perfil</h2>
+      @if (!editing()) {
+        <img class="avatar" [src]="avatar() || '/assets/avatar.svg'" width="64" height="64" alt="Avatar actual">
+      }
+      <div [hidden]="!editing()" class="crop">
+        <div class="crop-preview">
+          <canvas #preview width="256" height="256" role="img" aria-label="Vista previa del avatar redondo"
+          (pointerdown)="startDrag($event)" (pointermove)="moveDrag($event)" (lostpointercapture)="drag = null"></canvas>
+        </div>
+        <label>Zoom <input type="range" min="1" max="4" step="0.01" name="zoom" [ngModel]="zoom" (ngModelChange)="zoom = $event; draw()"></label>
+        <label>Posición horizontal <input type="range" min="0" max="1" step="0.01" name="x" [ngModel]="x" (ngModelChange)="x = $event; draw()"></label>
+        <label>Posición vertical <input type="range" min="0" max="1" step="0.01" name="y" [ngModel]="y" (ngModelChange)="y = $event; draw()"></label>
+      </div>
+      <label><ew-icon name="image" /> Subir foto <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" (change)="choose($event)"></label>
+      @if (editing()) {
+        <button matButton type="button" (click)="stopEditing()">Cancelar recorte</button>
+      }
+      @if (avatar() || editing()) {
+        <button matButton type="button" (click)="clearAvatar()">Quitar foto</button>
+      }
+    </div>
+    <div class="fields">
+      <mat-form-field><mat-label>Nickname</mat-label><input matInput name="displayName" [(ngModel)]="displayName" maxlength="100" required></mat-form-field>
+      <mat-form-field><mat-label>Email</mat-label><input matInput name="email" type="email" email [(ngModel)]="email" maxlength="254" required></mat-form-field>
+    </div>
+
+    <details>
+      <summary>{{hasPassword() ? 'Cambiar contraseña' : 'Establecer contraseña'}}</summary>
+      <div class="fields">
+        @if (hasPassword()) {
+          <mat-form-field><mat-label>Contraseña actual</mat-label>
+            <input matInput name="currentPassword" type="password" autocomplete="current-password" maxlength="72"
+              [(ngModel)]="currentPassword" [required]="!!password">
+          </mat-form-field>
+        }
+        <mat-form-field><mat-label>Nueva contraseña</mat-label>
+          <input matInput name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" [(ngModel)]="password">
+        </mat-form-field>
+        <mat-form-field><mat-label>Repite la nueva contraseña</mat-label>
+          <input matInput name="passwordConfirmation" type="password" autocomplete="new-password" maxlength="72"
+            [(ngModel)]="passwordConfirmation" [required]="!!password">
+        </mat-form-field>
+      </div>
+    </details>
+
+    <div class="fields">
+      <mat-form-field><mat-label>Nombre</mat-label><input matInput name="firstName" autocomplete="given-name" maxlength="100" [(ngModel)]="details.firstName"></mat-form-field>
+      <mat-form-field><mat-label>Apellidos</mat-label><input matInput name="lastName" autocomplete="family-name" maxlength="150" [(ngModel)]="details.lastName"></mat-form-field>
+    </div>
+    <div class="fields">
+      <mat-form-field><mat-label>Nacimiento</mat-label><input matInput name="birthDate" type="date" autocomplete="bday" [(ngModel)]="details.birthDate"></mat-form-field>
+    </div>
+    <div class="fields">
+      <mat-form-field><mat-label>Dirección</mat-label><textarea matInput name="address" autocomplete="street-address" rows="2" maxlength="255" [(ngModel)]="details.address"></textarea></mat-form-field>
+      <mat-form-field><mat-label>Provincia</mat-label><input matInput name="province" autocomplete="address-level1" maxlength="100" [(ngModel)]="details.province"></mat-form-field>
+    </div>
+    <div class="fields">
+      <mat-form-field><mat-label>Teléfono</mat-label><input matInput name="phone" type="tel" autocomplete="tel" maxlength="40" [(ngModel)]="details.phone"></mat-form-field>
+      <mat-form-field><mat-label>Web</mat-label><input matInput name="website" type="url" autocomplete="url" maxlength="255" [(ngModel)]="details.website"></mat-form-field>
+      <mat-form-field><mat-label>SteamID</mat-label><input matInput name="steamId" maxlength="100" [(ngModel)]="details.steamId"></mat-form-field>
+    </div>
+    <mat-form-field><mat-label>Descripción</mat-label><textarea matInput name="description" rows="4" maxlength="4000" [(ngModel)]="details.description"></textarea></mat-form-field>
+    @if (canEditLevel()) {
+      <mat-form-field><mat-label>Nivel</mat-label>
+        <mat-select name="level" [(ngModel)]="level">
+          @for (role of roles(); track role) {
+            <mat-option [value]="role">{{role === 'member' ? 'Miembro' : role === 'admin' ? 'Administrador' : 'Superadministrador'}}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+    <mat-form-field>
+      <mat-label>Densidad de la interfaz</mat-label>
+      <mat-select [value]="preferences.density()" (selectionChange)="preferences.update({ density: $event.value })">
+        <mat-option value="compact">Compacto</mat-option>
+        <mat-option value="comfortable">Cómodo</mat-option>
+        <mat-option value="standard">Estándar</mat-option>
+      </mat-select>
+    </mat-form-field>
+    @if (preferences.error()) { <p role="alert">{{preferences.error()}}</p> }
+    @if (message()) { <p role="status">{{message()}}</p> }
+    <div class="row">
+      <button matButton="filled" [disabled]="busy() || loading() || profile.invalid">Guardar</button>
+      <a matButton routerLink="/">Cancelar</a>
+    </div>
+  </form>
+</section>

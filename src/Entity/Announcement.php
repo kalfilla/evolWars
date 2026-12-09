@@ -10,6 +10,9 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'announcements')]
 class Announcement
 {
+    #[ORM\ManyToOne, ORM\JoinColumn(onDelete: 'RESTRICT')]
+    public ?Team $team = null;
+
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
     public ?int $id = null;
 

@@ -45,7 +45,7 @@ security:
             user_checker: App\Security\ActiveUser
             jwt: ~
     access_control:
-        - {path: '^/api/(?:auth/(?:login|google|refresh|logout)|doc(?:\.json|/(?:init\.js|swagger-ui\.css|swagger-ui-bundle\.js))?|calendar/feed/[a-f0-9]{64}\.ics)$', roles: PUBLIC_ACCESS}
+        - {path: '^/api/(?:auth/(?:login|google|refresh|logout)|doc(?:\.json|/(?:init\.js|swagger-ui\.css|swagger-ui-bundle\.js))?|changelog|calendar/feed/[a-f0-9]{64}\.ics)$', roles: PUBLIC_ACCESS}
         - {path: '^/api(?:/|$)', roles: ROLE_USER}
 
 when@test:

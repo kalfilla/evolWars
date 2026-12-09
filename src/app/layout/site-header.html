@@ -1,0 +1,45 @@
+<header id="arriba">
+  <div class="shell header">
+    <a routerLink="/" aria-label="evolWARS, inicio"><img class="brand" src="/assets/evolwars.png" width="196" alt="evolWARS"></a>
+    @if (session.user()) {
+      <nav id="primary-nav" aria-label="Navegación principal" [class.open]="navOpen()">
+        @for (link of links; track link.path) {
+          <a [routerLink]="link.path" routerLinkActive="current" ariaCurrentWhenActive="page"
+             [routerLinkActiveOptions]="{ exact: link.path === '/' }" (click)="navOpen.set(false)">
+            <ew-icon [name]="link.icon" /> {{link.label}}
+          </a>
+        }
+      </nav>
+    }
+    <div class="header-actions">
+      @if (session.user()) {
+        <button matIconButton class="nav-toggle" (click)="navOpen.set(!navOpen())" aria-label="Menú principal"
+                aria-controls="primary-nav" [attr.aria-expanded]="navOpen()"><ew-icon name="menu" /></button>
+        @if (session.isSuperadmin()) {
+          <button matIconButton [matMenuTriggerFor]="administration" aria-label="Superadministración" title="Superadministración">
+            <ew-icon name="admin" />
+          </button>
+        }
+      }
+      <button matIconButton class="theme-button" (click)="toggleTheme()" [attr.aria-label]="themeLabel()" [title]="themeLabel()">
+        <ew-icon [name]="theme() === 'dark' ? 'sun' : 'moon'" />
+      </button>
+      @if (session.user(); as user) {
+        <button matIconButton class="avatar-button" [matMenuTriggerFor]="account" aria-label="Menú de usuario">
+          <img class="avatar" [src]="user.avatar || '/assets/avatar.svg'" width="64" height="64" alt="">
+        </button>
+      }
+    </div>
+    <mat-menu #administration="matMenu">
+      <a mat-menu-item routerLink="/squads"><ew-icon name="squads" /> Squads</a>
+      <a mat-menu-item routerLink="/masters"><ew-icon name="masters" /> Maestros</a>
+    </mat-menu>
+    <mat-menu #account="matMenu">
+      @if (session.user(); as user) {
+        <div class="menu-user"><strong>{{user.displayName || user.username}}</strong><br>{{roleLabel()}}</div>
+        <a mat-menu-item routerLink="/profile"><ew-icon name="edit" /> Editar perfil</a>
+        <button mat-menu-item (click)="session.logout()"><ew-icon name="logout" /> Cerrar sesión</button>
+      }
+    </mat-menu>
+  </div>
+</header>

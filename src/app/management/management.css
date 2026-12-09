@@ -1,0 +1,6 @@
+.notice-cell { padding: calc(.35rem * var(--density-scale)); }
+.notice-cell > div, .notice-cell p { padding: calc(.35rem * var(--density-scale)) calc(.65rem * var(--density-scale)); }
+.notice-cell > div { background: #003366; color: white; }
+.notice-cell > div[data-priority="0"] { background: #990000; }
+.notice-cell > div[data-priority="1"] { background: #cc6600; color: #141414; }
+.notice-cell p { background: #006699; color: white; }

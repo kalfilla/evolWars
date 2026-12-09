@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Entity;
+
+use Doctrine\ORM\Mapping as ORM;
+
+#[ORM\Entity]
+#[ORM\Table(name: 'dataset_records')]
+class DatasetRecord
+{
+    #[ORM\Id, ORM\Column(length: 32)]
+    public string $dataset;
+
+    #[ORM\Id, ORM\Column(length: 32)]
+    public string $kind;
+
+    #[ORM\Id, ORM\Column(length: 255)]
+    public string $sourceKey;
+
+    #[ORM\Column(nullable: true)]
+    public ?int $entityId = null;
+
+    #[ORM\Column(type: 'json')]
+    public array $metadata = [];
+}

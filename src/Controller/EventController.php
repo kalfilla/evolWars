@@ -78,13 +78,19 @@ final class EventController extends AbstractController
                 : [$event];
             foreach ($targets as $target) {
                 $this->em->refresh($target, LockMode::PESSIMISTIC_WRITE);
+                $this->denyAccessUnlessGranted('organizar', $target);
+                if ($all && $target->repeatRule !== null) {
+                    $target->repeatRule['published'] = true;
+                    if ($lineup !== null) {
+                        $target->repeatRule['lineup'] = $lineup;
+                    }
+                }
                 if ($target->status === 'cancelled' || $target->roundsWon !== null) {
                     if ($target === $event) {
                         throw new ConflictHttpException('No se puede publicar un encuentro cancelado o con resultado.');
                     }
                     continue;
                 }
-                $this->denyAccessUnlessGranted('organizar', $target);
                 $target->status = 'published';
                 $target->updatedAt = Dates::now();
                 ++$target->revision;
@@ -193,7 +199,7 @@ final class EventController extends AbstractController
     {
         $user = $this->resources->find(User::class, $id);
         $attendance = $this->em->getRepository(Attendance::class)->findOneBy(['event' => $event, 'user' => $user]);
-        if ((!$user->active || $scope->rank($user, $event->squad) < 1) && !$attendance?->selected) {
+        if ((!$user->active || $scope->rank($user, $event->scope()) < 1) && !$attendance?->selected) {
             throw new BadRequestHttpException('La persona no pertenece a la escuadra ni a su convocatoria.');
         }
 

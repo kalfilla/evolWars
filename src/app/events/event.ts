@@ -1,5 +1,5 @@
-import { Id, sameId } from './api';
-import { parseInstant } from './dates';
+import { Id, sameId } from '../api';
+import { parseInstant } from '../dates';
 
 export type EventType = 'war' | 'training' | 'other';
 export type Attendance = 'confirmed' | 'declined' | 'tentative';
@@ -16,7 +16,12 @@ export interface Encounter {
   seriesId?: Id;
   type: EventType;
   title: string;
-  difficulty?: string;
+  gameId?: number | null;
+  gameName?: string | null;
+  eventTypeId?: number | null;
+  eventTypeName?: string | null;
+  mapId?: number | null;
+  serverId?: number | null;
   startsAt: string;
   endsAt: string;
   opponent?: string;
@@ -24,9 +29,9 @@ export interface Encounter {
   server?: string;
   map?: string;
   teamId?: Id;
-  squadId?: Id;
+  squadId?: Id | null;
   teamName?: string;
-  squadName?: string;
+  squadName?: string | null;
   comments?: string;
   status: 'draft' | 'published' | 'cancelled';
   recurrence?: Recurrence;
@@ -66,7 +71,7 @@ export function externalLinks(event: Encounter) {
   };
 }
 
-export function mayUseSquad(userMemberships: import('./api').Membership[], squad: { id: Id; teamId?: Id }) {
+export function mayUseSquad(userMemberships: import('../api').Membership[], squad: { id: Id; teamId?: Id }) {
   return userMemberships.some(m =>
     (sameId(m.squadId, squad.id) && m.role !== 'member') ||
     (m.squadId == null && sameId(m.teamId, squad.teamId) && ['admin', 'owner'].includes(m.role)));

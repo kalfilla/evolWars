@@ -1,0 +1,20 @@
+@if (items(); as items) {
+  @for (notice of items; track notice.id) {
+    <article class="notice" [attr.data-priority]="notice.priority">
+      <header class="row spread">
+        <h3>{{notice.title}}</h3>
+        <span>{{priorities[notice.priority]}}</span>
+      </header>
+      <div class="row spread notice-body">
+        <div class="stack">
+          <p>{{notice.body}}</p>
+          @if (notice.createdAt) { <small>{{notice.createdAt | ewDate}}</small> }
+        </div>
+        @if (!notice.seenAt) {
+          <button matButton="outlined" [disabled]="pending().has(notice.id)" (click)="read(notice.id)">Marcar como leído</button>
+        } @else { <span>Leído</span> }
+      </div>
+    </article>
+  } @empty { <p class="muted">No hay avisos activos.</p> }
+} @else if (!error()) { <p role="status">Cargando avisos…</p> }
+@if (error()) { <p class="error" role="alert">{{error()}}</p><button matButton (click)="load()">Reintentar</button> }

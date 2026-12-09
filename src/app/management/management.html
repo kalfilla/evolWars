@@ -1,0 +1,74 @@
+<section class="stack">
+  <div class="row spread"><h1>{{title}}</h1>
+    @if (canAdd()) { <button matIconButton aria-label="Añadir" matTooltip="Añadir" (click)="open()"><ew-icon name="add" /></button> }
+  </div>
+  <div class="panel stack">
+    <form class="row" (ngSubmit)="apply()">
+      @if (resource !== 'announcements') {
+        <mat-form-field><mat-label>{{resource === 'users' ? 'Buscar usuario' : 'Nombre exacto'}}</mat-label><input matInput name="search" [(ngModel)]="search"></mat-form-field>
+      }
+      @if (resource === 'squads' && !teamId) {
+        <mat-form-field><mat-label>Team (ID)</mat-label><input matInput name="team" [(ngModel)]="team"></mat-form-field>
+      }
+      @if (resource === 'announcements') {
+        <mat-form-field><mat-label>Estado</mat-label><mat-select name="active" [(ngModel)]="active">
+          <mat-option value="">Todos</mat-option><mat-option value="true">Activos</mat-option><mat-option value="false">Inactivos</mat-option>
+        </mat-select></mat-form-field>
+      }
+      <button matIconButton aria-label="Filtrar" matTooltip="Filtrar"><ew-icon name="search" /></button>
+    </form>
+    @if (result(); as result) {
+      <div class="table-scroll" tabindex="0" role="region" [attr.aria-label]="title">
+        <table>
+          <thead><tr><th>ID</th>@for (field of columns; track field.key) { <th>{{field.label}}</th> }<th>Acciones</th></tr></thead>
+          <tbody>
+            @for (item of result.items; track item.id) {
+              <tr class="grid-row" (click)="open(item)">
+                <td>{{item.id}}</td>
+                @for (field of columns; track field.key) {
+                  @if (resource === 'announcements' && field.key === 'title') {
+                    <td class="notice-cell">
+                      <div [attr.data-priority]="item['priority']"><strong>{{item['title']}}</strong></div>
+                      <p>{{item['body']}}</p>
+                    </td>
+                  } @else if (resource === 'announcements' && field.key === 'priority') {
+                    <td>{{priorities[$any(item['priority'])]}}</td>
+                  } @else { <td>{{display(item[field.key])}}</td> }
+                }
+                <td class="row">
+                  <button matIconButton (click)="$event.stopPropagation(); open(item)" [attr.aria-label]="'Ver ' + itemTitle(item)"
+                    [matTooltip]="group && manage(item) ? 'Editar propiedades' : 'Ver detalle'"><ew-icon [name]="group && manage(item) ? 'edit' : 'view'" /></button>
+                  @if (group) {
+                    <button matIconButton (click)="$event.stopPropagation(); members(item)" aria-label="Miembros" matTooltip="Miembros e invitaciones"><ew-icon name="users" /></button>
+                    @if (resource === 'teams') {
+                      <a matIconButton [routerLink]="['/teams', item.id, 'squads']" (click)="$event.stopPropagation()" aria-label="Ver squads" matTooltip="Ver squads"><ew-icon name="squads" /></a>
+                      @if (manage(item) && !item['hasEvents'] && !item['hasOrganizers']) {
+                        <button matIconButton aria-label="Añadir squad" matTooltip="Añadir squad" (click)="$event.stopPropagation(); addSquad(item)"><ew-icon name="add" /></button>
+                      }
+                    }
+                    @if (manage(item, true)) {
+                      @if (resource === 'squads' || item['standalone']) {
+                        <button matIconButton [attr.aria-label]="resource === 'teams' ? 'Convertir en squad' : 'Convertir en team'"
+                          [matTooltip]="resource === 'teams' ? 'Convertir en squad' : 'Convertir en team independiente'"
+                          (click)="$event.stopPropagation(); act(item, resource === 'teams' ? 'demote' : 'promote')"><ew-icon name="convert" /></button>
+                      }
+                      <button matIconButton aria-label="Eliminar" matTooltip="Eliminar" (click)="$event.stopPropagation(); act(item, 'delete')"><ew-icon name="delete" /></button>
+                    }
+                  }
+                </td>
+              </tr>
+            } @empty { <tr><td class="empty" [attr.colspan]="columns.length + 2">No se han encontrado registros.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+      @if (result.total > limit) {
+        <div class="row">
+          <button matIconButton aria-label="Anterior" matTooltip="Anterior" [disabled]="page() <= 1" (click)="move(-1)"><ew-icon name="left" /></button>
+          <span>Página {{page()}}</span>
+          <button matIconButton aria-label="Siguiente" matTooltip="Siguiente" [disabled]="page() * limit >= result.total" (click)="move(1)"><ew-icon name="right" /></button>
+        </div>
+      }
+    } @else if (error()) { <p class="error" role="alert">{{error()}}</p><button matButton (click)="apply()">Reintentar</button> }
+    @else { <p role="status">Cargando registros…</p> }
+  </div>
+</section>

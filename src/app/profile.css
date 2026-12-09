@@ -1,0 +1,14 @@
+.profile { width: min(100%, 48rem); margin-inline: auto; }
+.crop-preview { width: min(100%, calc(256px * var(--density-scale))); position: relative; margin-bottom: calc(.65rem * var(--density-scale)); }
+.crop-preview::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle closest-side, transparent calc(100% - 1px),
+    var(--accent) calc(100% - 1px), var(--accent) 100%, #0009 100%);
+}
+canvas { display: block; width: 100%; height: auto; touch-action: none; cursor: grab; }
+.crop label { display: grid; margin-block: calc(.4rem * var(--density-scale)); }
+input[type=file] { display: block; max-width: 100%; font: inherit; }
+.profile .avatar { width: var(--avatar-size); height: var(--avatar-size); }

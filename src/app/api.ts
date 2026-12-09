@@ -6,6 +6,10 @@ import { Observable, catchError, finalize, map, of, shareReplay, switchMap, tap,
 export type Id = string | number;
 export type Role = 'member' | 'war-arranger' | 'admin' | 'owner' | 'superadmin';
 export interface Membership { teamId?: Id | null; squadId?: Id | null; role: Role }
+export interface UserSettings {
+  theme?: 'light' | 'dark';
+  density?: 'compact' | 'standard' | 'comfortable';
+}
 export interface User {
   id: Id;
   username: string;
@@ -13,6 +17,18 @@ export interface User {
   displayName?: string;
   email?: string;
   memberships?: Membership[];
+  avatar?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  birthDate?: string | null;
+  address?: string | null;
+  province?: string | null;
+  phone?: string | null;
+  website?: string | null;
+  steamId?: string | null;
+  description?: string | null;
+  hasPassword?: boolean;
+  settings?: UserSettings;
 }
 interface Credentials { accessToken: string; refreshToken?: string; user: User }
 export interface Page<T> { items: T[]; total: number }
@@ -56,6 +72,7 @@ export class Session {
   private readonly router = inject(Router);
   readonly token = signal(sessionStorage.getItem('ew.access'));
   readonly user = signal<User | null>(null);
+  readonly isSuperadmin = computed(() => this.user()?.globalRole === 'superadmin');
   readonly canManageGlobal = computed(() => ['admin', 'superadmin'].includes(this.user()?.globalRole ?? ''));
   private refreshToken = localStorage.getItem('ew.refresh');
   private renewing?: Observable<Credentials>;
@@ -132,7 +149,7 @@ export class Session {
       (squadId != null && sameId(membership.squadId, squadId) &&
         ['war-arranger', 'admin', 'owner'].includes(membership.role)) ||
       (teamId != null && membership.squadId == null && sameId(membership.teamId, teamId) &&
-        ['admin', 'owner'].includes(membership.role)),
+        (squadId == null ? membership.role !== 'member' : ['admin', 'owner'].includes(membership.role))),
     );
   }
 
@@ -146,7 +163,7 @@ export function sameId(a: Id | undefined | null, b: Id | undefined | null) {
 }
 
 export const bearer: HttpInterceptorFn = (request, next) => {
-  if (!request.url.startsWith('/api/') || /^\/api\/auth\/(login|google|refresh|logout)$/.test(request.url)) {
+  if (!request.url.startsWith('/api/') || request.url === '/api/changelog' || /^\/api\/auth\/(login|google|refresh|logout)$/.test(request.url)) {
     return next(request);
   }
 

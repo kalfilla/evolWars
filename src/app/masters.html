@@ -1,0 +1,62 @@
+<section class="stack">
+  <h1>Maestros</h1>
+  <div class="panel stack">
+    <div class="row spread">
+      <mat-form-field><mat-label>Maestro</mat-label>
+        <mat-select [value]="kind()" (selectionChange)="select($event.value)">
+          @for (kind of kinds; track kind) { <mat-option [value]="kind">{{labels[kind]}}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <button matIconButton aria-label="Añadir" matTooltip="Añadir" (click)="open()"><ew-icon name="add" /></button>
+    </div>
+    @if (editing(); as entry) {
+      <form class="stack" (ngSubmit)="save(entry)" #form="ngForm">
+        <div class="fields">
+          <mat-form-field><mat-label>Nombre</mat-label><input matInput name="name" [(ngModel)]="entry.name" maxlength="160" required></mat-form-field>
+          @if (kind() === 'game' || kind() === 'game-type' && !entry.id) {
+            <mat-form-field><mat-label>{{kind() === 'game' ? 'Abreviatura' : 'Código'}}</mat-label><input matInput name="code" [(ngModel)]="entry.code" maxlength="80" required></mat-form-field>
+          }
+          @if (kind() === 'event-type') {
+            <mat-form-field><mat-label>Clasificación</mat-label><mat-select name="bucket" [(ngModel)]="entry.code" required>
+              <mat-option value="war">Competición con resultado</mat-option><mat-option value="training">Entrenamiento</mat-option><mat-option value="other">Otros</mat-option>
+            </mat-select></mat-form-field>
+          }
+          @if (kind() === 'game' || kind() === 'event-type' || kind() === 'map') {
+            <mat-form-field><mat-label>{{kind() === 'map' ? 'Juego' : 'Tipo de juego'}}</mat-label>
+              <mat-select name="parent" [(ngModel)]="entry.parentId" [disabled]="!!entry.id" required>
+                @for (parent of parents(); track parent.id) { <mat-option [value]="parent.id">{{parent.name}}</mat-option> }
+              </mat-select>
+            </mat-form-field>
+          }
+        </div>
+        <div class="row">
+          <button matButton="filled" [disabled]="form.invalid || busy()">Guardar</button>
+          <button matButton type="button" (click)="editing.set(null)">Cancelar</button>
+        </div>
+      </form>
+    }
+    @if (deleting(); as entry) {
+      <div class="row"><p>¿Eliminar {{entry.name}}?</p>
+        <button matButton="filled" [disabled]="busy()" (click)="remove(entry)">Confirmar</button>
+        <button matButton (click)="deleting.set(null)">Cancelar</button>
+      </div>
+    }
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Nombre</th><th>Código</th><th>Relacionado con</th><th>Acciones</th></tr></thead>
+        <tbody>
+          @for (entry of entries(); track entry.id) {
+            <tr class="grid-row" (click)="open(entry)">
+              <td>{{entry.name}}</td><td>{{entry.code || '—'}}</td><td>{{parentLabel(entry.parentId)}}</td>
+              <td class="row">
+                <button matIconButton aria-label="Editar" matTooltip="Editar" (click)="$event.stopPropagation(); open(entry)"><ew-icon name="edit" /></button>
+                <button matIconButton aria-label="Eliminar" matTooltip="Eliminar" (click)="$event.stopPropagation(); editing.set(null); deleting.set(entry)"><ew-icon name="delete" /></button>
+              </td>
+            </tr>
+          } @empty { <tr><td colspan="4">No hay registros.</td></tr> }
+        </tbody>
+      </table>
+    </div>
+    @if (error()) { <p class="error" role="alert">{{error()}}</p> }
+  </div>
+</section>

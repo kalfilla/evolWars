@@ -1,6 +1,8 @@
-import { Component, DestroyRef, Input, computed, effect, inject, output, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Icon } from '../icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { FullCalendarComponent, FullCalendarModule, CalendarOptions, EventInput, EventSourceFuncInfo } from '@fullcalendar/angular';
@@ -9,56 +11,19 @@ import list from 'fullcalendar/list';
 import classic from 'fullcalendar/themes/classic';
 import es from 'fullcalendar/locales/es';
 import { firstValueFrom } from 'rxjs';
-import { Api, Page, Session, apiError } from './api';
-import { DateLabel, parseInstant, utcInstant } from './dates';
-import { Encounter, eventKey, eventLabels, externalLinks, scopeLabel } from './event';
-import { CalendarSubscription, EventDetail, EventEditor, downloadIcs } from './event-dialogs';
-import { Notices } from './notices';
-import { Invitations } from './invitations';
+import { Api, Page, Session, apiError } from '../api';
+import { parseInstant, utcInstant } from '../dates';
+import { Encounter, eventKey, externalLinks } from './event';
+import { CalendarSubscription } from './calendar-subscription';
+import { EventDetail } from './event-detail';
+import { EventEditor } from './event-editor';
+import { EventTable } from './event-table';
+import { downloadIcs } from './download-ics';
+import { Notices } from '../notices';
+import { Invitations } from '../invitations';
 
 @Component({
-  selector: 'ew-event-table',
-  imports: [DateLabel, MatButtonModule],
-  template: `
-    <div class="table-scroll event-table" tabindex="0" role="region" [attr.aria-label]="upcoming ? 'Próximos encuentros' : 'Partidos jugados'">
-      <table [class.upcoming]="upcoming">
-        <thead><tr>
-          <th>Tipo</th><th>Categoría</th><th>Fecha</th><th>Rival / descripción</th><th>Servidor</th>
-          <th>Mapa</th><th>Equipo / escuadra</th><th>{{upcoming ? 'Comentarios' : 'Resultado'}}</th><th>Acciones</th>
-        </tr></thead>
-        <tbody>
-          @for (event of items; track key(event)) {
-            <tr>
-              <td>{{labels[event.type]}}</td><td>{{event.difficulty || '—'}}</td><td>{{event.startsAt | ewDate}}</td>
-              <td><strong>{{event.title}}</strong>@if (event.opponent || event.description) {<br>{{event.opponent || event.description}}}</td>
-              <td>{{event.server || '—'}}</td><td>{{event.map || '—'}}</td><td>{{scope(event)}}</td>
-              <td>{{upcoming ? (event.comments || '—') : (event.roundsWon != null ? event.roundsWon + ' – ' + event.roundsLost : 'Sin resultado')}}</td>
-              <td><button matButton (click)="select.emit(event)" [attr.aria-label]="'Ver ' + event.title">Detalles</button></td>
-            </tr>
-          } @empty {
-            <tr><td class="empty" colspan="9">
-              <div class="empty-message">
-                @if (upcoming) { <img class="chicken" src="/assets/pollo.gif" width="85" height="85" alt="Pollo bailando"> }
-                <p>{{upcoming ? 'No hay próximos encuentros.' : 'No hay partidos jugados.'}}</p>
-              </div>
-            </td></tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  `,
-})
-export class EventTable {
-  @Input({ required: true }) items!: Encounter[];
-  @Input() upcoming = true;
-  readonly select = output<Encounter>();
-  readonly labels = eventLabels;
-  readonly key = eventKey;
-  readonly scope = scopeLabel;
-}
-
-@Component({
-  imports: [MatButtonModule, RouterLink, FullCalendarModule, EventTable, Notices, Invitations],
+  imports: [Icon, MatTooltipModule, MatButtonModule, RouterLink, FullCalendarModule, EventTable, Notices, Invitations],
   templateUrl: './dashboard.html',
 })
 export class Dashboard {
@@ -92,6 +57,8 @@ export class Dashboard {
     eventInteractive: true,
     initialView: matchMedia('(max-width: 600px)').matches ? 'listWeek' : 'dayGridMonth',
     headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,listWeek' },
+    toolbarClass: 'calendar-toolbar',
+    toolbarTitleClass: 'calendar-title',
     height: 'auto',
     events: async (range: EventSourceFuncInfo): Promise<EventInput[]> => {
       this.calendarError.set('');

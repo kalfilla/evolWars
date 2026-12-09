@@ -1,0 +1,3 @@
+footer { text-align: center; color: white; background: #000; border-top: 2px solid #ccc; padding: calc(1.4rem * var(--density-scale)) calc(1rem * var(--density-scale)); }
+footer a { color: #00ff00; }
+footer p + p { margin-top: calc(.35rem * var(--density-scale)); }

@@ -7,6 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { HttpClient } from '@angular/common/http';
 import { finalize } from 'rxjs';
+import { Icon } from './icon';
 import { Session, apiError } from './api';
 
 interface GoogleIdentity {
@@ -15,21 +16,8 @@ interface GoogleIdentity {
 }
 
 @Component({
-  imports: [FormsModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule],
-  template: `
-    <section class="panel login">
-      <h1>Iniciar sesión</h1>
-      <form class="stack" (ngSubmit)="login()">
-        <mat-form-field><mat-label>Usuario</mat-label><input matInput name="username" [(ngModel)]="username" autocomplete="username" required></mat-form-field>
-        <mat-form-field><mat-label>Contraseña</mat-label><input matInput type="password" name="password" [(ngModel)]="password" autocomplete="current-password" required></mat-form-field>
-        <mat-checkbox name="remember" [(ngModel)]="remember">Recordar sesión</mat-checkbox>
-        <button matButton="filled" [disabled]="busy() || !username.trim() || !password">Entrar</button>
-        @if (error()) { <p class="error" role="alert">{{error()}}</p> }
-      </form>
-      <div #googleButton class="google-button"></div>
-      @if (googleStatus()) { <p class="muted">{{googleStatus()}}</p> }
-    </section>
-  `,
+  imports: [FormsModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, Icon],
+  templateUrl: './login.html',
 })
 export class Login implements OnInit {
   private readonly session = inject(Session);

@@ -85,8 +85,8 @@ final class MembershipController extends AbstractController
             if ($invite && $membership?->state === 'active') {
                 throw new ConflictHttpException('La persona ya pertenece al grupo.');
             }
-            if ($role === 'war-arranger' && $group instanceof Team) {
-                throw new BadRequestHttpException('war-arranger solo se puede asignar en escuadras.');
+            if ($role === 'war-arranger' && $group instanceof Team && $this->em->getRepository(Squad::class)->count(['team' => $group])) {
+                throw new BadRequestHttpException('war-arranger se asigna a un squad o a un team independiente.');
             }
             if (ScopeVoter::RANK[$role] >= ScopeVoter::RANK['admin']) {
                 $this->denyAccessUnlessGranted('poseer', $group);

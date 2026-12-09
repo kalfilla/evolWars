@@ -7,6 +7,7 @@ import { CanActivateFn, Router, Routes, provideRouter, withInMemoryScrolling } f
 import { map } from 'rxjs';
 import { App } from './app/app';
 import { Session, bearer } from './app/api';
+import { eventPickerProviders } from './app/events/event-picker.providers';
 import { MondayDateAdapter } from './app/dates';
 
 const loggedIn: CanActivateFn = (_route, state) => {
@@ -14,33 +15,46 @@ const loggedIn: CanActivateFn = (_route, state) => {
   return inject(Session).restore().pipe(map(valid =>
     valid || router.createUrlTree(['/login'], { queryParams: { volver: state.url } })));
 };
-const globalAdmin: CanActivateFn = () => {
+const superadmin: CanActivateFn = (_route, state) => {
   const session = inject(Session);
   const router = inject(Router);
-  return session.canManageGlobal() || router.createUrlTree(['/']);
+  return session.restore().pipe(map(valid => {
+    if (!valid) return router.createUrlTree(['/login'], { queryParams: { volver: state.url } });
+    return session.isSuperadmin() || router.createUrlTree(['/']);
+  }));
 };
 const management = (path: string, title: string, resource: string) => ({
   path, data: { title, resource }, canActivate: [loggedIn],
-  loadComponent: () => import('./app/management').then(module => module.Management),
+  loadComponent: () => import('./app/management/management').then(module => module.Management),
 });
-const dashboard = () => import('./app/dashboard').then(module => module.Dashboard);
+const dashboard = () => import('./app/events/dashboard').then(module => module.Dashboard);
 
 const routes: Routes = [
   { path: 'login', loadComponent: () => import('./app/login').then(module => module.Login) },
   { path: '', pathMatch: 'full', canActivate: [loggedIn], data: { home: true }, loadComponent: dashboard },
-  { path: 'eventos', canActivate: [loggedIn], loadComponent: dashboard },
-  management('usuarios', 'Usuarios', 'users'),
-  management('equipos', 'Equipos', 'teams'),
-  management('escuadras', 'Escuadras', 'squads'),
-  management('avisos', 'Avisos', 'announcements'),
-  { path: 'maestros', canActivate: [loggedIn, globalAdmin], loadComponent: () => import('./app/masters').then(module => module.Masters) },
-  { path: 'estadisticas', canActivate: [loggedIn], loadComponent: () => import('./app/stats').then(module => module.Stats) },
-  { path: 'perfil', canActivate: [loggedIn], loadComponent: () => import('./app/management').then(module => module.Profile) },
+  { path: 'events', canActivate: [loggedIn], loadComponent: dashboard },
+  management('users', 'Usuarios', 'users'),
+  management('teams', 'Teams', 'teams'),
+  { ...management('squads', 'Squads', 'squads'), canActivate: [superadmin] },
+  management('announcements', 'Avisos', 'announcements'),
+  { path: 'masters', canActivate: [superadmin], loadComponent: () => import('./app/masters').then(module => module.Masters) },
+  { path: 'stats', canActivate: [loggedIn], loadComponent: () => import('./app/stats').then(module => module.Stats) },
+  { path: 'profile', canActivate: [loggedIn], loadComponent: () => import('./app/profile').then(module => module.Profile) },
+  { ...management('teams/:teamId/squads', 'Squads', 'squads'), canActivate: [loggedIn] },
+  { path: 'eventos', redirectTo: 'events' },
+  { path: 'usuarios', redirectTo: 'users' },
+  { path: 'equipos', redirectTo: 'teams' },
+  { path: 'escuadras', redirectTo: 'squads' },
+  { path: 'estadisticas', redirectTo: 'stats' },
+  { path: 'avisos', redirectTo: 'announcements' },
+  { path: 'maestros', redirectTo: 'masters' },
+  { path: 'perfil', redirectTo: 'profile' },
   { path: '**', redirectTo: '' },
 ];
 
 bootstrapApplication(App, {
   providers: [
+    ...eventPickerProviders,
     provideHttpClient(withInterceptors([bearer])),
     provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' })),
     { provide: LOCALE_ID, useValue: 'es-ES' },

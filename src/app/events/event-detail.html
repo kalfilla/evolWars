@@ -1,11 +1,11 @@
 @let item = event();
 <h2 mat-dialog-title class="detail-title" [class]="item.type">{{item.title}}</h2>
 <mat-dialog-content class="detail-content stack">
-  <p><strong>{{labels[item.type]}}</strong> · {{item.startsAt | ewDate}} – {{item.endsAt | ewDate}}</p>
+  <p><strong>{{item.eventTypeName || labels[item.type]}}</strong> · {{item.startsAt | ewDate}} – {{item.endsAt | ewDate}}</p>
   <dl>
     <dt>Estado</dt><dd>{{item.status === 'draft' ? 'Borrador' : item.status === 'cancelled' ? 'Cancelado' : 'Publicado'}}</dd>
     <dt>Equipo / escuadra</dt><dd>{{scopeLabel(item)}}</dd>
-    @if (item.difficulty) { <dt>Categoría</dt><dd>{{item.difficulty}}</dd> }
+    @if (item.gameName) { <dt>Juego</dt><dd>{{item.gameName}}</dd> }
     @if (item.opponent) { <dt>Rival</dt><dd>{{item.opponent}}</dd> }
     @if (item.server) { <dt>Servidor</dt><dd>{{item.server}}</dd> }
     @if (item.map) { <dt>Mapa</dt><dd>{{item.map}}</dd> }
@@ -39,10 +39,10 @@
   </section>
   @if (links(); as links) {
     <div class="row">
-      <a matButton [href]="links.google" target="_blank" rel="noopener noreferrer">Añadir a Google Calendar</a>
-      <a matButton [href]="links.outlook" target="_blank" rel="noopener noreferrer">Añadir a Outlook</a>
-      <button matButton [disabled]="busy()" (click)="download()">Descargar .ics</button>
-      <button matButton (click)="subscribe()">Suscribir calendario</button>
+      <a matButton [href]="links.google" target="_blank" rel="noopener noreferrer" aria-label="Añadir a Google Calendar" matTooltip="Añadir a Google Calendar"><ew-icon name="events" /></a>
+      <a matButton [href]="links.outlook" target="_blank" rel="noopener noreferrer" aria-label="Añadir a Outlook" matTooltip="Añadir a Outlook"><ew-icon name="mail" /></a>
+      <button matButton [disabled]="busy()" (click)="download()" aria-label="Descargar .ics" matTooltip="Descargar .ics"><ew-icon name="download" /></button>
+      <button matButton (click)="subscribe()" aria-label="Suscribir calendario" matTooltip="Suscribir calendario"><ew-icon name="link" /></button>
     </div>
   }
   @if (editable() && item.status !== 'cancelled') {
@@ -53,13 +53,13 @@
       </mat-form-field>
     }
     <div class="row">
-      <button matButton [disabled]="busy()" (click)="edit()">Editar{{item.seriesId ? ' ocurrencia' : ''}}</button>
-      <button matButton [disabled]="busy() || item.roundsWon != null" (click)="management.set('delete')">Eliminar{{item.seriesId ? ' ocurrencia' : ''}}</button>
-      @if (item.status === 'draft') { <button matButton [disabled]="busy()" (click)="publish()">Publicar evento</button> }
+      <button matButton [disabled]="busy()" (click)="edit()" aria-label="Editar evento" matTooltip="Editar evento"><ew-icon name="edit" /></button>
+      <button matButton [disabled]="busy() || item.roundsWon != null" (click)="management.set('delete')" aria-label="Eliminar evento" matTooltip="Eliminar evento"><ew-icon name="delete" /></button>
+      @if (item.status === 'draft') { <button matButton [disabled]="busy()" (click)="publish()" aria-label="Publicar evento" matTooltip="Publicar evento"><ew-icon name="up" /></button> }
       @if (item.status === 'published' && item.roundsWon == null) {
-        <button matButton [disabled]="busy() || !lineup().size" (click)="publish(true)">Publicar convocatoria definitiva</button>
+        <button matButton [disabled]="busy() || !lineup().size" (click)="publish(true)" aria-label="Publicar convocatoria definitiva" matTooltip="Publicar convocatoria definitiva"><ew-icon name="users" /></button>
       }
-      @if (canResult()) { <button matButton [disabled]="busy()" (click)="management.set('result')">Registrar resultado</button> }
+      @if (canResult()) { <button matButton [disabled]="busy()" (click)="management.set('result')" aria-label="Registrar resultado" matTooltip="Registrar resultado"><ew-icon name="stats" /></button> }
     </div>
     @if (management() === 'delete') {
       <p>¿Eliminar {{item.seriesId ? 'esta ocurrencia' : 'este evento'}}?</p>

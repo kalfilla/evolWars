@@ -1,0 +1,9 @@
+:host { display: grid; gap: calc(.75rem * var(--density-scale)); }
+.notice { border-radius: .4rem; overflow: hidden; color: white; }
+.notice header, .notice-body { padding: calc(.55rem * var(--density-scale)) calc(.85rem * var(--density-scale)); }
+.notice header { background: #003366; }
+.notice[data-priority="0"] header { background: #990000; }
+.notice[data-priority="1"] header { background: #cc6600; color: #141414; }
+.notice-body { background: #006699; }
+.notice-body .stack { gap: calc(.25rem * var(--density-scale)); }
+.notice button { color: #fff; --mat-button-outlined-outline-color: #fff; }

@@ -1,0 +1,29 @@
+<div class="stack">
+  <h1>evolStats</h1>
+  <section class="panel stack">
+    <form class="row" (ngSubmit)="load()">
+      <mat-form-field><mat-label>Ámbito</mat-label><mat-select name="group" [value]="scope()" (selectionChange)="scope.set($event.value)">
+        <mat-option value="users">Jugador</mat-option><mat-option value="squads">Squad</mat-option><mat-option value="teams">Team</mat-option>
+      </mat-select></mat-form-field>
+      <mat-form-field><mat-label>Nombre</mat-label><mat-select name="subject" [(ngModel)]="subject" required>
+        @for (item of subjects(); track item.id) { <mat-option [value]="item.id">{{item.name || item.displayName || item.username}}</mat-option> }
+      </mat-select></mat-form-field>
+      <mat-form-field><mat-label>Desde</mat-label><input matInput type="date" name="start" [(ngModel)]="start"></mat-form-field>
+      <mat-form-field><mat-label>Hasta</mat-label><input matInput type="date" name="end" [(ngModel)]="end"></mat-form-field>
+      <mat-form-field><mat-label>Tipo</mat-label><mat-select name="type" [(ngModel)]="type">
+        <mat-option value="">Todos</mat-option><mat-option value="war">War</mat-option><mat-option value="training">Entrenamiento</mat-option><mat-option value="other">Otro</mat-option>
+      </mat-select></mat-form-field>
+      <button matButton="outlined" [disabled]="busy() || subject == null">Consultar</button>
+    </form>
+    @if (error()) { <p class="error" role="alert">{{error()}}</p> }
+    @if (result(); as result) {
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Estadísticas">
+        <table><thead><tr><th>Victorias</th><th>Derrotas</th><th>Empates</th><th>Confirmación</th><th>Participación</th><th>Ratio de victorias</th><th>Partidas</th><th>Bajas</th><th>Muertes</th></tr></thead>
+          <tbody><tr><td>{{result.wins}}</td><td>{{result.losses}}</td><td>{{result.draws}}</td>
+            <td>{{percent(result.confirmationRatio)}}</td><td>{{percent(result.participationRatio)}}</td><td>{{percent(result.winRatio)}}</td>
+            <td>{{result.appearances}}</td><td>{{result.frags}}</td><td>{{result.deaths}}</td></tr></tbody>
+        </table>
+      </div>
+    } @else if (busy()) { <p role="status">Cargando estadísticas…</p> }
+  </section>
+</div>

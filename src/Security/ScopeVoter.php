@@ -53,9 +53,18 @@ final class ScopeVoter extends Voter
 
         return match (true) {
             $subject instanceof User => $attribute === 'ver' || ($attribute === 'gestionar' && $user === $subject),
-            $subject instanceof Announcement => $attribute === 'ver',
-            $subject instanceof Event => $this->rank($user, $subject->squad) >= self::REQUIRED[$attribute]
-                && ($attribute !== 'ver' || $subject->status !== 'draft' || $this->rank($user, $subject->squad) >= 2),
+            $subject instanceof Announcement => $subject->team === null
+                ? $attribute === 'ver'
+                : ($attribute === 'ver'
+                    ? $this->voteOnAttribute('ver', $subject->team, $token, $vote)
+                    : $this->rank($user, $subject->team) >= self::RANK['owner']),
+            $subject instanceof Event => $this->rank($user, $subject->scope()) >= self::REQUIRED[$attribute]
+                && ($attribute !== 'ver' || $subject->status !== 'draft' || $this->rank($user, $subject->scope()) >= 2),
+            $subject instanceof Team && $attribute === 'ver' => $this->rank($user, $subject) > 0
+                || (bool) $this->em->getRepository(Membership::class)->createQueryBuilder('m')
+                    ->select('COUNT(m.id)')->join('m.squad', 's')
+                    ->where("s.team = :team AND m.user = :user AND m.state = 'active'")
+                    ->setParameter('team', $subject)->setParameter('user', $user)->getQuery()->getSingleScalarResult(),
             $subject instanceof Team, $subject instanceof Squad => $this->rank($user, $subject) >= self::REQUIRED[$attribute],
             default => false,
         };

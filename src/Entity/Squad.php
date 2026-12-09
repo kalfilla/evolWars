@@ -10,6 +10,9 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'squads')]
 class Squad
 {
+    #[ORM\Column(type: 'json')]
+    public array $serverIds = [];
+
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
     public ?int $id = null;
 

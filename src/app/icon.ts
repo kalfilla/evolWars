@@ -1,0 +1,45 @@
+import { Component, input } from '@angular/core';
+
+const paths = {
+  home: 'm3 10 9-7 9 7v11h-7v-7h-4v7H3z',
+  events: 'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16m-11 5h2m3 0h2',
+  users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m18 0v-2a4 4 0 0 0-3-4M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm4-4a4 4 0 0 1 0 8',
+  teams: 'M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Zm-3-10 2 2 4-4',
+  squads: 'M9 3h6v5H9zM3 16h6v5H3zm12 0h6v5h-6zM12 8v4m-6 4v-4h12v4',
+  stats: 'M3 3v18h18M8 16v-4m5 4V8m5 8V5',
+  notices: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0',
+  admin: 'M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Zm-4-9 1-5 3 3 3-3 1 5z',
+  masters: 'M4 4h16v16H4zm0 6h16M9 4v16',
+  sun: 'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2m-2 5a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z',
+  moon: 'M20.9 13.3A9 9 0 0 1 10.7 3.1a9 9 0 1 0 10.2 10.2Z',
+  menu: 'M3 6h18M3 12h18M3 18h18',
+  edit: 'm4 16-1 5 5-1L21 7l-4-4zm10-10 4 4',
+  login: 'M12 3h7v18h-7m-2-14 5 5-5 5m5-5H3',
+  logout: 'M9 21H4V3h5m5 4 5 5-5 5m5-5H9',
+  up: 'm6 11 6-6 6 6m-6-6v15',
+  add: 'M12 5v14M5 12h14',
+  convert: 'M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4',
+  view: 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+  list: 'M4 5h16M4 12h16M4 19h16',
+  close: 'm6 6 12 12M18 6 6 18',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+  link: 'M10 14l4-4M7 16l-2 2a3 3 0 0 0 4 4l4-4m-2-12 4-4a3 3 0 0 1 4 4l-2 2',
+  left: 'm15 6-6 6 6 6',
+  right: 'm9 6 6 6-6 6',
+  delete: 'M3 6h18m-16 0 1 15h12l1-15M9 6V3h6v3m-5 4v7m4-7v7',
+  mail: 'M3 5h18v14H3zm0 1 9 7 9-7',
+  search: 'm16 16 5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0z',
+  image: 'M3 4h18v16H3zm0 13 5-5 4 4 3-3 6 6M16 8h1',
+} as const;
+
+export type IconName = keyof typeof paths;
+
+@Component({
+  selector: 'ew-icon',
+  template: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="paths[name()]"/></svg>',
+  styles: ':host { display:inline-flex; flex:none; width:var(--icon-size); height:var(--icon-size); vertical-align:middle } svg { display:block; width:100%; height:100% }',
+})
+export class Icon {
+  readonly name = input.required<IconName>();
+  readonly paths = paths;
+}

@@ -27,24 +27,30 @@ final class DocumentationController
         $status = $this->enum(['draft', 'published', 'cancelled']);
         $recurrence = $this->object([
             'frequency' => $this->enum(['weekly', 'biweekly', 'monthly']),
+            'interval' => $int + ['minimum' => 1, 'maximum' => 52],
             'weekdays' => $this->array($int + ['minimum' => 1, 'maximum' => 7]),
             'count' => $int + ['minimum' => 1, 'maximum' => 260], 'until' => $date,
             'timeZone' => $text + ['example' => 'Europe/Madrid'],
-        ], ['frequency']) + ['oneOf' => [['required' => ['count']], ['required' => ['until']]]];
+        ], ['frequency']) + ['description' => 'Sin count ni until, la serie continúa sin fecha final.'];
         $nullableDate = ['anyOf' => [$date, ['type' => 'null']]];
         $nullableInt = ['type' => ['integer', 'null']];
+        $nullableText = ['type' => ['string', 'null']];
+        $personal = array_fill_keys(['firstName', 'lastName', 'address', 'province', 'phone', 'website', 'steamId', 'description'], $nullableText)
+            + ['birthDate' => $nullableText + ['format' => 'date']];
         $user = $this->object([
             'id' => $int, 'username' => $text, 'displayName' => $text, 'email' => $text,
-            'globalRole' => $this->enum(['member', 'admin', 'superadmin']), 'active' => $bool,
-        ], ['id', 'username', 'displayName', 'globalRole']);
+            'globalRole' => $this->enum(['member', 'admin', 'superadmin']), 'active' => $bool, 'settings' => $this->object(['theme' => $this->enum(['light', 'dark']), 'density' => $this->enum(['compact', 'standard', 'comfortable'])]), 'avatar' => ['type' => ['string', 'null'], 'description' => 'JPEG cuadrado de 256 × 256 como URL data.'],
+            'hasPassword' => $bool,
+        ] + $personal, ['id', 'username', 'displayName', 'globalRole']);
         $membership = $this->object([
             'id' => $int, 'userId' => $int, 'teamId' => $nullableInt, 'squadId' => $nullableInt,
             'role' => $role, 'state' => $this->enum(['invited', 'active']), 'username' => $text,
         ]);
-        $notice = ['title' => $text, 'body' => $text, 'priority' => $int + ['minimum' => 0, 'maximum' => 2], 'expiresAt' => $nullableDate];
+        $notice = ['title' => $text, 'teamId' => $nullableInt, 'body' => $text, 'priority' => $int + ['minimum' => 0, 'maximum' => 2], 'expiresAt' => $nullableDate];
         $event = [
-            'squadId' => $int, 'title' => $text, 'type' => $type, 'startsAt' => $date, 'endsAt' => $date,
-            'description' => $text, 'comments' => $text, 'opponent' => $text, 'difficulty' => $text, 'server' => $text, 'map' => $text,
+            'gameId' => $nullableInt, 'eventTypeId' => $nullableInt, 'mapId' => $nullableInt, 'serverId' => $nullableInt,
+            'title' => $text, 'type' => $type, 'startsAt' => $date, 'endsAt' => $date,
+            'description' => $text, 'comments' => $text, 'opponent' => $text, 'server' => $text, 'map' => $text,
         ];
         $profile = $user;
         $profile['properties']['role'] = $user['properties']['globalRole'];
@@ -52,25 +58,40 @@ final class DocumentationController
         $tokens = $this->object([
             'accessToken' => $text, 'refreshToken' => $text, 'tokenType' => $text, 'expiresIn' => $int, 'user' => $profile,
         ], ['accessToken', 'tokenType', 'expiresIn', 'user']);
-        $paths = [];
+        $catalog = ['kind' => $this->enum(\App\Domain\Catalog::KINDS), 'name' => $text, 'code' => $text, 'parentId' => $nullableInt];
+        $entry = $this->object(['id' => $int] + $catalog);
+        $paths = [
+            '/changelog' => ['get' => $this->op('Consultar versión y changelog Markdown',
+                $this->object(['version' => $text, 'markdown' => $text], ['version', 'markdown']), public: true)],
+            '/catalog' => [
+                'get' => $this->op('Consultar maestros', $this->array($entry)),
+                'post' => $this->op('Crear valor de un maestro', $entry, $this->object($catalog, ['kind', 'name']), 201),
+            ],
+            '/catalog/{id}' => [
+                'patch' => $this->op('Editar valor de un maestro', $entry, $this->object($catalog)),
+                'delete' => $this->op('Eliminar valor de un maestro', code: 204),
+            ],
+        ];
+        $servers = ['serverIds' => $this->array($int)];
+        $teamSettings = ['gameIds' => $this->array($int)] + $servers;
         $shapes = [
-            'users' => [$user, array_diff_key($user['properties'], ['id' => true]) + [
-                'password' => $text + ['writeOnly' => true], 'googleSubject' => ['type' => ['string', 'null']],
+            'users' => [$user, array_diff_key($user['properties'], ['id' => true, 'hasPassword' => true]) + [
+                'password' => $text + ['writeOnly' => true], 'currentPassword' => $text + ['writeOnly' => true], 'googleSubject' => ['type' => ['string', 'null']],
             ], ['username', 'email']],
-            'teams' => [$this->object(['id' => $int, 'name' => $text]), ['name' => $text], ['name']],
-            'squads' => [$this->object(['id' => $int, 'name' => $text, 'teamId' => $int]), ['name' => $text, 'teamId' => $int], ['name', 'teamId']],
+            'teams' => [$this->object(['id' => $int, 'name' => $text, 'standalone' => $bool, 'hasEvents' => $bool, 'hasOrganizers' => $bool] + $teamSettings), ['name' => $text] + $teamSettings, ['name']],
+            'squads' => [$this->object(['id' => $int, 'name' => $text, 'teamId' => $int] + $servers), ['name' => $text, 'teamId' => $int] + $servers, ['name', 'teamId']],
             'announcements' => [$this->object($notice + [
                 'id' => $int, 'authorId' => $nullableInt, 'createdAt' => $date, 'seenAt' => $nullableDate, 'readAt' => $nullableDate,
                 'hiddenAt' => $nullableDate, 'active' => $bool,
             ]), $notice, ['title', 'body']],
             'events' => [$this->object($event + [
-                'id' => $int, 'teamId' => $int, 'authorId' => $nullableInt, 'seriesId' => ['type' => ['string', 'null']],
+                'id' => $int, 'teamId' => $int, 'squadId' => $nullableInt, 'authorId' => $nullableInt, 'seriesId' => ['type' => ['string', 'null']],
                 'status' => $status, 'updatedAt' => $date, 'attendance' => ['anyOf' => [$attendance, ['type' => 'null']]],
                 'roundsWon' => $nullableInt, 'roundsLost' => $nullableInt, 'selected' => $bool,
                 'lineup' => $this->array($this->object(['userId' => $int, 'displayName' => $text])), 'occurrenceIds' => $this->array($int),
-                'start' => $date, 'end' => $date, 'category' => $text, 'comments' => $text, 'canRespond' => $bool,
-                'teamName' => $text, 'squadName' => $text, 'result' => ['type' => ['object', 'null']],
-            ]), $event, ['squadId', 'title', 'type', 'startsAt', 'endsAt']],
+                'start' => $date, 'end' => $date, 'comments' => $text, 'canRespond' => $bool,
+                'teamName' => $text, 'squadName' => ['type' => ['string', 'null']], 'gameName' => ['type' => ['string', 'null']], 'eventTypeName' => ['type' => ['string', 'null']], 'result' => ['type' => ['object', 'null']],
+            ]), $event + ['squadId' => $int, 'teamId' => $int], ['title', 'type', 'startsAt', 'endsAt']],
         ];
         $dates = ['start' => $date, 'end' => $date];
         foreach ($shapes as $name => [$output, $input, $required]) {
@@ -85,7 +106,8 @@ final class DocumentationController
             }
             $paths["/$name"] = [
                 'get' => $this->op('Listar '.$name, $this->page($output), query: $this->pagination() + $filter),
-                'post' => $this->op('Crear '.$name, $output, $this->object($input + ($name === 'events' ? ['recurrence' => $recurrence] : []), $required), 201),
+                'post' => $this->op('Crear '.$name, $output, $this->object($input + ($name === 'events' ? ['recurrence' => $recurrence] : []), $required)
+                    + ($name === 'events' ? ['oneOf' => [['required' => ['teamId']], ['required' => ['squadId']]]] : []), 201),
             ];
             $paths["/$name/{id}"] = [
                 'get' => $this->op('Consultar '.$name, $output),
@@ -94,6 +116,10 @@ final class DocumentationController
                 'delete' => $this->op('Dar de baja '.$name, code: 204),
             ];
         }
+        $paths['/teams/{id}/convert-to-squad']['post'] = $this->op('Pasar un team independiente a un squad nuevo',
+            $shapes['squads'][0], $this->object(['name' => $text, 'teamId' => $int]), 201);
+        $paths['/squads/{id}/convert-to-team']['post'] = $this->op('Pasar un squad a un team independiente',
+            $shapes['teams'][0], $this->object(['name' => $text]), 201);
         foreach (['teams', 'squads'] as $scope) {
             $paths["/$scope/{id}/memberships"]['get'] = $this->op('Listar pertenencias', $this->page($membership), query: $this->pagination() + [
                 'role' => $role, 'state' => $membership['properties']['state'], 'order' => $this->enum(['asc', 'desc']),

@@ -20,20 +20,20 @@ final class StatsController extends AbstractController
         Input::only($params, ['start', 'end', 'type', 'squadId', 'teamId']);
 
         $query = $em->getRepository(Event::class)->createQueryBuilder('r')
-            ->join('r.squad', 'statsSquad')
+            ->leftJoin('r.squad', 'statsSquad')
             ->where("r.status = 'published'");
         Visibility::apply($query, $this->getUser(), 'events');
         Resources::range($query, $params, 'r.startsAt');
         if (isset($params['type'])) {
             $query->andWhere('r.type = :type')->setParameter('type', Input::choice($params['type'], 'type', ['war', 'training', 'other']));
         }
-        foreach (['teamId' => 'IDENTITY(statsSquad.team)', 'squadId' => 'statsSquad.id'] as $name => $expr) {
+        foreach (['teamId' => 'COALESCE(IDENTITY(r.team), IDENTITY(statsSquad.team))', 'squadId' => 'statsSquad.id'] as $name => $expr) {
             if (isset($params[$name])) {
                 $query->andWhere("$expr = :$name")->setParameter($name, Input::queryInt($params[$name], $name, 2147483647));
             }
         }
         if ($subject instanceof Team) {
-            $query->andWhere('statsSquad.team = :subject')->setParameter('subject', $subject);
+            $query->andWhere('(statsSquad.team = :subject OR r.team = :subject)')->setParameter('subject', $subject);
         } elseif ($subject instanceof Squad) {
             $query->andWhere('r.squad = :subject')->setParameter('subject', $subject);
         }

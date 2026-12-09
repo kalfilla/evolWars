@@ -1,0 +1,27 @@
+header { background: var(--header); color: white; border-bottom: 1px solid var(--line); color-scheme: dark; }
+.header { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: calc(.75rem * var(--density-scale)); min-height: calc(82px * var(--density-scale)); }
+.brand { width: calc(196px * var(--density-scale)); max-width: 100%; vertical-align: middle; }
+.header-actions { grid-column: 3; display: flex; align-items: center; gap: calc(.15rem * var(--density-scale)); }
+.header-actions button.mat-mdc-icon-button { display: inline-grid; place-items: center; padding: 0; line-height: 1; }
+.header-actions .avatar-button { padding: 0; width: var(--avatar-size); height: var(--avatar-size); }
+.header-actions .avatar-button .avatar { width: var(--avatar-size); height: var(--avatar-size); max-width: none; }
+nav a { display: inline-flex; align-items: center; gap: calc(.35rem * var(--density-scale)); }
+nav { display: flex; gap: calc(.25rem * var(--density-scale)) calc(.75rem * var(--density-scale)); justify-content: flex-end; flex-wrap: wrap; }
+nav a { color: var(--green); text-decoration: none; padding: calc(.35rem * var(--density-scale)) calc(.15rem * var(--density-scale)); }
+nav a.current { border-bottom: 2px solid var(--gold); color: var(--gold-bright); }
+.nav-toggle { display: none !important; }
+.menu-user { padding: calc(.5rem * var(--density-scale)) calc(1rem * var(--density-scale)); font-size: .9em; }
+
+@media (max-width: 1050px) {
+  .nav-toggle { display: inline-grid !important; justify-self: end; color: var(--green) !important; }
+  nav { display: none; grid-row: 2; grid-column: 1 / -1; padding-bottom: calc(.75rem * var(--density-scale)); justify-content: start; }
+  nav.open { display: flex; }
+}
+
+@media (max-width: 600px) {
+  .header { width: calc(100% - 1rem); grid-template-columns: minmax(0, 1fr) auto; gap: calc(.3rem * var(--density-scale)); }
+  .header .brand { width: min(calc(196px * var(--density-scale)), 34vw, 100%); }
+  .header-actions { grid-column: 2; }
+}
+
+header ew-icon, [mat-menu-item] ew-icon { color: var(--green); }

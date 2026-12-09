@@ -1,0 +1,25 @@
+<h2 mat-dialog-title>Suscribir calendario</h2>
+<mat-dialog-content class="stack">
+  @if (url()) {
+    <mat-form-field class="feed-url">
+      <mat-label>URL privada del calendario (.ics)</mat-label>
+      <input matInput [value]="url()" readonly (focus)="$any($event.target).select()">
+    </mat-form-field>
+    <div class="row"><button matButton="outlined" (click)="copy()">Copiar URL</button>
+      <a matButton [href]="webcal()">Abrir con una aplicación de calendario</a>
+    </div>
+    <p role="status">{{copied()}}</p>
+    <ol>
+      <li>Copia la URL. En Google Calendar, abre <strong>Otros calendarios → Desde URL</strong>.
+        En Outlook, abre <strong>Agregar calendario → Suscribirse desde Internet</strong>.</li>
+      <li>Pega la URL y confirma. Los cambios se importarán según la frecuencia de actualización de cada servicio.</li>
+    </ol>
+    <p>No compartas esta URL: permite consultar tu calendario.</p>
+  }
+  @else {
+    <p>Genera una URL privada para suscribirte. Si ya tenías una, la nueva sustituirá a la anterior.</p>
+    <button matButton="filled" [disabled]="generating()" (click)="generate()">Generar URL de suscripción</button>
+  }
+  @if (error()) { <p class="error" role="alert">{{error()}}</p> }
+</mat-dialog-content>
+<mat-dialog-actions align="end"><button matButton mat-dialog-close>Cerrar</button></mat-dialog-actions>

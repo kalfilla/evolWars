@@ -7,21 +7,7 @@ interface Invitation extends Membership { id: Id }
 @Component({
   selector: 'ew-invitations',
   imports: [MatButtonModule],
-  template: `
-    @if (items().length || error()) {
-      <section class="panel stack">
-        <h2>Mis invitaciones</h2>
-        @for (item of items(); track item.id) {
-          <div class="row">
-            <span>{{item.squadId == null ? 'Equipo ' + item.teamId : 'Escuadra ' + item.squadId}} · {{item.role}}</span>
-            <button matButton [disabled]="busy()" (click)="respond(item, 'accepted')">Aceptar</button>
-            <button matButton [disabled]="busy()" (click)="respond(item, 'declined')">Rechazar</button>
-          </div>
-        }
-        @if (error()) { <p class="error" role="alert">{{error()}}</p> }
-      </section>
-    }
-  `,
+  templateUrl: './invitations.html',
 })
 export class Invitations {
   private readonly api = inject(Api);

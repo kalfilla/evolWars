@@ -2,7 +2,7 @@
 
 namespace App\Controller;
 
-use App\Domain\{Calendar, Dates, Resources, Visibility};
+use App\Domain\{Calendar, Dates, OpenSeries, Resources, Visibility};
 use App\Entity\{Event, User};
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -28,11 +28,12 @@ final class CalendarController extends AbstractController
     }
 
     #[Route('/api/calendar/feed/{userToken}.ics', requirements: ['userToken' => '[a-f0-9]{64}'], methods: ['GET'])]
-    public function feed(string $userToken): Response
+    public function feed(string $userToken, OpenSeries $series): Response
     {
         $user = $this->em->getRepository(User::class)->findOneBy([
             'calendarHash' => hash('sha256', $userToken), 'active' => true,
         ]) ?? throw new NotFoundHttpException();
+        $series->expand($user, ['start' => Dates::now()->modify('-1 year')->format(DATE_ATOM), 'end' => Dates::now()->modify('+4 years')->format(DATE_ATOM)]);
         $query = $this->em->getRepository(Event::class)->createQueryBuilder('r')
             ->where("r.status IN ('published', 'cancelled')")
             ->andWhere('r.endsAt >= :since')->setParameter('since', Dates::now()->modify('-1 year'))

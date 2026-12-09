@@ -1,0 +1,21 @@
+<h2 mat-dialog-title>{{data.action === 'delete' ? 'Eliminar' : 'Convertir'}} {{data.name}}</h2>
+<form #form="ngForm" (ngSubmit)="submit()">
+  <mat-dialog-content class="stack">
+    @switch (data.action) {
+      @case ('delete') { <p>¿Eliminar {{data.name}}?</p> }
+      @case ('demote') {
+        <p>Se creará el squad {{data.name}} dentro del team {{data.name}} con sus jugadores, permisos e historial.</p>
+      }
+      @case ('promote') {
+        <mat-form-field><mat-label>Nombre del team independiente</mat-label>
+          <input matInput name="name" [(ngModel)]="name" required maxlength="100">
+        </mat-form-field>
+      }
+    }
+    @if (error()) { <p class="error" role="alert">{{error()}}</p> }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button matButton type="button" mat-dialog-close>Cancelar</button>
+    <button matButton="filled" [disabled]="busy() || form.invalid">Confirmar</button>
+  </mat-dialog-actions>
+</form>

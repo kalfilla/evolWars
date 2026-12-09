@@ -15,7 +15,7 @@ final class Resources
     ];
 
     public const FILTERS = [
-        'users' => ['username' => 'text', 'globalRole' => 'text'],
+        'users' => ['username' => 'text', 'search' => 'text', 'globalRole' => 'text'],
         'teams' => ['name' => 'text'],
         'squads' => ['name' => 'text', 'teamId' => 'id'],
         'announcements' => ['priority' => 'int', 'active' => 'bool'],
@@ -74,17 +74,23 @@ final class Resources
             };
             $expression = match ($field) {
                 'squadId' => 'IDENTITY(r.squad)',
-                'teamId' => $resource === 'events' ? 'IDENTITY(filterSquad.team)' : 'IDENTITY(r.team)',
+                'teamId' => $resource === 'events' ? 'COALESCE(IDENTITY(r.team), IDENTITY(filterSquad.team))' : 'IDENTITY(r.team)',
                 'seriesId' => 'r.series',
                 default => 'r.'.$field,
             };
+            if ($field === 'search') {
+                $needle = '%'.strtr(mb_strtolower($value), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+                $query->andWhere("(LOWER(r.username) LIKE :search ESCAPE '!' OR LOWER(r.displayName) LIKE :search ESCAPE '!')")
+                    ->andWhere('r.active = true')->setParameter('search', $needle);
+                continue;
+            }
             if ($field === 'active') {
                 $query->andWhere($value === 'true' ? '(r.expiresAt IS NULL OR r.expiresAt > :now)' : 'r.expiresAt <= :now')
                     ->setParameter('now', Dates::now());
                 continue;
             }
             if ($field === 'teamId' && $resource === 'events') {
-                $query->join('r.squad', 'filterSquad');
+                $query->leftJoin('r.squad', 'filterSquad');
             }
             $query->andWhere("$expression = :$field")->setParameter($field, $value);
         }

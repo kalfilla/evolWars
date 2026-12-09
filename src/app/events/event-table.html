@@ -1,0 +1,26 @@
+<div class="table-scroll event-table" tabindex="0" role="region" [attr.aria-label]="upcoming ? 'Próximos encuentros' : 'Partidos jugados'">
+  <table [class.upcoming]="upcoming">
+    <thead><tr>
+      <th>Tipo</th><th>Juego</th><th>Fecha</th><th>Rival / descripción</th><th>Servidor</th>
+      <th>Mapa</th><th>Equipo / escuadra</th><th>{{upcoming ? 'Comentarios' : 'Resultado'}}</th><th>Acciones</th>
+    </tr></thead>
+    <tbody>
+      @for (event of items; track key(event)) {
+        <tr class="grid-row" (click)="select.emit(event)">
+          <td>{{event.eventTypeName || labels[event.type]}}</td><td>{{event.gameName || '—'}}</td><td>{{event.startsAt | ewDate}}</td>
+          <td><strong>{{event.title}}</strong>@if (event.opponent || event.description) {<br>{{event.opponent || event.description}}}</td>
+          <td>{{event.server || '—'}}</td><td>{{event.map || '—'}}</td><td>{{scope(event)}}</td>
+          <td>{{upcoming ? (event.comments || '—') : (event.roundsWon != null ? event.roundsWon + ' – ' + event.roundsLost : 'Sin resultado')}}</td>
+          <td><button matIconButton matTooltip="Ver evento" (click)="$event.stopPropagation(); select.emit(event)" [attr.aria-label]="'Ver ' + event.title"><ew-icon name="view" /></button></td>
+        </tr>
+      } @empty {
+        <tr><td class="empty" colspan="9">
+          <div class="empty-message">
+            @if (upcoming) { <img class="chicken" src="/assets/pollo.gif" width="85" height="85" alt="Pollo bailando"> }
+            <p>{{upcoming ? 'No hay próximos encuentros.' : 'No hay partidos jugados.'}}</p>
+          </div>
+        </td></tr>
+      }
+    </tbody>
+  </table>
+</div>

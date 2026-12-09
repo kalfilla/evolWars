@@ -1,0 +1,12 @@
+<section class="panel login">
+  <h1>Iniciar sesión</h1>
+  <form class="stack" (ngSubmit)="login()">
+    <mat-form-field><mat-label>Usuario</mat-label><input matInput name="username" [(ngModel)]="username" autocomplete="username" required></mat-form-field>
+    <mat-form-field><mat-label>Contraseña</mat-label><input matInput type="password" name="password" [(ngModel)]="password" autocomplete="current-password" required></mat-form-field>
+    <mat-checkbox name="remember" [(ngModel)]="remember">Recordar sesión</mat-checkbox>
+    <button matButton="filled" [disabled]="busy() || !username.trim() || !password"><ew-icon name="login" /> Entrar</button>
+    @if (error()) { <p class="error" role="alert">{{error()}}</p> }
+  </form>
+  <div #googleButton class="google-button"></div>
+  @if (googleStatus()) { <p class="muted">{{googleStatus()}}</p> }
+</section>

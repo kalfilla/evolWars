@@ -1,8 +1,18 @@
-<h2 mat-dialog-title>{{item() ? itemTitle(item()!) : 'Nuevo registro'}}</h2>
+<header class="dialog-heading" [class.notice-tone]="resource === 'announcements'"
+  [class.notice-title]="resource === 'announcements'" [attr.data-priority]="form()['priority'] ?? item()?.['priority']">
+  <h2 mat-dialog-title>{{item() ? itemTitle(item()!) : 'Nuevo registro'}}</h2>
+  @if (item() && canDelete()) {
+    <div class="icon-actions">
+      <button matIconButton [disabled]="busy()" (click)="confirmDelete.set(true)" aria-label="Eliminar" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Eliminar"><ew-icon name="delete" /></button>
+    </div>
+  }
+</header>
 <mat-dialog-content class="stack">
   @if (canEdit()) {
     <form class="stack" #formRef="ngForm" (ngSubmit)="save(formRef)">
-      <div class="fields">
+      <section class="form-section" aria-labelledby="record-fields-heading">
+        <h3 id="record-fields-heading">{{resource === 'users' ? 'Cuenta y acceso' : resource === 'announcements' ? 'Contenido del aviso' : 'Datos principales'}}</h3>
+        <div class="fields">
         @for (field of columns; track field.key) {
           @if (field.type === 'boolean') {
             <mat-checkbox [checked]="form()[field.key] === true" (change)="setValue(field.key, $event.checked)">{{field.label}}</mat-checkbox>
@@ -26,32 +36,41 @@
             </mat-form-field>
           }
         }
-      </div>
+        </div>
+      </section>
       @if (resource === 'teams') {
+        <section class="form-section" aria-labelledby="team-games-heading">
+        <h3 id="team-games-heading">Juegos del team</h3>
         <mat-form-field><mat-label>Juegos</mat-label>
           <mat-select name="games" multiple [ngModel]="gameIds()" (ngModelChange)="gameIds.set($event)" required>
             @for (entry of catalog(); track entry.id) { @if (entry.kind === 'game') { <mat-option [value]="entry.id">{{entry.name}}</mat-option> } }
           </mat-select>
         </mat-form-field>
+        </section>
       }
       @if (membershipResource) {
+        <section class="form-section" aria-labelledby="servers-heading">
+        <h3 id="servers-heading">Servidores y salas</h3>
         <mat-form-field><mat-label>Servidores / salas</mat-label>
           <mat-select name="servers" multiple [ngModel]="serverIds()" (ngModelChange)="serverIds.set($event)">
             @for (entry of catalog(); track entry.id) { @if (entry.kind === 'server') { <mat-option [value]="entry.id">{{entry.name}}</mat-option> } }
           </mat-select>
         </mat-form-field>
+        </section>
       }
       @if (resource === 'announcements') {
+        <section class="form-section" aria-labelledby="audience-heading">
+        <h3 id="audience-heading">Destinatarios</h3>
         <mat-form-field><mat-label>Destinatarios</mat-label>
           <mat-select name="audience" [ngModel]="teamSelection()" (ngModelChange)="teamSelection.set($event)" [required]="!global()">
             @if (global()) { <mat-option [value]="null">Todos</mat-option> }
             @for (team of teams(); track team.id) { <mat-option [value]="team.id">{{itemTitle(team)}}</mat-option> }
           </mat-select>
         </mat-form-field>
+        </section>
       }
-      <div class="row">
+      <div class="row form-actions">
         <button matButton="filled" [disabled]="busy() || formRef.invalid">Guardar</button>
-        @if (item() && canDelete()) { <button matButton type="button" [disabled]="busy()" (click)="confirmDelete.set(true)">Eliminar</button> }
       </div>
     </form>
     @if (confirmDelete()) {
@@ -61,14 +80,19 @@
       </div>
     }
   } @else if (item(); as current) {
-    <dl>@for (field of columns; track field.key) { <dt>{{field.label}}</dt><dd>{{field.type === 'datetime-local' ? ($any(current[field.key]) | ewDate) : display(current[field.key])}}</dd> }</dl>
+    @if (resource === 'announcements') {
+      <div class="notice-tone notice-preview" [attr.data-priority]="current['priority']">
+        <p>{{current['body']}}</p>
+      </div>
+      <dl>
+        <dt>Prioridad</dt><dd><span class="notice-tone notice-priority" [attr.data-priority]="current['priority']">{{priorities[$any(current['priority'])]}}</span></dd>
+        <dt>Caducidad</dt><dd>{{current['expiresAt'] ? ($any(current['expiresAt']) | ewDate) : '—'}}</dd>
+      </dl>
+    } @else {
+      <dl>@for (field of columns; track field.key) { <dt>{{field.label}}</dt><dd>{{display(current[field.key])}}</dd> }</dl>
+    }
   }
   @if (resource === 'announcements' && item()) {
-    <div class="row">
-      @if (item()?.['seenAt']) { <span role="status">Leído</span> }
-      @else { <button matButton [disabled]="busy()" (click)="markRead()">Marcar como leído</button> }
-      @if (global()) { <button matButton [disabled]="busy()" (click)="loadHistory()">Historial de lectura</button> }
-    </div>
     @if (history(); as entries) {
       @for (entry of entries; track $index) {
         <div>{{entry.username}} · {{entry.occurredAt | ewDate}} · {{entry.action === 'seen' ? 'Lectura' : 'Restablecimiento'}} ({{entry.actor}})</div>
@@ -78,8 +102,10 @@
         @for (read of reads(); track read.userId) {
           <div class="row">
             <span>{{read.username}} · {{read.seenAt | ewDate}}</span>
-            <button matButton [disabled]="busy()" (click)="resetRead(read.userId)"
-              [attr.aria-label]="'Restablecer lectura de ' + read.username">Restablecer lectura</button>
+            <div class="icon-actions">
+              <button matIconButton [disabled]="busy()" (click)="resetRead(read.userId)" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Restablecer lectura"
+                [attr.aria-label]="'Restablecer lectura de ' + read.username"><ew-icon name="reset" /></button>
+            </div>
           </div>
         }
       }
@@ -87,4 +113,18 @@
   }
   @if (error()) { <p class="error" role="alert">{{error()}}</p> }
 </mat-dialog-content>
-<mat-dialog-actions align="end"><button matButton (click)="close()">Cerrar</button></mat-dialog-actions>
+<mat-dialog-actions align="end" class="dialog-footer">
+  @if (resource === 'announcements' && item()) {
+    <div class="icon-actions" role="group" aria-label="Lectura del aviso">
+      @if (item()?.['seenAt']) {
+        <span role="img" aria-label="Leído" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Leído"><ew-icon name="check" /></span>
+      } @else {
+        <button matIconButton [disabled]="busy()" (click)="markRead()" aria-label="Marcar como leído" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Marcar como leído"><ew-icon name="mail" /></button>
+      }
+      @if (global()) {
+        <button matIconButton [disabled]="busy()" (click)="loadHistory()" aria-label="Historial de lectura" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Historial de lectura"><ew-icon name="history" /></button>
+      }
+    </div>
+  }
+  <button matButton (click)="close()">Cerrar</button>
+</mat-dialog-actions>

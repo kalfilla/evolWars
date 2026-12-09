@@ -7,8 +7,8 @@ header { background: var(--header); color: white; border-bottom: 1px solid var(-
 .header-actions .avatar-button .avatar { width: var(--avatar-size); height: var(--avatar-size); max-width: none; }
 nav a { display: inline-flex; align-items: center; gap: calc(.35rem * var(--density-scale)); }
 nav { display: flex; gap: calc(.25rem * var(--density-scale)) calc(.75rem * var(--density-scale)); justify-content: flex-end; flex-wrap: wrap; }
-nav a { color: var(--green); text-decoration: none; padding: calc(.35rem * var(--density-scale)) calc(.15rem * var(--density-scale)); }
-nav a.current { border-bottom: 2px solid var(--gold); color: var(--gold-bright); }
+nav a { color: var(--green); text-decoration: none; padding: calc(.35rem * var(--density-scale)) calc(.4rem * var(--density-scale)); border-bottom: 2px solid transparent; border-radius: .3rem .3rem 0 0; }
+nav a.current { border-bottom-color: var(--nav-active); color: var(--nav-active); background: #353535; }
 .nav-toggle { display: none !important; }
 .menu-user { padding: calc(.5rem * var(--density-scale)) calc(1rem * var(--density-scale)); font-size: .9em; }
 
@@ -24,4 +24,4 @@ nav a.current { border-bottom: 2px solid var(--gold); color: var(--gold-bright);
   .header-actions { grid-column: 2; }
 }
 
-header ew-icon, [mat-menu-item] ew-icon { color: var(--green); }
+header button ew-icon, [mat-menu-item] ew-icon { color: var(--green); }

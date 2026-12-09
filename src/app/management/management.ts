@@ -1,4 +1,5 @@
 import { Component, effect, inject, signal } from '@angular/core';
+import { AllGrid } from '../shared/all-grid/all-grid';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
@@ -15,9 +16,8 @@ import { RecordItem, Resource, Value, fields, itemTitle, resourcePath } from './
 import { RecordDetail } from './record-detail';
 
 @Component({
-  imports: [RouterLink, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule, Icon],
+  imports: [AllGrid, RouterLink, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule, Icon],
   templateUrl: './management.html',
-  styleUrl: './management.css',
 })
 export class Management {
   private readonly api = inject(Api);
@@ -31,6 +31,8 @@ export class Management {
   protected readonly group = this.resource === 'teams' || this.resource === 'squads';
   protected readonly columns = fields[this.resource].filter(field =>
     !['password', 'googleSubject', 'expiresAt', 'body'].includes(field.key));
+  protected readonly headers = ['ID', ...this.columns.map(field => field.label)];
+  protected readonly identify = (item: RecordItem) => item.id;
   protected readonly itemTitle = itemTitle;
   protected readonly result = signal<Page<RecordItem> | null>(null);
   protected readonly error = signal('');
@@ -92,13 +94,13 @@ export class Management {
   protected open(item?: RecordItem) {
     this.dialog.open(RecordDetail, {
       data: { resource: this.resource, item, parentId: this.teamId == null ? undefined : Number(this.teamId) },
-      width: '680px', disableClose: true,
+      width: '760px', disableClose: true,
     }).afterClosed().subscribe(changed => { if (changed) this.refresh(); });
   }
 
   protected addSquad(team: RecordItem) {
     this.dialog.open(RecordDetail, {
-      data: { resource: 'squads', parentId: team.id }, width: '680px', disableClose: true,
+      data: { resource: 'squads', parentId: team.id }, width: '760px', disableClose: true,
     }).afterClosed().subscribe(changed => { if (changed) this.refresh(); });
   }
 
@@ -106,7 +108,7 @@ export class Management {
     this.dialog.open(GroupMembers, {
       data: { path: resourcePath(this.resource, item.id), title: itemTitle(item),
         editable: this.manage(item), owner: this.manage(item, true), standalone: item['standalone'] === true },
-      width: '680px',
+      width: '760px',
     });
   }
 

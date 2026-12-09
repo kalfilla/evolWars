@@ -12,3 +12,17 @@ canvas { display: block; width: 100%; height: auto; touch-action: none; cursor: 
 .crop label { display: grid; margin-block: calc(.4rem * var(--density-scale)); }
 input[type=file] { display: block; max-width: 100%; font: inherit; }
 .profile .avatar { width: var(--avatar-size); height: var(--avatar-size); }
+
+.profile form > section {
+  gap: calc(.75rem * var(--density-scale));
+}
+
+.profile form > section + section,
+.profile .form-actions {
+  border-top: 1px solid var(--line);
+  padding-top: calc(1rem * var(--density-scale));
+}
+
+.profile form > section {
+  padding-inline: 0;
+}

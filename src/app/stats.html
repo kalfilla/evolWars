@@ -17,13 +17,13 @@
     </form>
     @if (error()) { <p class="error" role="alert">{{error()}}</p> }
     @if (result(); as result) {
-      <div class="table-scroll" tabindex="0" role="region" aria-label="Estadísticas">
-        <table><thead><tr><th>Victorias</th><th>Derrotas</th><th>Empates</th><th>Confirmación</th><th>Participación</th><th>Ratio de victorias</th><th>Partidas</th><th>Bajas</th><th>Muertes</th></tr></thead>
-          <tbody><tr><td>{{result.wins}}</td><td>{{result.losses}}</td><td>{{result.draws}}</td>
-            <td>{{percent(result.confirmationRatio)}}</td><td>{{percent(result.participationRatio)}}</td><td>{{percent(result.winRatio)}}</td>
-            <td>{{result.appearances}}</td><td>{{result.frags}}</td><td>{{result.deaths}}</td></tr></tbody>
-        </table>
-      </div>
+      <ew-all-grid label="Estadísticas" [rows]="[result]" [headers]="headers" [cells]="cells" />
     } @else if (busy()) { <p role="status">Cargando estadísticas…</p> }
   </section>
 </div>
+
+<ng-template #cells let-result>
+  <td>{{result.wins}}</td><td>{{result.losses}}</td><td>{{result.draws}}</td>
+  <td>{{percent(result.confirmationRatio)}}</td><td>{{percent(result.participationRatio)}}</td><td>{{percent(result.winRatio)}}</td>
+  <td>{{result.appearances}}</td><td>{{result.frags}}</td><td>{{result.deaths}}</td>
+</ng-template>

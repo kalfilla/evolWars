@@ -1,0 +1,33 @@
+<div class="grid-scroll" tabindex="0" role="region" [attr.aria-label]="label()">
+  <table [class.highlight-header]="highlightHeader()">
+    <thead>
+      <tr>
+        @for (header of headers(); track $index) { <th scope="col">{{header}}</th> }
+        @if (actions()) { <th scope="col" class="actions-cell">Acciones</th> }
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track identify()(row)) {
+        <tr [class.interactive]="!!actions()" (click)="actions() && activate.emit(row)">
+          <ng-container [ngTemplateOutlet]="cells()" [ngTemplateOutletContext]="{ $implicit: row }" />
+          @if (actions(); as template) {
+            <td class="actions-cell">
+              <div class="grid-actions icon-actions" (click)="$event.stopPropagation()">
+                <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="{ $implicit: row }" />
+              </div>
+            </td>
+          }
+        </tr>
+      } @empty {
+        <tr>
+          <td class="empty-cell" [attr.colspan]="columnCount()">
+            <div class="empty-message">
+              <ng-content select="[grid-empty]" />
+              <p>{{emptyText()}}</p>
+            </div>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

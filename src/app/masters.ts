@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { AllGrid } from './shared/all-grid/all-grid';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -10,10 +11,12 @@ import { CatalogEntry, CatalogKind, catalogLabels } from './catalog';
 import { Icon } from './icon';
 
 @Component({
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule, Icon],
+  imports: [AllGrid, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule, Icon],
   templateUrl: './masters.html',
 })
 export class Masters {
+  readonly headers = ['Nombre', 'Código', 'Relacionado con'];
+  readonly identify = (entry: CatalogEntry) => entry.id;
   private readonly api = inject(Api);
   protected readonly catalog = signal<CatalogEntry[]>([]);
   protected readonly kinds = Object.keys(catalogLabels) as CatalogKind[];

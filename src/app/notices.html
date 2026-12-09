@@ -1,20 +1,43 @@
 @if (items(); as items) {
-  @for (notice of items; track notice.id) {
-    <article class="notice" [attr.data-priority]="notice.priority">
-      <header class="row spread">
+  @if (items.length > 1) {
+    <details class="notice-list" open>
+      <summary>{{items.length}} avisos <span class="muted">Mostrar u ocultar</span></summary>
+      <div class="notice-list-items">
+        @for (notice of items; track notice.id) {
+          <ng-container *ngTemplateOutlet="noticeCard; context: { $implicit: notice }" />
+        } @empty { <p class="muted">No hay avisos activos.</p> }
+      </div>
+    </details>
+  } @else {
+    @for (notice of items; track notice.id) {
+      <ng-container *ngTemplateOutlet="noticeCard; context: { $implicit: notice }" />
+    } @empty { <p class="muted">No hay avisos activos.</p> }
+  }
+  <ng-template #noticeCard let-notice>
+    <article class="notice notice-tone" [attr.data-priority]="notice.priority">
+      <header class="row spread notice-title">
         <h3>{{notice.title}}</h3>
-        <span>{{priorities[notice.priority]}}</span>
+        <span class="notice-priority-label">
+          @if (notice.priority === 0) { <ew-icon name="alertCritical" /> }
+          @else if (notice.priority === 1) { <ew-icon name="alertImportant" /> }
+          {{priorities[notice.priority]}}
+        </span>
       </header>
       <div class="row spread notice-body">
         <div class="stack">
           <p>{{notice.body}}</p>
           @if (notice.createdAt) { <small>{{notice.createdAt | ewDate}}</small> }
         </div>
-        @if (!notice.seenAt) {
-          <button matButton="outlined" [disabled]="pending().has(notice.id)" (click)="read(notice.id)">Marcar como leído</button>
-        } @else { <span>Leído</span> }
+        <div class="icon-actions">
+          @if (!notice.seenAt) {
+            <button matIconButton aria-label="Marcar como leído" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Marcar como leído"
+              [disabled]="pending().has(notice.id)" (click)="read(notice.id)"><ew-icon name="readNotice" /></button>
+          } @else {
+            <span class="read-indicator" role="img" aria-label="Leído" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Leído"><ew-icon name="noticeRead" /></span>
+          }
+        </div>
       </div>
     </article>
-  } @empty { <p class="muted">No hay avisos activos.</p> }
+  </ng-template>
 } @else if (!error()) { <p role="status">Cargando avisos…</p> }
 @if (error()) { <p class="error" role="alert">{{error()}}</p><button matButton (click)="load()">Reintentar</button> }

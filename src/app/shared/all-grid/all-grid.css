@@ -1,0 +1,15 @@
+:host { display: block; min-width: 0; }
+.grid-scroll { overflow-x: auto; container-type: inline-size; }
+.highlight-header th { background: var(--gold); color: #000; }
+.actions-cell { width: 1%; text-align: center; vertical-align: middle; white-space: nowrap; }
+.grid-actions { justify-content: center; }
+.interactive { cursor: pointer; }
+.interactive:hover, .interactive:focus-within { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.empty-cell { padding-inline: 0; }
+.empty-message {
+  position: sticky;
+  inset-inline-start: 0;
+  width: 100cqi;
+  text-align: center;
+  padding: calc(.8rem * var(--density-scale)) calc(.5rem * var(--density-scale));
+}

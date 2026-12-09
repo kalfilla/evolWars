@@ -115,12 +115,12 @@ export class Dashboard {
 
   detail(event: Encounter) {
     this.selected.set(event);
-    this.dialog.open(EventDetail, { data: event, width: '590px', disableClose: true })
+    this.dialog.open(EventDetail, { data: event, width: '760px', disableClose: true })
       .afterClosed().subscribe(changed => { if (changed) this.reload(); });
   }
 
   create() {
-    this.dialog.open(EventEditor, { data: {}, width: '720px' })
+    this.dialog.open(EventEditor, { data: {}, width: '800px' })
       .afterClosed().subscribe(changed => { if (changed) this.reload(); });
   }
 

@@ -1,4 +1,5 @@
 import { Component, effect, inject, signal } from '@angular/core';
+import { AllGrid } from './shared/all-grid/all-grid';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -15,10 +16,11 @@ interface Summary {
 type Scope = 'users' | 'squads' | 'teams';
 
 @Component({
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [AllGrid, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   templateUrl: './stats.html',
 })
 export class Stats {
+  readonly headers = ['Victorias', 'Derrotas', 'Empates', 'Confirmación', 'Participación', 'Ratio de victorias', 'Partidas', 'Bajas', 'Muertes'];
   private readonly api = inject(Api);
   readonly result = signal<Summary | null>(null);
   readonly subjects = signal<Subject[]>([]);

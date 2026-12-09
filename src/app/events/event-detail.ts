@@ -102,7 +102,7 @@ export class EventDetail {
 
   edit() {
     this.dialog.open(EventEditor, {
-      data: { event: this.event() }, width: '720px',
+      data: { event: this.event() }, width: '800px',
     }).afterClosed().subscribe(saved => { if (saved) this.ref.close(true); });
   }
 

@@ -7,6 +7,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { Icon } from '../icon';
 import { Observable, forkJoin } from 'rxjs';
 import { Api, Id, Session, apiError, sameId } from '../api';
 import { CatalogEntry } from '../catalog';
@@ -17,7 +19,7 @@ interface CurrentRead { userId: Id; username: string; seenAt: string }
 interface ReadEntry { username: string; actor: string; action: string; occurredAt: string }
 
 @Component({
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDialogModule, MatCheckboxModule, DateLabel],
+  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDialogModule, MatCheckboxModule, MatTooltipModule, DateLabel, Icon],
   templateUrl: './record-detail.html',
 })
 export class RecordDetail {
@@ -29,6 +31,7 @@ export class RecordDetail {
   readonly resource = this.data.resource;
   readonly hasParent = this.data.parentId != null;
   readonly columns = fields[this.resource];
+  readonly priorities = ['Muy importante', 'Importante', 'Aviso'];
   readonly item = signal(this.data.item);
   readonly itemTitle = itemTitle;
   readonly form = signal<Record<string, Value | undefined>>({});

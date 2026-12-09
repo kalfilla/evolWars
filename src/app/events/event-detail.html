@@ -1,5 +1,13 @@
 @let item = event();
-<h2 mat-dialog-title class="detail-title" [class]="item.type">{{item.title}}</h2>
+<header class="dialog-heading detail-title" [class]="item.type">
+  <h2 mat-dialog-title>{{item.title}}</h2>
+  @if (editable() && item.status !== 'cancelled') {
+    <div class="icon-actions">
+      <button matIconButton [disabled]="busy()" (click)="edit()" aria-label="Editar evento" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Editar evento"><ew-icon name="edit" /></button>
+      <button matIconButton [disabled]="busy() || item.roundsWon != null" (click)="management.set('delete')" aria-label="Eliminar evento" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Eliminar evento"><ew-icon name="delete" /></button>
+    </div>
+  }
+</header>
 <mat-dialog-content class="detail-content stack">
   <p><strong>{{item.eventTypeName || labels[item.type]}}</strong> · {{item.startsAt | ewDate}} – {{item.endsAt | ewDate}}</p>
   <dl>
@@ -30,21 +38,16 @@
       </div>
     }
     @if (canRespond()) {
-      <div class="row">
-        <button matButton="filled" [disabled]="busy()" (click)="respond('confirmed')">Confirmar asistencia</button>
-        <button matButton="outlined" [disabled]="busy()" (click)="respond('declined')">Rechazar asistencia</button>
-        <button matButton [disabled]="busy()" (click)="respond('tentative')">Provisional</button>
+      <div class="row attendance-actions" role="group" aria-label="Responder a la convocatoria">
+        <button matButton="filled" class="attendance-confirmed" [attr.aria-pressed]="item.attendance === 'confirmed'"
+          [disabled]="busy()" (click)="respond('confirmed')"><ew-icon name="check" />Confirmar asistencia</button>
+        <button matButton="filled" class="attendance-declined" [attr.aria-pressed]="item.attendance === 'declined'"
+          [disabled]="busy()" (click)="respond('declined')"><ew-icon name="close" />Rechazar asistencia</button>
+        <button matButton="filled" class="attendance-tentative" [attr.aria-pressed]="item.attendance === 'tentative'"
+          [disabled]="busy()" (click)="respond('tentative')"><ew-icon name="clock" />Provisional</button>
       </div>
     }
   </section>
-  @if (links(); as links) {
-    <div class="row">
-      <a matButton [href]="links.google" target="_blank" rel="noopener noreferrer" aria-label="Añadir a Google Calendar" matTooltip="Añadir a Google Calendar"><ew-icon name="events" /></a>
-      <a matButton [href]="links.outlook" target="_blank" rel="noopener noreferrer" aria-label="Añadir a Outlook" matTooltip="Añadir a Outlook"><ew-icon name="mail" /></a>
-      <button matButton [disabled]="busy()" (click)="download()" aria-label="Descargar .ics" matTooltip="Descargar .ics"><ew-icon name="download" /></button>
-      <button matButton (click)="subscribe()" aria-label="Suscribir calendario" matTooltip="Suscribir calendario"><ew-icon name="link" /></button>
-    </div>
-  }
   @if (editable() && item.status !== 'cancelled') {
     @if (item.seriesId) {
       <mat-form-field><mat-label>Publicar convocatoria en</mat-label>
@@ -52,18 +55,19 @@
           <mat-option value="series">Toda la serie</mat-option></mat-select>
       </mat-form-field>
     }
-    <div class="row">
-      <button matButton [disabled]="busy()" (click)="edit()" aria-label="Editar evento" matTooltip="Editar evento"><ew-icon name="edit" /></button>
-      <button matButton [disabled]="busy() || item.roundsWon != null" (click)="management.set('delete')" aria-label="Eliminar evento" matTooltip="Eliminar evento"><ew-icon name="delete" /></button>
-      @if (item.status === 'draft') { <button matButton [disabled]="busy()" (click)="publish()" aria-label="Publicar evento" matTooltip="Publicar evento"><ew-icon name="up" /></button> }
+    <div class="icon-actions" role="group" aria-label="Gestionar convocatoria y resultados">
+      @if (item.status === 'draft') { <button matIconButton [disabled]="busy()" (click)="publish()" aria-label="Publicar evento" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Publicar evento"><ew-icon name="up" /></button> }
       @if (item.status === 'published' && item.roundsWon == null) {
-        <button matButton [disabled]="busy() || !lineup().size" (click)="publish(true)" aria-label="Publicar convocatoria definitiva" matTooltip="Publicar convocatoria definitiva"><ew-icon name="users" /></button>
+        <button matIconButton [disabled]="busy() || !lineup().size" (click)="publish(true)" aria-label="Publicar convocatoria definitiva" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Publicar convocatoria definitiva"><ew-icon name="users" /></button>
       }
-      @if (canResult()) { <button matButton [disabled]="busy()" (click)="management.set('result')" aria-label="Registrar resultado" matTooltip="Registrar resultado"><ew-icon name="stats" /></button> }
+      @if (canResult()) { <button matIconButton [disabled]="busy()" (click)="management.set('result')" aria-label="Registrar resultado" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Registrar resultado"><ew-icon name="stats" /></button> }
     </div>
     @if (management() === 'delete') {
       <p>¿Eliminar {{item.seriesId ? 'esta ocurrencia' : 'este evento'}}?</p>
-      <button matButton="filled" [disabled]="busy()" (click)="remove()">Confirmar eliminación</button>
+      <div class="row">
+        <button matButton="filled" [disabled]="busy()" (click)="remove()">Confirmar eliminación</button>
+        <button matButton [disabled]="busy()" (click)="management.set(null)">Cancelar</button>
+      </div>
     }
     @if (management() === 'result') {
       <form class="stack" #resultForm="ngForm" (ngSubmit)="saveResult(resultForm)">
@@ -84,4 +88,14 @@
   }
   @if (error()) { <p class="error" role="alert">{{error()}}</p> }
 </mat-dialog-content>
-<mat-dialog-actions align="end"><button matButton (click)="dismiss()">Cerrar</button></mat-dialog-actions>
+<mat-dialog-actions align="end" class="dialog-footer">
+  @if (links(); as links) {
+    <div class="icon-actions" role="group" aria-label="Exportar al calendario">
+      <a matIconButton [href]="links.google" target="_blank" rel="noopener noreferrer" aria-label="Añadir a Google Calendar" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Añadir a Google Calendar"><ew-icon name="events" /></a>
+      <a matIconButton [href]="links.outlook" target="_blank" rel="noopener noreferrer" aria-label="Añadir a Outlook" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Añadir a Outlook"><ew-icon name="mail" /></a>
+      <button matIconButton [disabled]="busy()" (click)="download()" aria-label="Descargar .ics" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Descargar .ics"><ew-icon name="download" /></button>
+      <button matIconButton (click)="subscribe()" aria-label="Suscribir calendario" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Suscribir calendario"><ew-icon name="link" /></button>
+    </div>
+  }
+  <button matButton (click)="dismiss()">Cerrar</button>
+</mat-dialog-actions>

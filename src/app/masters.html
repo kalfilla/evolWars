@@ -7,10 +7,12 @@
           @for (kind of kinds; track kind) { <mat-option [value]="kind">{{labels[kind]}}</mat-option> }
         </mat-select>
       </mat-form-field>
-      <button matIconButton aria-label="Añadir" matTooltip="Añadir" (click)="open()"><ew-icon name="add" /></button>
+      <button matButton="filled" class="add-action" aria-label="Añadir" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Añadir" (click)="open()"><ew-icon name="addRecord" />Añadir</button>
     </div>
     @if (editing(); as entry) {
       <form class="stack" (ngSubmit)="save(entry)" #form="ngForm">
+        <section class="form-section" aria-labelledby="master-fields-heading">
+        <h2 id="master-fields-heading">{{editing()?.id ? 'Editar maestro' : 'Nuevo maestro'}}</h2>
         <div class="fields">
           <mat-form-field><mat-label>Nombre</mat-label><input matInput name="name" [(ngModel)]="entry.name" maxlength="160" required></mat-form-field>
           @if (kind() === 'game' || kind() === 'game-type' && !entry.id) {
@@ -29,7 +31,8 @@
             </mat-form-field>
           }
         </div>
-        <div class="row">
+        </section>
+        <div class="row form-actions">
           <button matButton="filled" [disabled]="form.invalid || busy()">Guardar</button>
           <button matButton type="button" (click)="editing.set(null)">Cancelar</button>
         </div>
@@ -41,22 +44,16 @@
         <button matButton (click)="deleting.set(null)">Cancelar</button>
       </div>
     }
-    <div class="table-scroll">
-      <table>
-        <thead><tr><th>Nombre</th><th>Código</th><th>Relacionado con</th><th>Acciones</th></tr></thead>
-        <tbody>
-          @for (entry of entries(); track entry.id) {
-            <tr class="grid-row" (click)="open(entry)">
-              <td>{{entry.name}}</td><td>{{entry.code || '—'}}</td><td>{{parentLabel(entry.parentId)}}</td>
-              <td class="row">
-                <button matIconButton aria-label="Editar" matTooltip="Editar" (click)="$event.stopPropagation(); open(entry)"><ew-icon name="edit" /></button>
-                <button matIconButton aria-label="Eliminar" matTooltip="Eliminar" (click)="$event.stopPropagation(); editing.set(null); deleting.set(entry)"><ew-icon name="delete" /></button>
-              </td>
-            </tr>
-          } @empty { <tr><td colspan="4">No hay registros.</td></tr> }
-        </tbody>
-      </table>
-    </div>
+    <ew-all-grid label="Maestros" [rows]="entries()" [headers]="headers" [cells]="cells" [actions]="actions"
+      [identify]="identify" emptyText="No hay registros." (activate)="open($event)" />
     @if (error()) { <p class="error" role="alert">{{error()}}</p> }
   </div>
 </section>
+
+<ng-template #cells let-entry>
+  <td>{{entry.name}}</td><td>{{entry.code || '—'}}</td><td>{{parentLabel(entry.parentId)}}</td>
+</ng-template>
+<ng-template #actions let-entry>
+  <button matIconButton aria-label="Editar" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Editar" (click)="open(entry)"><ew-icon name="edit" /></button>
+  <button matIconButton aria-label="Eliminar" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Eliminar" (click)="editing.set(null); deleting.set(entry)"><ew-icon name="delete" /></button>
+</ng-template>

@@ -11,6 +11,8 @@
       }
     </mat-form-field>
     @if (scope || event) {
+      <section class="form-section" aria-labelledby="event-game-heading">
+      <h3 id="event-game-heading">Juego y tipo de evento</h3>
       @if (games.length || !event) {
         <div class="fields">
           <mat-form-field><mat-label>Juego</mat-label>
@@ -44,6 +46,9 @@
         </div>
       }
       @if (scope && !games.length && !event) { <p>Asigna al menos un juego al team para crear eventos.</p> }
+      </section>
+      <section class="form-section" aria-labelledby="event-schedule-heading">
+      <h3 id="event-schedule-heading">Detalles y horario</h3>
       <div class="fields">
         <mat-form-field><mat-label>Título</mat-label><input matInput name="title" [(ngModel)]="title" required></mat-form-field>
         <mat-form-field><mat-label>Rival</mat-label><input matInput name="opponent" [(ngModel)]="opponent"></mat-form-field>
@@ -58,7 +63,10 @@
           <owl-date-time #endPicker [firstDayOfWeek]="1" />
         </mat-form-field>
       </div>
+      </section>
       @if (!event) {
+        <section class="form-section" aria-labelledby="event-repeat-heading">
+        <h3 id="event-repeat-heading">Repetición</h3>
         <mat-checkbox name="repeat" [(ngModel)]="repeat">Periódico</mat-checkbox>
         @if (repeat) {
           <div class="fields">
@@ -75,7 +83,7 @@
               <input matInput name="until" [(ngModel)]="until" [owlDateTime]="untilPicker" placeholder="Sin fecha de fin" readonly>
               <button matIconButton matSuffix type="button" aria-label="Elegir fin de la serie" [owlDateTimeTrigger]="untilPicker"><ew-icon name="events" /></button>
               @if (until) {
-                <button matIconButton matSuffix type="button" aria-label="Quitar fecha de fin" matTooltip="Quitar fecha de fin" (click)="until = null"><ew-icon name="close" /></button>
+                <button matIconButton matSuffix type="button" aria-label="Quitar fecha de fin" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Quitar fecha de fin" (click)="until = null"><ew-icon name="close" /></button>
               }
               <owl-date-time #untilPicker pickerType="calendar" [firstDayOfWeek]="1" />
             </mat-form-field>
@@ -83,16 +91,20 @@
           <div class="row" role="group" aria-label="Días de repetición">
             @for (day of weekdays; track day; let i = $index) {
               <button matButton type="button" [matButton]="days.has(i + 1) ? 'filled' : 'outlined'"
-                [attr.aria-label]="day" [attr.aria-pressed]="days.has(i + 1)" [matTooltip]="day"
+                [attr.aria-label]="day" [attr.aria-pressed]="days.has(i + 1)" matTooltipPosition="below" matTooltipShowDelay="500" [matTooltip]="day"
                 (click)="setDay(i + 1, !days.has(i + 1))">{{day.slice(0, 2)}}</button>
             }
           </div>
         }
+        </section>
       }
+      <section class="form-section" aria-labelledby="event-notes-heading">
+      <h3 id="event-notes-heading">Descripción y comentarios</h3>
       <div class="fields">
         <mat-form-field><mat-label>Descripción</mat-label><textarea matInput name="description" [(ngModel)]="description"></textarea></mat-form-field>
         <mat-form-field><mat-label>Comentarios</mat-label><textarea matInput name="comments" [(ngModel)]="comments"></textarea></mat-form-field>
       </div>
+      </section>
     }
     @if (error()) { <p role="alert" class="error">{{error()}}</p> }
   </mat-dialog-content>

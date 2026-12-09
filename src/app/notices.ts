@@ -1,13 +1,16 @@
 import { Component, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { Api, Id, apiError } from './api';
 import { DateLabel } from './dates';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { Icon } from './icon';
 
 interface Announcement { id: Id; title: string; body: string; priority: number; createdAt?: string; seenAt?: string }
 
 @Component({
   selector: 'ew-notices',
-  imports: [MatButtonModule, DateLabel],
+  imports: [NgTemplateOutlet, MatButtonModule, MatTooltipModule, DateLabel, Icon],
   templateUrl: './notices.html',
   styleUrl: './notices.css',
 })
@@ -15,7 +18,7 @@ export class Notices {
   private readonly api = inject(Api);
   readonly items = signal<Announcement[] | null>(null);
   readonly error = signal('');
-  readonly priorities = ['Aviso muy importante', 'Aviso importante', 'Aviso'];
+  readonly priorities = ['Muy importante', 'Importante', 'Aviso'];
   readonly pending = signal(new Set<Id>());
 
   constructor() { this.load(); }

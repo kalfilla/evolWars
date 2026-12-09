@@ -11,9 +11,9 @@
     <div class="row spread">
       <h2 id="events-heading">{{view() === 'list' ? 'Próximos encuentros' : 'Calendario de eventos'}}</h2>
       <div class="row" role="group" aria-label="Vista de eventos">
-        <button [matButton]="view() === 'list' ? 'filled' : 'outlined'" [attr.aria-pressed]="view() === 'list'" (click)="changeView('list')" aria-label="Listado" matTooltip="Listado"><ew-icon name="list" /></button>
-        <button [matButton]="view() === 'calendar' ? 'filled' : 'outlined'" [attr.aria-pressed]="view() === 'calendar'" (click)="changeView('calendar')" aria-label="Calendario" matTooltip="Calendario"><ew-icon name="events" /></button>
-        @if (session.mayOrganize()) { <button matButton="outlined" (click)="create()" matTooltip="Nuevo evento"><ew-icon name="add" /> New</button> }
+        <button [matButton]="view() === 'list' ? 'filled' : 'outlined'" [attr.aria-pressed]="view() === 'list'" (click)="changeView('list')" aria-label="Listado" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Listado"><ew-icon name="list" /></button>
+        <button [matButton]="view() === 'calendar' ? 'filled' : 'outlined'" [attr.aria-pressed]="view() === 'calendar'" (click)="changeView('calendar')" aria-label="Calendario" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Calendario"><ew-icon name="events" /></button>
+        @if (session.mayOrganize()) { <button matButton="filled" class="add-action" (click)="create()" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Nuevo evento"><ew-icon name="addRecord" /> New</button> }
       </div>
     </div>
     @if (view() === 'list') {
@@ -21,9 +21,9 @@
         <ew-event-table [items]="data.items" (select)="detail($event)" />
         @if (page() > 1 || data.total > limit) {
           <div class="row">
-            <button matButton [disabled]="page() === 1" (click)="page.update(previous)" aria-label="Anterior" matTooltip="Anterior"><ew-icon name="left" /></button>
+            <button matButton [disabled]="page() === 1" (click)="page.update(previous)" aria-label="Anterior" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Anterior"><ew-icon name="left" /></button>
             <span>Página {{page()}}</span>
-            <button matButton [disabled]="page() * limit >= data.total" (click)="page.update(next)" aria-label="Siguiente" matTooltip="Siguiente"><ew-icon name="right" /></button>
+            <button matButton [disabled]="page() * limit >= data.total" (click)="page.update(next)" aria-label="Siguiente" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Siguiente"><ew-icon name="right" /></button>
           </div>
         }
       } @else if (error()) { <p class="error" role="alert">{{error()}}</p><button matButton (click)="reload()">Reintentar</button> }
@@ -35,9 +35,9 @@
             <ew-event-table [items]="data.items" [upcoming]="false" (select)="detail($event)" />
             @if (pastPage() > 1 || data.total > limit) {
               <div class="row">
-                <button matButton [disabled]="pastPage() === 1" (click)="pastPage.update(previous)" aria-label="Anterior" matTooltip="Anterior"><ew-icon name="left" /></button>
+                <button matButton [disabled]="pastPage() === 1" (click)="pastPage.update(previous)" aria-label="Anterior" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Anterior"><ew-icon name="left" /></button>
                 <span>Página {{pastPage()}}</span>
-                <button matButton [disabled]="pastPage() * limit >= data.total" (click)="pastPage.update(next)" aria-label="Siguiente" matTooltip="Siguiente"><ew-icon name="right" /></button>
+                <button matButton [disabled]="pastPage() * limit >= data.total" (click)="pastPage.update(next)" aria-label="Siguiente" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Siguiente"><ew-icon name="right" /></button>
               </div>
             }
           } @else if (historyError()) { <p class="error" role="alert">{{historyError()}}</p> }
@@ -46,11 +46,11 @@
       </details>
     } @else {
       <div class="row" role="group" aria-label="Calendario externo">
-        <button matButton="outlined" (click)="subscribe()" aria-label="Suscribir calendario" matTooltip="Suscribir calendario"><ew-icon name="link" /></button>
+        <button matButton="outlined" (click)="subscribe()" aria-label="Suscribir calendario" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Suscribir calendario"><ew-icon name="link" /></button>
         @if (selectedLinks(); as links) {
-          <a matButton [href]="links.google" target="_blank" rel="noopener noreferrer" aria-label="Añadir a Google Calendar" matTooltip="Añadir a Google Calendar"><ew-icon name="events" /></a>
-          <a matButton [href]="links.outlook" target="_blank" rel="noopener noreferrer" aria-label="Añadir a Outlook" matTooltip="Añadir a Outlook"><ew-icon name="mail" /></a>
-          <button matButton (click)="downloadSelected()" aria-label="Descargar .ics" matTooltip="Descargar .ics"><ew-icon name="download" /></button>
+          <a matButton [href]="links.google" target="_blank" rel="noopener noreferrer" aria-label="Añadir a Google Calendar" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Añadir a Google Calendar"><ew-icon name="events" /></a>
+          <a matButton [href]="links.outlook" target="_blank" rel="noopener noreferrer" aria-label="Añadir a Outlook" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Añadir a Outlook"><ew-icon name="mail" /></a>
+          <button matButton (click)="downloadSelected()" aria-label="Descargar .ics" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Descargar .ics"><ew-icon name="download" /></button>
           <span class="muted">{{selected()?.title}}</span>
         } @else {
           <span class="muted">Selecciona un evento para exportarlo.</span>

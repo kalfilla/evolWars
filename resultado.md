@@ -2,7 +2,9 @@
 
 ## Backend · API Symfony
 
-La API REST de evolWars v3 vive en la raíz del repositorio. Usa Symfony 7.4, Doctrine ORM y Doctrine Migrations sobre una base PostgreSQL independiente, `evolwars_v3`. Liquibase se conserva únicamente para preparar los esquemas históricos de v1 y v2. No se han importado cuentas ni registros históricos.
+La API REST de evolWars v3 vive en la raíz del repositorio. Se ha actualizado a PHP 8.6.0 y Symfony 8.2.0, las últimas versiones estables disponibles a 9 de diciembre de 2026. Usa Doctrine ORM y Doctrine Migrations sobre una base PostgreSQL independiente, `evolwars_v3`. Liquibase se conserva únicamente para preparar los esquemas históricos de v1 y v2. No se han importado cuentas ni registros históricos.
+
+Versiones verificadas en el Dev Container. [PHP 8.6.0](https://www.php.net/releases/) · [Symfony 8.2.0](https://symfony.com/releases/8.2)
 
 ### Funcionalidad entregada
 

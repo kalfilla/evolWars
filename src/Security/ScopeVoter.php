@@ -5,6 +5,7 @@ namespace App\Security;
 use App\Entity\{Announcement, Event, Membership, Squad, Team, User};
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 final class ScopeVoter extends Voter
@@ -21,7 +22,7 @@ final class ScopeVoter extends Voter
         $direct = $repository->findOneBy($filter + [
             $scope instanceof Team ? 'team' : 'squad' => $scope,
         ]);
-        $rank = self::RANK[$direct?->role] ?? 0;
+        $rank = $direct === null ? 0 : (self::RANK[$direct->role] ?? 0);
         if ($scope instanceof Squad) {
             $inherited = $this->rank($user, $scope->team);
             if ($inherited >= self::RANK['admin']) {
@@ -40,7 +41,7 @@ final class ScopeVoter extends Voter
         );
     }
 
-    protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token): bool
+    protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
         $user = $token->getUser();
         if (!$user instanceof User || !$user->active) {

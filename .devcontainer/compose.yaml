@@ -8,16 +8,10 @@ services:
     command: ["bash", "/workspaces/evolWars/.devcontainer/start-php.sh"]
     volumes:
       - ..:/workspaces/evolWars:cached
-    # environment:
-    #   PGHOST: postgres
-    #   PGPORT: "5432"
-    #   PGDATABASE: evolwars
-    #   PGUSER: evolwars
-    #   PGPASSWORD: evolwars_dev
-    #   DATABASE_URL: postgresql://evolwars:evolwars_dev@postgres:5432/evolwars
     depends_on:
       migrations:
         condition: service_completed_successfully
+
   postgres:
     image: postgres:17-bookworm
     environment:
@@ -27,10 +21,11 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: [CMD-SHELL, "pg_isready -U evolwars -d evolwars"]
+      test: ["CMD-SHELL", "pg_isready -U evolwars -d evolwars_legacy"]
       interval: 3s
       timeout: 3s
       retries: 30
+
   # Arranque histórico exclusivamente; v3 aplica migraciones Doctrine en su propia base.
   migrations:
     image: liquibase/liquibase:4.31.1
@@ -43,9 +38,10 @@ services:
       LIQUIBASE_SEARCH_PATH: /liquibase/changelog
       LIQUIBASE_COMMAND_CHANGELOG_FILE: db.changelog.xml
       JAVA_OPTS: -Xms64m -Xmx256m
-    command: [update]
+    command: ["update"]
     depends_on:
       postgres:
         condition: service_healthy
+
 volumes:
   postgres-data:

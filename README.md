@@ -8,7 +8,8 @@ Requisitos en el host: Docker con Compose y VS Code con **Dev Containers**
 El arranque espera a PostgreSQL y aplica Liquibase antes de abrir el contenedor PHP.
 La primera construcción descarga las imágenes y compila las extensiones PHP.
 
-- PHP 8.3 CLI, Composer, PDO PostgreSQL, pgsql, Xdebug y cliente `psql`.
+- PHP 8.6 CLI, Symfony 8.2, Composer, PDO PostgreSQL, pgsql, intl, mbstring,
+  Xdebug 3.6.0alpha1 y cliente `psql`.
 - PostgreSQL 17 en un servicio separado con volumen persistente.
 - Liquibase 4.31.1 en un servicio que termina después de migrar.
 - Extensiones dentro del contenedor: Intelephense, PHP Debug, PostgreSQL de

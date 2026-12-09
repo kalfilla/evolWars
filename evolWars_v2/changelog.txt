@@ -16,7 +16,7 @@ v.1.9.2 [KaL_Fa]
 [ADD] Modificado la pagina members.php, ahora funciona de acuerdo con cuenta.php
 [FIX] Bug de la perdida de la variable SESSION en members.php al pasar a cuenta.php
 
-v.1.8.3 --> v.1.9[KaL_Fa]
+v.1.8.3 --> v.1.9 [KaL_Fa]
 -----------
 [ADD] Añadido 2 campos a la base de datos, ahora se guardan los resultados especificos por partes en la stats´
 [ADD] Añadido nuevo archivo sesion_scripts.php que incluye dos funciones javascript

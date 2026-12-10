@@ -15,18 +15,21 @@ export class SiteFooter {
   protected readonly error = signal('');
   protected readonly year = new Date().getFullYear();
 
-  constructor() {
+  protected openChangelog(event: MouseEvent) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const open = (changelog: Changelog) => import('./changelog-dialog').then(({ ChangelogDialog }) => {
+      this.changelog.set(changelog);
+      this.dialog.open(ChangelogDialog, { data: changelog, width: '48rem' });
+    });
+    const cached = this.changelog();
+    if (cached) {
+      void open(cached).catch(() => this.error.set('No se ha podido abrir el historial de versiones.'));
+      return;
+    }
     this.api.get<Changelog>('changelog').subscribe({
-      next: changelog => this.changelog.set(changelog),
+      next: value => { void open(value).catch(() => this.error.set('No se ha podido abrir el historial de versiones.')); },
       error: () => this.error.set('No se ha podido cargar el historial de versiones.'),
     });
-  }
-
-  protected openChangelog(event: MouseEvent) {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !this.changelog()) return;
-    event.preventDefault();
-    void import('./changelog-dialog').then(({ ChangelogDialog }) => {
-      this.dialog.open(ChangelogDialog, { data: this.changelog(), width: '48rem' });
-    }).catch(() => this.error.set('No se ha podido abrir el historial de versiones.'));
   }
 }

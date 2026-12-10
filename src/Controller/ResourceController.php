@@ -67,6 +67,10 @@ final class ResourceController extends AbstractController
             }
             if (!$creating) {
                 $this->denyAccessUnlessGranted($entity instanceof Event ? 'organizar' : 'gestionar', $entity);
+                if ($entity instanceof Event && !in_array($this->getUser()?->globalRole, ['admin', 'superadmin'], true)
+                    && !$this->isGranted('poseer', $entity) && $entity->endsAt <= Dates::now()) {
+                    throw $this->createAccessDeniedException('Past events can only be edited by global administrators or scope owners.');
+                }
             } elseif (!$entity instanceof Event && !$entity instanceof Squad && !$entity instanceof Announcement) {
                 $this->denyAccessUnlessGranted('gestionar');
             }
@@ -113,7 +117,7 @@ final class ResourceController extends AbstractController
                 $entity->calendarHash = null;
                 $this->revokeRefresh($entity);
             } elseif ($entity instanceof Squad && $this->em->getRepository(Event::class)->count(['squad' => $entity])) {
-                throw new ConflictHttpException('No se puede borrar una escuadra con eventos.');
+                throw new ConflictHttpException('A squad with events cannot be deleted.');
             } else {
                 $this->em->remove($entity);
             }
@@ -135,7 +139,7 @@ final class ResourceController extends AbstractController
         }
         if ($entity instanceof Event) {
             $attendance = $this->em->getRepository(Attendance::class)->findOneBy(['event' => $entity, 'user' => $this->getUser()]);
-            $result['attendance'] = $attendance?->status;
+            $result['attendance'] = $attendance?->status === 'tentative' ? null : $attendance?->status;
             $result['selected'] = $attendance?->selected ?? false;
         } elseif ($entity instanceof Announcement) {
             $receipt = $this->em->getRepository(ReadReceipt::class)->findOneBy(['announcement' => $entity, 'user' => $this->getUser()]);
@@ -166,7 +170,7 @@ final class ResourceController extends AbstractController
                 $value = $data[$field] === null ? '' : trim(Input::text($data[$field], $field, $limit, 0));
                 if ($field === 'website' && $value !== ''
                     && (!filter_var($value, FILTER_VALIDATE_URL) || !in_array(parse_url($value, PHP_URL_SCHEME), ['http', 'https'], true))) {
-                    throw new BadRequestHttpException('Indica una dirección web HTTP o HTTPS válida.');
+                    throw new BadRequestHttpException('Enter a valid HTTP or HTTPS website URL.');
                 }
                 $user->$field = $value === '' ? null : $value;
             }
@@ -180,7 +184,7 @@ final class ResourceController extends AbstractController
         if ($creating || array_key_exists('email', $data)) {
             $email = Input::text($data['email'] ?? null, 'email', 254);
             if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                throw new BadRequestHttpException('El correo electrónico no es válido.');
+                throw new BadRequestHttpException('The email address is invalid.');
             }
             $user->email = strtolower($email);
         }
@@ -207,12 +211,12 @@ final class ResourceController extends AbstractController
             if (!$creating && $user === $actor && $user->password !== null) {
                 $current = Input::text($data['currentPassword'] ?? null, 'contraseña actual', 72);
                 if (strlen($current) > 72 || !$this->hasher->isPasswordValid($user, $current)) {
-                    throw new BadRequestHttpException('La contraseña actual es incorrecta.');
+                    throw new BadRequestHttpException('The current password is incorrect.');
                 }
             }
             $password = Input::text($data['password'], 'password', 72, 12);
             if (strlen($password) > 72) {
-                throw new BadRequestHttpException('La contraseña no puede superar los 72 bytes.');
+                throw new BadRequestHttpException('The password cannot exceed 72 bytes.');
             }
             $user->password = $this->hasher->hashPassword($user, $password);
         }
@@ -227,17 +231,17 @@ final class ResourceController extends AbstractController
                 throw $this->createAccessDeniedException();
             }
             if (!is_array($data['settings'])) {
-                throw new BadRequestHttpException('Las preferencias deben ser un objeto.');
+                throw new BadRequestHttpException('Settings must be an object.');
             }
-            Input::only($data['settings'], ['theme', 'density']);
-            foreach (['theme' => ['light', 'dark'], 'density' => ['compact', 'standard', 'comfortable']] as $setting => $values) {
+            Input::only($data['settings'], ['theme', 'density', 'eventsView']);
+            foreach (['theme' => ['light', 'dark'], 'density' => ['compact', 'standard', 'comfortable'], 'eventsView' => ['list', 'calendar']] as $setting => $values) {
                 if (array_key_exists($setting, $data['settings'])) {
                     $user->settings[$setting] = Input::choice($data['settings'][$setting], $setting, $values);
                 }
             }
         }
         if (!$user->password && !$user->googleSubject) {
-            throw new BadRequestHttpException('La cuenta necesita una contraseña o una identidad de Google.');
+            throw new BadRequestHttpException('The account requires a password or a Google identity.');
         }
         if (!$creating && (!$user->active || array_intersect(['password', 'googleSubject', 'globalRole'], array_keys($data)))) {
             $this->revokeRefresh($user);
@@ -259,7 +263,7 @@ final class ResourceController extends AbstractController
                 return $date;
             }
         }
-        throw new BadRequestHttpException('La fecha de nacimiento debe ser una fecha válida y no puede estar en el futuro.');
+        throw new BadRequestHttpException('The birth date must be valid and cannot be in the future.');
     }
 
     private function avatar(mixed $value): ?string
@@ -276,7 +280,7 @@ final class ResourceController extends AbstractController
             }
         }
 
-        throw new BadRequestHttpException('El avatar debe ser una imagen JPEG de 256 × 256 píxeles.');
+        throw new BadRequestHttpException('The avatar must be a 256 × 256 pixel JPEG image.');
     }
 
     private function revokeRefresh(User $user): void
@@ -292,7 +296,7 @@ final class ResourceController extends AbstractController
         if (array_key_exists('gameIds', $data)) {
             $team->gameIds = $this->catalog->ids($data['gameIds'], 'game');
             if (!$team->gameIds) {
-                throw new BadRequestHttpException('Asigna al menos un juego al team.');
+                throw new BadRequestHttpException('Assign at least one game to the team.');
             }
         }
         if (array_key_exists('serverIds', $data)) {
@@ -320,17 +324,17 @@ final class ResourceController extends AbstractController
             $this->denyAccessUnlessGranted($creating ? 'gestionar' : 'poseer', $team);
             if (!$creating) {
                 if ($squad->team !== $team) {
-                    throw new ConflictHttpException('Usa la conversión para cambiar el ámbito de un squad.');
+                    throw new ConflictHttpException('Use the conversion endpoint to change a squad scope.');
                 }
                 return;
             }
             $this->em->refresh($team, LockMode::PESSIMISTIC_WRITE);
             $this->denyAccessUnlessGranted('gestionar', $team);
             if ($this->em->getRepository(Event::class)->count(['team' => $team])) {
-                throw new ConflictHttpException('Convierte primero el historial del team en un squad.');
+                throw new ConflictHttpException('Convert the team history into a squad first.');
             }
             if ($this->em->getRepository(Membership::class)->count(['team' => $team, 'role' => 'war-arranger'])) {
-                throw new ConflictHttpException('Convierte primero los permisos de organización del team en un squad.');
+                throw new ConflictHttpException('Convert the team organizer permissions into a squad first.');
             }
             $squad->team = $team;
         }
@@ -372,16 +376,16 @@ final class ResourceController extends AbstractController
         if (($data['recurrence'] ?? null) === null) {
             unset($data['recurrence']);
         }
-        Input::only($data, ['squadId', 'teamId', 'gameId', 'eventTypeId', 'mapId', 'serverId', 'title', 'type', 'startsAt', 'endsAt', 'description', 'comments', 'opponent', 'server', 'map', ...($creating ? ['recurrence'] : [])]);
+        Input::only($data, ['squadId', 'teamId', 'gameId', 'eventTypeId', 'mapId', 'serverId', 'difficultyId', 'title', 'type', 'startsAt', 'endsAt', 'description', 'comments', 'opponent', 'server', 'map', 'startingSide', 'matchMode', ...($creating ? ['recurrence'] : [])]);
         if (!$creating && $event->status === 'cancelled') {
-            throw new ConflictHttpException('El evento está cancelado.');
+            throw new ConflictHttpException('The event is cancelled.');
         }
         if ($creating) {
             $event->author = $this->getUser();
         }
         if ($creating || isset($data['squadId']) || isset($data['teamId'])) {
             if (isset($data['squadId']) === isset($data['teamId'])) {
-                throw new BadRequestHttpException('Indica un squad o un team independiente.');
+                throw new BadRequestHttpException('Specify a squad or a standalone team.');
             }
             $field = isset($data['squadId']) ? 'squadId' : 'teamId';
             $scope = $this->resources->find($field === 'squadId' ? Squad::class : Team::class,
@@ -391,10 +395,10 @@ final class ResourceController extends AbstractController
             }
             $this->denyAccessUnlessGranted('organizar', $scope);
             if (!$creating && $scope !== $event->scope()) {
-                throw new ConflictHttpException('Usa la conversión para cambiar el ámbito de un evento existente.');
+                throw new ConflictHttpException('Use the conversion endpoint to change the scope of an existing event.');
             }
             if ($scope instanceof Team && $this->em->getRepository(Squad::class)->count(['team' => $scope])) {
-                throw new ConflictHttpException('Este team organiza sus eventos mediante squads.');
+                throw new ConflictHttpException('This team organizes events through squads.');
             }
             $event->squad = $scope instanceof Squad ? $scope : null;
             $event->team = $scope instanceof Team ? $scope : null;
@@ -404,9 +408,6 @@ final class ResourceController extends AbstractController
         }
         if (($creating && !isset($data['eventTypeId'])) || array_key_exists('type', $data)) {
             $type = Input::choice($data['type'] ?? null, 'type', ['war', 'training', 'other']);
-            if ($event->roundsWon !== null && $type !== 'war') {
-                throw new ConflictHttpException('Un encuentro con resultado debe conservar su tipo.');
-            }
             $event->type = $type;
         }
         foreach (['description' => 10000, 'comments' => 10000, 'opponent' => 160, 'server' => 255, 'map' => 160] as $field => $limit) {
@@ -415,6 +416,22 @@ final class ResourceController extends AbstractController
             }
         }
         $this->catalog->apply($event, $data, $creating);
+        foreach (['startingSide' => ['CT', 'TT'], 'matchMode' => ['official', 'pcw']] as $field => $choices) {
+            if (array_key_exists($field, $data)) {
+                $event->$field = $data[$field] === null ? null : Input::choice($data[$field], $field, $choices);
+            }
+        }
+        if ($event->startingSide !== null || $event->matchMode !== null) {
+            if (!in_array($event->game?->code, ['CS2', 'CS:GO', 'CS:Source'], true)) {
+                throw new BadRequestHttpException('Side and match mode require a Counter-Strike game.');
+            }
+            if ($event->matchMode !== null && $event->type !== ($event->matchMode === 'pcw' ? 'training' : 'war')) {
+                throw new BadRequestHttpException('Match mode must agree with the event type.');
+            }
+        }
+        if ($event->roundsWon !== null && !$event->canRecordResult()) {
+            throw new ConflictHttpException('An event with a recorded result must remain eligible for results.');
+        }
         $localStart = null;
         foreach (['startsAt', 'endsAt'] as $field) {
             if ($creating || array_key_exists($field, $data)) {
@@ -426,7 +443,7 @@ final class ResourceController extends AbstractController
             }
         }
         if ($event->startsAt >= $event->endsAt) {
-            throw new BadRequestHttpException('endsAt debe ser posterior a startsAt.');
+            throw new BadRequestHttpException('The event end time must be after its start time.');
         }
         $event->updatedAt = Dates::now();
         ++$event->revision;
@@ -434,7 +451,7 @@ final class ResourceController extends AbstractController
             return [];
         }
         if (!is_array($data['recurrence']) || array_is_list($data['recurrence'])) {
-            throw new BadRequestHttpException('recurrence debe ser un objeto.');
+            throw new BadRequestHttpException('recurrence must be an object.');
         }
         $rule = $data['recurrence'];
         if (array_key_exists('days', $rule)) {
@@ -461,7 +478,7 @@ final class ResourceController extends AbstractController
     private function cancel(Event $event): void
     {
         if ($event->roundsWon !== null) {
-            throw new ConflictHttpException('No se puede cancelar un encuentro con resultado registrado.');
+            throw new ConflictHttpException('An event with a recorded result cannot be cancelled.');
         }
         if ($event->status !== 'cancelled') {
             $event->status = 'cancelled';

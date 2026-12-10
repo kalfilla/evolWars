@@ -1,0 +1,14 @@
+<div class="dialog-shell">
+  <ew-dialog-header [title]="title()" [variant]="variant()" (close)="close.emit($event)">
+    <ng-content select="[dialog-header-actions]" />
+  </ew-dialog-header>
+  <mat-dialog-content class="dialog-body" [ngClass]="contentClass()" tabindex="0"
+    [attr.aria-label]="contentLabel() || null">
+    <ng-content select="[dialog-content]" />
+  </mat-dialog-content>
+  @if (showFooter()) {
+    <mat-dialog-actions align="end" class="dialog-footer">
+      <ng-content select="[dialog-actions]" />
+    </mat-dialog-actions>
+  }
+</div>

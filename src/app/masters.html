@@ -7,7 +7,7 @@
           @for (kind of kinds; track kind) { <mat-option [value]="kind">{{labels[kind]}}</mat-option> }
         </mat-select>
       </mat-form-field>
-      <button matButton="filled" class="add-action" aria-label="Añadir" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Añadir" (click)="open()"><ew-icon name="addRecord" />Añadir</button>
+      <ew-action-button icon="addRecord" label="Añadir" text="Añadir" appearance="filled" tooltip="Añadir" (activate)="open()" />
     </div>
     @if (editing(); as entry) {
       <form class="stack" (ngSubmit)="save(entry)" #form="ngForm">
@@ -33,15 +33,15 @@
         </div>
         </section>
         <div class="row form-actions">
-          <button matButton="filled" [disabled]="form.invalid || busy()">Guardar</button>
-          <button matButton type="button" (click)="editing.set(null)">Cancelar</button>
+          <ew-action-button icon="check" label="Guardar" text="Guardar" appearance="filled" tone="success" type="submit" [disabled]="form.invalid || busy()" />
+          <ew-action-button icon="close" label="Cancelar" text="Cancelar" type="button" (activate)="editing.set(null)" />
         </div>
       </form>
     }
     @if (deleting(); as entry) {
       <div class="row"><p>¿Eliminar {{entry.name}}?</p>
-        <button matButton="filled" [disabled]="busy()" (click)="remove(entry)">Confirmar</button>
-        <button matButton (click)="deleting.set(null)">Cancelar</button>
+        <ew-action-button icon="delete" label="Confirmar eliminación" text="Confirmar" appearance="filled" tone="danger" [disabled]="busy()" (activate)="remove(entry)" />
+        <ew-action-button icon="close" label="Cancelar" text="Cancelar" (activate)="deleting.set(null)" />
       </div>
     }
     <ew-all-grid label="Maestros" [rows]="entries()" [headers]="headers" [cells]="cells" [actions]="actions"
@@ -54,6 +54,6 @@
   <td>{{entry.name}}</td><td>{{entry.code || '—'}}</td><td>{{parentLabel(entry.parentId)}}</td>
 </ng-template>
 <ng-template #actions let-entry>
-  <button matIconButton aria-label="Editar" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Editar" (click)="open(entry)"><ew-icon name="edit" /></button>
-  <button matIconButton aria-label="Eliminar" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Eliminar" (click)="editing.set(null); deleting.set(entry)"><ew-icon name="delete" /></button>
+  <ew-action-button icon="edit" label="Editar" tooltip="Editar" (activate)="open(entry)" />
+  <ew-action-button icon="delete" label="Eliminar" tooltip="Eliminar" (activate)="editing.set(null); deleting.set(entry)" />
 </ng-template>

@@ -14,7 +14,7 @@ final class ChangelogController
         $path = dirname(__DIR__, 2).'/CHANGELOG.md';
         $markdown = is_readable($path) ? file_get_contents($path) : false;
         if ($markdown === false || !preg_match('/^## \[([0-9]+\.[0-9]+\.[0-9]+(?:[-+][\w.+-]+)?)\]/m', $markdown, $release)) {
-            throw new ServiceUnavailableHttpException(null, 'El changelog no está disponible.');
+            throw new ServiceUnavailableHttpException(null, 'The changelog is unavailable.');
         }
 
         return new JsonResponse(['version' => $release[1], 'markdown' => $markdown]);

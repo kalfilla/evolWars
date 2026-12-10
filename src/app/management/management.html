@@ -1,6 +1,6 @@
 <section class="stack">
   <div class="row spread"><h1>{{title}}</h1>
-    @if (canAdd()) { <button matButton="filled" class="add-action" aria-label="Añadir" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Añadir" (click)="open()"><ew-icon name="addRecord" />Añadir</button> }
+    @if (canAdd()) { <ew-action-button icon="addRecord" label="Añadir" text="Añadir" appearance="filled" tooltip="Añadir" (activate)="open()" /> }
   </div>
   <div class="panel stack">
     <form class="row" (ngSubmit)="apply()">
@@ -15,19 +15,19 @@
           <mat-option value="">Todos</mat-option><mat-option value="true">Activos</mat-option><mat-option value="false">Inactivos</mat-option>
         </mat-select></mat-form-field>
       }
-      <button matIconButton aria-label="Filtrar" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Filtrar"><ew-icon name="search" /></button>
+      <ew-action-button icon="search" label="Filtrar" tooltip="Filtrar" type="submit" />
     </form>
     @if (result(); as result) {
       <ew-all-grid [label]="title" [rows]="result.items" [headers]="headers" [cells]="cells" [actions]="actions"
         [identify]="identify" (activate)="open($event)" />
       @if (result.total > limit) {
         <div class="row">
-          <button matIconButton aria-label="Anterior" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Anterior" [disabled]="page() <= 1" (click)="move(-1)"><ew-icon name="left" /></button>
+          <ew-action-button icon="left" label="Anterior" tooltip="Anterior" [disabled]="page() <= 1" (activate)="move(-1)" />
           <span>Página {{page()}}</span>
-          <button matIconButton aria-label="Siguiente" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Siguiente" [disabled]="page() * limit >= result.total" (click)="move(1)"><ew-icon name="right" /></button>
+          <ew-action-button icon="right" label="Siguiente" tooltip="Siguiente" [disabled]="page() * limit >= result.total" (activate)="move(1)" />
         </div>
       }
-    } @else if (error()) { <p class="error" role="alert">{{error()}}</p><button matButton (click)="apply()">Reintentar</button> }
+    } @else if (error()) { <p class="error" role="alert">{{error()}}</p><ew-action-button icon="reset" label="Reintentar" text="Reintentar" (activate)="apply()" /> }
     @else { <p role="status">Cargando registros…</p> }
   </div>
 </section>
@@ -48,27 +48,27 @@
       </td>
     } @else if (resource === 'announcements' && field.key === 'priority') {
       <td><span class="notice-tone notice-priority" [attr.data-priority]="item['priority']">{{priorities[item['priority']]}}</span></td>
-    } @else { <td>{{display(item[field.key])}}</td> }
+    } @else { <td>{{display(resource === 'squads' && field.key === 'teamId' ? item['teamName'] : item[field.key])}}</td> }
   }
 </ng-template>
 <ng-template #actions let-item>
-  <button matIconButton (click)="open(item)" [attr.aria-label]="'Ver ' + itemTitle(item)"
-    matTooltipPosition="below" matTooltipShowDelay="500" [matTooltip]="group && manage(item) ? 'Editar propiedades' : 'Ver detalle'"><ew-icon [name]="group && manage(item) ? 'edit' : 'view'" /></button>
+  <ew-action-button [icon]="group && manage(item) ? 'edit' : 'view'" [label]="'Ver ' + itemTitle(item)"
+    [tooltip]="group && manage(item) ? 'Editar propiedades' : 'Ver detalle'" (activate)="open(item)" />
   @if (group) {
-    <button matIconButton (click)="members(item)" aria-label="Miembros" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Miembros e invitaciones"><ew-icon name="users" /></button>
+    <ew-action-button icon="users" label="Asignar jugadores" tooltip="Asignar jugadores y gestionar invitaciones" (activate)="members(item)" />
     @if (resource === 'teams') {
-      <a matIconButton [routerLink]="['/teams', item.id, 'squads']" aria-label="Ver squads" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Ver squads"><ew-icon name="squads" /></a>
+      <ew-action-button icon="squads" label="Ver squads" tooltip="Ver squads" [routerLink]="['/teams', item.id, 'squads']" />
       @if (manage(item) && !item['hasEvents'] && !item['hasOrganizers']) {
-        <button matIconButton class="add-icon-action" aria-label="Añadir squad" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Añadir squad" (click)="addSquad(item)"><ew-icon name="addRecord" /></button>
+        <ew-action-button icon="addRecord" label="Añadir squad" tooltip="Añadir squad" (activate)="addSquad(item)" />
       }
     }
     @if (manage(item, true)) {
       @if (resource === 'squads' || item['standalone']) {
-        <button matIconButton [attr.aria-label]="resource === 'teams' ? 'Convertir en squad' : 'Convertir en team'"
-          matTooltipPosition="below" matTooltipShowDelay="500" [matTooltip]="resource === 'teams' ? 'Convertir en squad' : 'Convertir en team independiente'"
-          (click)="act(item, resource === 'teams' ? 'demote' : 'promote')"><ew-icon name="convert" /></button>
+        <ew-action-button icon="convert" [label]="resource === 'teams' ? 'Convertir en squad' : 'Convertir en team'"
+        [tooltip]="resource === 'teams' ? 'Convertir en squad' : 'Convertir en team independiente'"
+        (activate)="act(item, resource === 'teams' ? 'demote' : 'promote')" />
       }
-      <button matIconButton aria-label="Eliminar" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Eliminar" (click)="act(item, 'delete')"><ew-icon name="delete" /></button>
+      <ew-action-button icon="delete" label="Eliminar" tooltip="Eliminar" (activate)="act(item, 'delete')" />
     }
   }
 </ng-template>

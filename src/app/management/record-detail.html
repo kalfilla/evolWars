@@ -1,13 +1,14 @@
-<header class="dialog-heading" [class.notice-tone]="resource === 'announcements'"
-  [class.notice-title]="resource === 'announcements'" [attr.data-priority]="form()['priority'] ?? item()?.['priority']">
-  <h2 mat-dialog-title>{{item() ? itemTitle(item()!) : 'Nuevo registro'}}</h2>
+<ew-dialog [title]="item() ? titleText(item()!) : 'Nuevo registro'"
+  [variant]="resource === 'announcements' ? 'notice-tone notice-title' : ''" [showFooter]="true" (close)="requestClose()">
+  <ng-container dialog-header-actions>
   @if (item() && canDelete()) {
-    <div class="icon-actions">
-      <button matIconButton [disabled]="busy()" (click)="confirmDelete.set(true)" aria-label="Eliminar" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Eliminar"><ew-icon name="delete" /></button>
-    </div>
+    <ew-action-button icon="delete" label="Eliminar" tooltip="Eliminar" [disabled]="busy()" (activate)="confirmDelete.set(true)" />
   }
-</header>
-<mat-dialog-content class="stack">
+  @if (resource === 'users' && item() && canEdit() && !item()?.['googleSubject']) {
+    <ew-action-button icon="key" label="Cambiar contraseña" tooltip="Cambiar contraseña" (activate)="passwordOpen.update(open => !open)" />
+  }
+  </ng-container>
+<ng-container dialog-content>
   @if (canEdit()) {
     <form class="stack" #formRef="ngForm" (ngSubmit)="save(formRef)">
       <section class="form-section" aria-labelledby="record-fields-heading">
@@ -37,12 +38,23 @@
           }
         }
         </div>
+        @if (resource === 'users' && passwordOpen() && item()) {
+          <section class="form-section"><h3>Cambiar contraseña</h3>
+            <div class="fields">
+              @if (isSelf()) { <mat-form-field><mat-label>Contraseña actual</mat-label><input matInput name="currentPassword" type="password" [(ngModel)]="currentPassword" [ngModelOptions]="{standalone: true}" autocomplete="current-password"></mat-form-field> }
+              <mat-form-field><mat-label>Nueva contraseña (mínimo 12 caracteres)</mat-label><input matInput name="newPassword" type="password" [(ngModel)]="newPassword" [ngModelOptions]="{standalone: true}" autocomplete="new-password"></mat-form-field>
+            </div>
+            <div class="row"><ew-action-button icon="check" label="Guardar contraseña" text="Guardar contraseña" appearance="filled" tone="success" type="button" [disabled]="passwordBusy() || newPassword.length < 12 || (isSelf() && !currentPassword)" (activate)="changePassword()" />
+              <ew-action-button icon="close" label="Cancelar cambio de contraseña" text="Cancelar" type="button" (activate)="passwordOpen.set(false)" /></div>
+            @if (passwordError()) { <p class="error" role="alert">{{passwordError()}}</p> }
+          </section>
+        }
       </section>
       @if (resource === 'teams') {
         <section class="form-section" aria-labelledby="team-games-heading">
         <h3 id="team-games-heading">Juegos del team</h3>
         <mat-form-field><mat-label>Juegos</mat-label>
-          <mat-select name="games" multiple [ngModel]="gameIds()" (ngModelChange)="gameIds.set($event)" required>
+          <mat-select name="games" multiple [ngModel]="gameIds()" (ngModelChange)="setGames($event)" required>
             @for (entry of catalog(); track entry.id) { @if (entry.kind === 'game') { <mat-option [value]="entry.id">{{entry.name}}</mat-option> } }
           </mat-select>
         </mat-form-field>
@@ -52,7 +64,7 @@
         <section class="form-section" aria-labelledby="servers-heading">
         <h3 id="servers-heading">Servidores y salas</h3>
         <mat-form-field><mat-label>Servidores / salas</mat-label>
-          <mat-select name="servers" multiple [ngModel]="serverIds()" (ngModelChange)="serverIds.set($event)">
+          <mat-select name="servers" multiple [ngModel]="serverIds()" (ngModelChange)="setServers($event)">
             @for (entry of catalog(); track entry.id) { @if (entry.kind === 'server') { <mat-option [value]="entry.id">{{entry.name}}</mat-option> } }
           </mat-select>
         </mat-form-field>
@@ -62,7 +74,7 @@
         <section class="form-section" aria-labelledby="audience-heading">
         <h3 id="audience-heading">Destinatarios</h3>
         <mat-form-field><mat-label>Destinatarios</mat-label>
-          <mat-select name="audience" [ngModel]="teamSelection()" (ngModelChange)="teamSelection.set($event)" [required]="!global()">
+          <mat-select name="audience" [ngModel]="teamSelection()" (ngModelChange)="setTeam($event)" [required]="!global()">
             @if (global()) { <mat-option [value]="null">Todos</mat-option> }
             @for (team of teams(); track team.id) { <mat-option [value]="team.id">{{itemTitle(team)}}</mat-option> }
           </mat-select>
@@ -70,13 +82,13 @@
         </section>
       }
       <div class="row form-actions">
-        <button matButton="filled" [disabled]="busy() || formRef.invalid">Guardar</button>
+        <ew-action-button icon="check" label="Guardar" text="Guardar" appearance="filled" tone="success" [disabled]="busy() || formRef.invalid" type="submit" />
       </div>
     </form>
     @if (confirmDelete()) {
       <div class="row"><p>¿Eliminar este registro?</p>
-        <button matButton="filled" [disabled]="busy()" (click)="remove()">Confirmar eliminación</button>
-        <button matButton (click)="confirmDelete.set(false)">Cancelar</button>
+        <ew-action-button icon="delete" label="Confirmar eliminación" text="Confirmar eliminación" appearance="filled" tone="danger" [disabled]="busy()" (activate)="remove()" />
+        <ew-action-button icon="close" label="Cancelar" text="Cancelar" (activate)="confirmDelete.set(false)" />
       </div>
     }
   } @else if (item(); as current) {
@@ -103,8 +115,8 @@
           <div class="row">
             <span>{{read.username}} · {{read.seenAt | ewDate}}</span>
             <div class="icon-actions">
-              <button matIconButton [disabled]="busy()" (click)="resetRead(read.userId)" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Restablecer lectura"
-                [attr.aria-label]="'Restablecer lectura de ' + read.username"><ew-icon name="reset" /></button>
+              <ew-action-button icon="reset" [label]="'Restablecer lectura de ' + read.username" tooltip="Restablecer lectura"
+                [disabled]="busy()" (activate)="resetRead(read.userId)" />
             </div>
           </div>
         }
@@ -112,19 +124,19 @@
     }
   }
   @if (error()) { <p class="error" role="alert">{{error()}}</p> }
-</mat-dialog-content>
-<mat-dialog-actions align="end" class="dialog-footer">
+</ng-container>
+<ng-container dialog-actions>
   @if (resource === 'announcements' && item()) {
     <div class="icon-actions" role="group" aria-label="Lectura del aviso">
       @if (item()?.['seenAt']) {
         <span role="img" aria-label="Leído" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Leído"><ew-icon name="check" /></span>
       } @else {
-        <button matIconButton [disabled]="busy()" (click)="markRead()" aria-label="Marcar como leído" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Marcar como leído"><ew-icon name="mail" /></button>
+        <ew-action-button icon="readNotice" label="Marcar como leído" tooltip="Marcar como leído" [disabled]="busy()" (activate)="markRead()" />
       }
       @if (global()) {
-        <button matIconButton [disabled]="busy()" (click)="loadHistory()" aria-label="Historial de lectura" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Historial de lectura"><ew-icon name="history" /></button>
+        <ew-action-button icon="history" label="Historial de lectura" tooltip="Historial de lectura" [disabled]="busy()" (activate)="loadHistory()" />
       }
     </div>
   }
-  <button matButton (click)="close()">Cerrar</button>
-</mat-dialog-actions>
+</ng-container>
+</ew-dialog>

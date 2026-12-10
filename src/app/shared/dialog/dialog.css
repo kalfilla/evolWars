@@ -1,0 +1,3 @@
+:host { display: block; min-width: 0; }
+.dialog-shell { display: flex; flex-direction: column; min-width: 0; max-height: var(--dialog-max-height); }
+.dialog-body { min-height: 0; }

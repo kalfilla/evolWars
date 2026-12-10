@@ -1,6 +1,6 @@
 <header id="arriba">
   <div class="shell header">
-    <a routerLink="/" aria-label="evolWARS, inicio"><img class="brand" src="/assets/evolwars.png" width="196" alt="evolWARS"></a>
+    <a routerLink="/" class="brand" aria-label="evolWars 3.0b">evolWars 3.0b</a>
     @if (session.user()) {
       <nav id="primary-nav" aria-label="Navegación principal" [class.open]="navOpen()">
         @for (link of links; track link.path) {
@@ -13,17 +13,13 @@
     }
     <div class="header-actions">
       @if (session.user()) {
-        <button matIconButton class="nav-toggle" (click)="navOpen.set(!navOpen())" aria-label="Menú principal"
-                aria-controls="primary-nav" [attr.aria-expanded]="navOpen()"><ew-icon name="menu" /></button>
+        <ew-action-button class="nav-toggle" icon="menu" label="Menú principal" (activate)="navOpen.set(!navOpen())" />
         @if (session.isSuperadmin()) {
-          <button matIconButton [matMenuTriggerFor]="administration" aria-label="Superadministración" title="Superadministración">
-            <ew-icon name="admin" />
-          </button>
+        <ew-action-button icon="admin" label="Superadministración" tooltip="Superadministración" [menu]="administration" />
         }
       }
-      <button matIconButton class="theme-button" (click)="toggleTheme()" [attr.aria-label]="themeLabel()" [title]="themeLabel()">
-        <ew-icon [name]="theme() === 'dark' ? 'sun' : 'moon'" />
-      </button>
+      <ew-action-button class="theme-button" [icon]="theme() === 'dark' ? 'sun' : 'moon'"
+        [label]="themeLabel()" [tooltip]="themeLabel()" (activate)="toggleTheme()" />
       @if (session.user(); as user) {
         <button matIconButton class="avatar-button" [matMenuTriggerFor]="account" aria-label="Menú de usuario">
           <img class="avatar" [src]="user.avatar || '/assets/avatar.svg'" width="64" height="64" alt="">

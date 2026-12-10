@@ -10,16 +10,13 @@ use Doctrine\DBAL\DriverManager;
 final class LegacyV1Import
 {
     public const DATASET = 'legacy-v1';
+    private const RESULT_EVENTS = [25 => 54, 26 => 59, 27 => 71, 29 => 73, 30 => 78, 31 => 76];
     private const GROUPS = ['A' => 'evolA', 'B' => 'evolB', 'DOD' => 'DoD'];
 
     public function __construct(private DatasetStore $store) {}
 
     public function run(string $database): array
     {
-        $already = $this->store->counts(self::DATASET);
-        if ($already) {
-            return $already;
-        }
         $target = $this->store->connection();
         if ($database === $target->getDatabase()) {
             throw new \RuntimeException('Indica una base histórica separada de la base v3.');
@@ -48,6 +45,9 @@ final class LegacyV1Import
         return $this->store->transaction(function (Connection $db) use ($snapshot): array {
             if (!$this->store->counts(self::DATASET)) {
                 $this->import($db, $snapshot);
+                $this->store->remember(self::DATASET, 'reconciliation', 'match-results-v2', null);
+            } elseif (!$db->fetchOne("SELECT 1 FROM dataset_records WHERE dataset = ? AND kind = 'reconciliation' AND source_key = 'match-results-v2'", [self::DATASET])) {
+                $this->reconcile($db, $snapshot);
             }
             return $this->store->counts(self::DATASET);
         });
@@ -88,10 +88,11 @@ final class LegacyV1Import
             }
         }
         $events = [];
+        $results = $this->resultsByWar($snapshot['results']);
         $serverIds = [];
         foreach ($snapshot['wars'] as $war) {
             $key = (string) $war['id'];
-            $result = $snapshot['results'][$war['id']] ?? null;
+            $result = $results[$war['id']] ?? null;
             $when = $this->timestamp($result['fecha'] ?? $war['fecha']);
             $group = strtoupper(trim($war['equipo']));
             if (!$when || !isset($squads[$group])) {
@@ -150,18 +151,14 @@ final class LegacyV1Import
         }
         foreach ($snapshot['stats'] as $row) {
             $person = $row['player'];
-            $event = $events[(string) $row['warid']] ?? null;
+            $event = $events[(string) (self::RESULT_EVENTS[$row['warid']] ?? $row['warid'])] ?? null;
             $key = $row['warid'].':'.$person;
             if (!$event || $person === '') {
                 $this->store->remember(self::DATASET, 'unmapped-stats', $key, null, $row);
                 continue;
             }
             $users[$person] ??= $this->resolveUser($person, $users, $aliases) ?? $this->importUser($db, $person, null);
-            $this->add('player_results', 'player_results', $key, [
-                'event_id' => $event, 'user_id' => $users[$person], 'frags' => $row['frags'], 'deaths' => $row['deaths'],
-                'first_frags' => $row['frags1'], 'second_frags' => $row['frags2'],
-                'first_deaths' => $row['deaths1'], 'second_deaths' => $row['deaths2'],
-            ]);
+            $this->importPlayerResult($key, $event, $users[$person], $row);
         }
         foreach ($snapshot['notices'] as $row) {
             $when = $this->timestamp($row['fecha']);
@@ -176,6 +173,109 @@ final class LegacyV1Import
                 'created_at' => $when->format('Y-m-d H:i:s'),
             ]);
         }
+    }
+
+    private function resultsByWar(array $results): array
+    {
+        $byWar = [];
+        foreach ($results as $id => $result) {
+            $byWar[self::RESULT_EVENTS[$id] ?? $id] = $result;
+        }
+        return $byWar;
+    }
+
+    private function reconcile(Connection $db, array $snapshot): void
+    {
+        $records = $db->fetchAllAssociativeIndexed(
+            "SELECT source_key, entity_id, metadata FROM dataset_records WHERE dataset = ? AND kind = 'events'",
+            [self::DATASET],
+        );
+        $results = $this->resultsByWar($snapshot['results']);
+        $blocked = [];
+        $updated = [];
+        foreach ($records as $warId => $record) {
+            $metadata = json_decode($record['metadata'], true, flags: JSON_THROW_ON_ERROR);
+            $result = $results[$warId] ?? null;
+            if (($metadata['result'] ?? null) === $result) {
+                continue;
+            }
+            $current = $db->fetchAssociative('SELECT revision, squad_id, game_id FROM events WHERE id = ? FOR UPDATE', [$record['entity_id']]);
+            if (!$current || (int) $current['revision'] !== 1) {
+                $blocked[$warId] = true;
+                continue;
+            }
+            $war = $metadata['war'];
+            $type = $result ? 'war' : match (mb_strtolower(trim($war['tipo']))) {
+                'entreno' => 'training', 'oficial' => 'war', default => 'other',
+            };
+            $map = trim(($result['mapa'] ?? '') ?: $war['mapa']);
+            $opponent = trim(($result['rival'] ?? '') ?: $war['rival']);
+            $when = $this->timestamp($result['fecha'] ?? $war['fecha']);
+            if (!$when) {
+                $blocked[$warId] = true;
+                continue;
+            }
+            $game = $current['game_id'];
+            $typeId = $game ? $db->fetchOne("SELECT t.id FROM catalog_entries t JOIN catalog_entries g ON g.parent_id = t.parent_id WHERE g.id = ? AND t.kind = 'event-type' AND t.code = ? ORDER BY t.id LIMIT 1", [$game, $type]) : null;
+            $mapId = $game ? $db->fetchOne("SELECT id FROM catalog_entries WHERE kind = 'map' AND parent_id = ? AND lower(name) IN (?, ?) ORDER BY id LIMIT 1", [$game, mb_strtolower($map), 'de_'.mb_strtolower($map)]) : null;
+            $updated[$warId] = [
+                'type' => $type, 'title' => mb_substr($war['tipo'].($opponent === '' ? '' : ' · '.$opponent), 0, 160),
+                'starts_at' => $when->format('Y-m-d H:i:s'), 'ends_at' => $when->modify('+1 second')->format('Y-m-d H:i:s'),
+                'rounds_won' => $result['ganadas'] ?? null, 'rounds_lost' => $result['perdidas'] ?? null,
+                'status' => (int) $war['aceptado'] === 1 || $result ? 'published' : 'draft',
+                'game_map_id' => $mapId ?: null, 'event_type_id' => $typeId ?: null,
+                'opponent' => $opponent, 'map' => mb_substr($map, 0, 160),
+            ];
+        }
+        foreach ($snapshot['stats'] as $row) {
+            $source = (int) $row['warid'];
+            $target = self::RESULT_EVENTS[$source] ?? $source;
+            $key = $source.':'.$row['player'];
+            $id = $records[$target]['entity_id'] ?? null;
+            if (!$id || isset($blocked[$source]) || isset($blocked[$target])) {
+                continue;
+            }
+            $existing = $db->fetchOne("SELECT entity_id FROM dataset_records WHERE dataset = ? AND kind = 'player_results' AND source_key = ?", [self::DATASET, $key]);
+            if ($existing) {
+                if ($source !== $target) {
+                    $db->executeStatement('UPDATE player_results SET event_id = ? WHERE id = ? AND event_id = ?', [$id, $existing, $records[$source]['entity_id'] ?? null]);
+                }
+                continue;
+            }
+            $user = $db->fetchOne("SELECT entity_id FROM dataset_records WHERE dataset = ? AND kind IN ('users', 'historical-identities') AND source_key = ?", [self::DATASET, $row['player']]);
+            if ($user) {
+                $this->importPlayerResult($key, (int) $id, (int) $user, $row);
+            } else {
+                $user = $this->importUser($db, $row['player'], null);
+                $this->importPlayerResult($key, (int) $id, $user, $row);
+            }
+        }
+        foreach ($updated as $warId => $data) {
+            $partner = self::RESULT_EVENTS[$warId] ?? array_search($warId, self::RESULT_EVENTS, true);
+            if ($partner !== false && isset($blocked[$partner])) {
+                continue;
+            }
+            $record = $records[$warId];
+            $db->update('events', $data, ['id' => $record['entity_id']]);
+            $metadata = json_decode($record['metadata'], true, flags: JSON_THROW_ON_ERROR);
+            $metadata['result'] = $results[$warId] ?? null;
+            $db->update('dataset_records', ['metadata' => json_encode($metadata, JSON_THROW_ON_ERROR)], [
+                'dataset' => self::DATASET, 'kind' => 'events', 'source_key' => $warId,
+            ]);
+        }
+        foreach (array_keys($blocked) as $warId) {
+            $this->store->remember(self::DATASET, 'reconciliation-conflict', (string) $warId, null, ['reason' => 'Event changed in v3']);
+        }
+        $this->store->remember(self::DATASET, 'reconciliation', 'match-results-v2', null);
+    }
+
+    private function importPlayerResult(string $key, int $event, int $user, array $row): void
+    {
+        $this->add('player_results', 'player_results', $key, [
+            'event_id' => $event, 'user_id' => $user, 'frags' => $row['frags'], 'deaths' => $row['deaths'],
+            'first_frags' => $row['frags1'] ?? null, 'second_frags' => $row['frags2'] ?? null,
+            'first_deaths' => $row['deaths1'] ?? null, 'second_deaths' => $row['deaths2'] ?? null,
+        ]);
     }
 
     private function importUser(Connection $db, string $key, ?array $row): int

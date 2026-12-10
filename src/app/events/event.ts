@@ -2,12 +2,12 @@ import { Id, sameId } from '../api';
 import { parseInstant } from '../dates';
 
 export type EventType = 'war' | 'training' | 'other';
-export type Attendance = 'confirmed' | 'declined' | 'tentative';
+export type Attendance = 'confirmed' | 'declined';
 export const eventLabels: Record<EventType, string> = { war: 'War', training: 'Entrenamiento', other: 'Otro' };
 export const attendanceLabels: Record<Attendance, string> = {
-  confirmed: 'Confirmada', declined: 'Rechazada', tentative: 'Provisional',
+  confirmed: 'Disponible', declined: 'No disponible',
 };
-export const frequencies = { weekly: 'Semanal', biweekly: 'Quincenal', monthly: 'Mensual' } as const;
+export const frequencies = { weekly: 'Semanal', biweekly: 'Quincenal', monthly: 'Mensual', yearly: 'Anual' } as const;
 export type Frequency = keyof typeof frequencies;
 export const weekdays = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 export interface Recurrence { frequency: Frequency; days: number[]; until: string }
@@ -16,12 +16,16 @@ export interface Encounter {
   seriesId?: Id;
   type: EventType;
   title: string;
+  startingSide?: 'CT' | 'TT' | null;
+  matchMode?: 'official' | 'pcw' | null;
   gameId?: number | null;
   gameName?: string | null;
   eventTypeId?: number | null;
   eventTypeName?: string | null;
   mapId?: number | null;
   serverId?: number | null;
+  difficultyId?: number | null;
+  difficulty?: string;
   startsAt: string;
   endsAt: string;
   opponent?: string;

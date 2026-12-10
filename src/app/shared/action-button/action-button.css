@@ -1,0 +1,21 @@
+:host { display: inline-flex; align-items: center; vertical-align: middle; }
+:is(button, a).mat-mdc-icon-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--action-size);
+  height: var(--action-size);
+  padding: 0;
+  line-height: 1;
+}
+:is(button, a).mat-mdc-button-base:not(.mat-mdc-icon-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--space-3);
+}
+.action-content { display: inline-flex; align-items: center; gap: var(--action-label-gap); }
+button[aria-pressed="true"] { box-shadow: inset 0 0 0 var(--border-width-strong) currentColor; }
+ew-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.action-label { display: inline-block; }
+.action-content ew-icon { margin-top: 1px; }

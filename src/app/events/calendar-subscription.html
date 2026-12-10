@@ -1,12 +1,12 @@
-<h2 mat-dialog-title>Suscribir calendario</h2>
-<mat-dialog-content class="stack">
+<ew-dialog title="Suscribir calendario" (close)="close()">
+<div dialog-content class="stack">
   @if (url()) {
     <mat-form-field class="feed-url">
       <mat-label>URL privada del calendario (.ics)</mat-label>
       <input matInput [value]="url()" readonly (focus)="$any($event.target).select()">
     </mat-form-field>
-    <div class="row"><button matButton="outlined" (click)="copy()">Copiar URL</button>
-      <a matButton [href]="webcal()">Abrir con una aplicación de calendario</a>
+    <div class="row"><ew-action-button icon="link" label="Copiar URL" text="Copiar URL" appearance="outlined" (activate)="copy()" />
+      <ew-action-button icon="events" label="Abrir con una aplicación de calendario" text="Abrir con una aplicación de calendario" appearance="text" [href]="webcal()" />
     </div>
     <p role="status">{{copied()}}</p>
     <ol>
@@ -18,8 +18,8 @@
   }
   @else {
     <p>Genera una URL privada para suscribirte. Si ya tenías una, la nueva sustituirá a la anterior.</p>
-    <button matButton="filled" [disabled]="generating()" (click)="generate()">Generar URL de suscripción</button>
+    <ew-action-button icon="addRecord" label="Generar URL de suscripción" text="Generar URL de suscripción" appearance="filled" tone="success" [disabled]="generating()" (activate)="generate()" />
   }
   @if (error()) { <p class="error" role="alert">{{error()}}</p> }
-</mat-dialog-content>
-<mat-dialog-actions align="end"><button matButton mat-dialog-close>Cerrar</button></mat-dialog-actions>
+</div>
+</ew-dialog>

@@ -30,7 +30,7 @@ final class AnnouncementController extends AbstractController
             $receipt = $this->em->getRepository(ReadReceipt::class)->findOneBy($filters);
             if ($userId === null) {
                 if ($announcement->expiresAt !== null && $announcement->expiresAt <= Dates::now()) {
-                    throw new ConflictHttpException('El aviso ha caducado.');
+                    throw new ConflictHttpException('The announcement has expired.');
                 }
                 if (!$receipt) {
                     $receipt = new ReadReceipt();
@@ -57,15 +57,19 @@ final class AnnouncementController extends AbstractController
     {
         $announcement = $this->resources->find(Announcement::class, $id);
         $this->denyAccessUnlessGranted('ver', $announcement);
-        $receipt = $this->em->getRepository(ReadReceipt::class)->findOneBy([
-            'announcement' => $announcement, 'user' => $this->getUser(),
-        ]);
-        if (!$receipt) {
-            throw new ConflictHttpException('Primero debes marcar el aviso como leído.');
-        }
-        $receipt->hiddenAt ??= Dates::now();
-        $this->em->flush();
-        return $this->json(['hiddenAt' => Representation::date($receipt->hiddenAt)]);
+        $reader = $this->getUser();
+        return $this->em->wrapInTransaction(function () use ($announcement, $reader): JsonResponse {
+            $this->em->lock($announcement, LockMode::PESSIMISTIC_WRITE);
+            $receipt = $this->em->getRepository(ReadReceipt::class)->findOneBy(['announcement' => $announcement, 'user' => $reader]);
+            if (!$receipt) {
+                throw new ConflictHttpException('Mark the announcement as read first.');
+            }
+            if ($receipt->hiddenAt === null) {
+                $receipt->hiddenAt = Dates::now();
+                $this->record($announcement, $reader, $reader, 'dismissed');
+            }
+            return $this->json(['hiddenAt' => Representation::date($receipt->hiddenAt)]);
+        });
     }
 
     #[Route('/reads', methods: ['GET'])]
@@ -111,7 +115,7 @@ final class AnnouncementController extends AbstractController
             $query->andWhere('h.username = :username')->setParameter('username', Input::text($params['username'], 'username', 100));
         }
         if (isset($params['action'])) {
-            $query->andWhere('h.action = :action')->setParameter('action', Input::choice($params['action'], 'action', ['seen', 'reset']));
+            $query->andWhere('h.action = :action')->setParameter('action', Input::choice($params['action'], 'action', ['seen', 'reset', 'dismissed']));
         }
         $total = (int) (clone $query)->select('COUNT(h.id)')->getQuery()->getSingleScalarResult();
         $history = $query->orderBy('h.occurredAt', $order)->addOrderBy('h.id', $order)

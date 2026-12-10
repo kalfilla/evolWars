@@ -9,8 +9,11 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Icon } from '../icon';
+import { ActionButton } from '../shared/action-button/action-button';
+import { Dialog } from '../shared/dialog/dialog';
 import { Observable, forkJoin } from 'rxjs';
 import { Api, Id, Session, apiError, sameId } from '../api';
+import { delta } from '../delta';
 import { CatalogEntry } from '../catalog';
 import { DateLabel, parseInstant, utcInstant } from '../dates';
 import { RecordItem, Resource, Value, fields, itemTitle, resourcePath } from './managed-record';
@@ -19,7 +22,7 @@ interface CurrentRead { userId: Id; username: string; seenAt: string }
 interface ReadEntry { username: string; actor: string; action: string; occurredAt: string }
 
 @Component({
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDialogModule, MatCheckboxModule, MatTooltipModule, DateLabel, Icon],
+  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDialogModule, MatCheckboxModule, MatTooltipModule, DateLabel, Icon, ActionButton, Dialog],
   templateUrl: './record-detail.html',
 })
 export class RecordDetail {
@@ -32,6 +35,7 @@ export class RecordDetail {
   readonly hasParent = this.data.parentId != null;
   readonly columns = fields[this.resource];
   readonly priorities = ['Muy importante', 'Importante', 'Aviso'];
+  readonly titleText = (item: RecordItem) => String(itemTitle(item));
   readonly item = signal(this.data.item);
   readonly itemTitle = itemTitle;
   readonly form = signal<Record<string, Value | undefined>>({});
@@ -45,9 +49,16 @@ export class RecordDetail {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly confirmDelete = signal(false);
+  readonly dirty = signal(false);
+  readonly passwordOpen = signal(false);
+  readonly passwordError = signal('');
+  readonly passwordBusy = signal(false);
+  protected currentPassword = '';
+  protected newPassword = '';
   readonly membershipResource = this.resource === 'teams' || this.resource === 'squads';
   readonly global = this.session.canManageGlobal;
   private changed = false;
+  private baseline: Record<string, Value | undefined> = {};
 
   constructor() {
     if (this.membershipResource) {
@@ -84,6 +95,7 @@ export class RecordDetail {
       this.teamSelection.set(typeof detail['teamId'] === 'number' ? detail['teamId'] : null);
       this.gameIds.set(Array.isArray(detail['gameIds']) ? detail['gameIds'] : []);
       this.serverIds.set(Array.isArray(detail['serverIds']) ? detail['serverIds'] : []);
+      this.baseline = this.payload();
     });
   }
 
@@ -113,28 +125,56 @@ export class RecordDetail {
 
   display(value?: Value) { return typeof value === 'boolean' ? (value ? 'Sí' : 'No') : value ?? '—'; }
 
-  setValue(key: string, value: Value) { this.form.update(current => ({ ...current, [key]: value })); }
+  setValue(key: string, value: Value) { this.dirty.set(true); this.form.update(current => ({ ...current, [key]: value })); }
+  setGames(value: number[]) { this.dirty.set(true); this.gameIds.set(value); }
+  setServers(value: number[]) { this.dirty.set(true); this.serverIds.set(value); }
+  setTeam(value: number | null) { this.dirty.set(true); this.teamSelection.set(value); }
+  requestClose() {
+    if (this.dirty() && !window.confirm('Hay cambios sin guardar. ¿Quieres descartarlos?')) return;
+    this.close();
+  }
 
-  save(form: NgForm) {
-    if (form.invalid || !this.canEdit()) return;
+  private payload() {
     const properties = Object.fromEntries(this.columns.flatMap(field => {
       const current = this.form()[field.key];
       if (field.type === 'password' && !current || current === undefined ||
           this.resource === 'squads' && this.item() && field.key === 'teamId' ||
-          this.item() && this.resource === 'users' && current === this.item()?.[field.key]) return [];
+          field.key === 'googleSubject' && !current && !this.item()?.[field.key]) return [];
       if (field.type === 'datetime-local') return [[field.key, current ? utcInstant(new Date(String(current))) : null]];
       return [[field.key, field.key === 'googleSubject' ? current || null : current]];
     }));
-    const payload = {
+    return {
       ...properties,
       ...(this.resource === 'teams' ? { gameIds: this.gameIds() } : {}),
       ...(this.membershipResource ? { serverIds: this.serverIds() } : {}),
       ...(this.resource === 'announcements' ? { teamId: this.teamSelection() } : {}),
     };
+  }
+
+  save(form: NgForm) {
+    if (form.invalid || !this.canEdit()) return;
+    const values: Record<string, Value | undefined> = this.payload();
+    const payload = this.item() ? delta(this.baseline, values) : values;
+    if (!Object.keys(payload).length) { this.close(); return; }
     this.run(this.api.send(this.item() ? 'PATCH' : 'POST', this.path(), payload), () => this.ref.close(true));
   }
 
   remove() { this.run(this.api.send('DELETE', this.path()), () => this.ref.close(true)); }
+
+  isSelf() { return sameId(this.item()?.id, this.session.user()?.id); }
+
+  changePassword() {
+    if (!this.item() || this.newPassword.length < 12 || this.newPassword.length > 72 || (this.isSelf() && !this.currentPassword)) return;
+    this.passwordBusy.set(true);
+    this.passwordError.set('');
+    this.api.send('PATCH', this.path(), {
+      password: this.newPassword,
+      ...(this.isSelf() ? { currentPassword: this.currentPassword } : {}),
+    }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: () => { this.passwordBusy.set(false); this.passwordOpen.set(false); this.currentPassword = this.newPassword = ''; this.changed = true; },
+      error: error => { this.passwordBusy.set(false); this.passwordError.set(apiError(error)); },
+    });
+  }
 
   markRead() {
     this.run(this.api.send<{ seenAt: string }>('PUT', this.path() + '/read'), result => {

@@ -1,4 +1,4 @@
-export type CatalogKind = 'game-type' | 'game' | 'map' | 'event-type' | 'server';
+export type CatalogKind = 'game-type' | 'game' | 'map' | 'event-type' | 'server' | 'difficulty';
 
 export interface CatalogEntry {
   id: number;
@@ -14,4 +14,5 @@ export const catalogLabels: Record<CatalogKind, string> = {
   map: 'Mapas',
   'event-type': 'Tipos de evento',
   server: 'Servidores / salas',
+  difficulty: 'Dificultades',
 };

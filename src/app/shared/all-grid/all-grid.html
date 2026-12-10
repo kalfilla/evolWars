@@ -1,5 +1,5 @@
 <div class="grid-scroll" tabindex="0" role="region" [attr.aria-label]="label()">
-  <table [class.highlight-header]="highlightHeader()">
+  <table>
     <thead>
       <tr>
         @for (header of headers(); track $index) { <th scope="col">{{header}}</th> }
@@ -7,17 +7,21 @@
       </tr>
     </thead>
     <tbody>
-      @for (row of rows(); track identify()(row)) {
-        <tr [class.interactive]="!!actions()" (click)="actions() && activate.emit(row)">
-          <ng-container [ngTemplateOutlet]="cells()" [ngTemplateOutletContext]="{ $implicit: row }" />
-          @if (actions(); as template) {
-            <td class="actions-cell">
-              <div class="grid-actions icon-actions" (click)="$event.stopPropagation()">
-                <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="{ $implicit: row }" />
-              </div>
-            </td>
-          }
-        </tr>
+      @for (entry of displayRows(); track entry.key) {
+        @if (entry.type === 'group') {
+          <tr class="grid-group-heading"><th scope="rowgroup" [attr.colspan]="columnCount()">{{entry.label}}</th></tr>
+        } @else {
+          <tr [class.interactive]="!!actions()" (click)="actions() && activate.emit(entry.value)">
+            <ng-container [ngTemplateOutlet]="cells()" [ngTemplateOutletContext]="{ $implicit: entry.value, index: $index }" />
+            @if (actions(); as template) {
+              <td class="actions-cell">
+                <div class="grid-actions icon-actions" (click)="$event.stopPropagation()">
+                  <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="{ $implicit: entry.value }" />
+                </div>
+              </td>
+            }
+          </tr>
+        }
       } @empty {
         <tr>
           <td class="empty-cell" [attr.colspan]="columnCount()">

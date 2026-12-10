@@ -5,10 +5,11 @@ import { MatMenuModule } from '@angular/material/menu';
 import { Role, Session } from '../api';
 import { Preferences } from '../preferences';
 import { Icon, IconName } from '../icon';
+import { ActionButton } from '../shared/action-button/action-button';
 
 @Component({
   selector: 'ew-site-header',
-  imports: [RouterLink, RouterLinkActive, MatButtonModule, MatMenuModule, Icon],
+  imports: [RouterLink, RouterLinkActive, MatButtonModule, MatMenuModule, Icon, ActionButton],
   templateUrl: './site-header.html',
   styleUrl: './site-header.css',
 })

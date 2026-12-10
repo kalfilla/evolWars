@@ -75,7 +75,7 @@ final class MembershipController extends AbstractController
                 return new Response(null, 204);
             }
             if (!$user->active) {
-                throw new ConflictHttpException('No se puede incorporar una cuenta inactiva.');
+                throw new ConflictHttpException('An inactive account cannot be added.');
             }
 
             $data = Input::body($request);
@@ -83,10 +83,10 @@ final class MembershipController extends AbstractController
             $role = Input::choice($data['role'] ?? null, 'role', array_keys(ScopeVoter::RANK));
             $invite = Input::boolean($data['invite'] ?? false, 'invite');
             if ($invite && $membership?->state === 'active') {
-                throw new ConflictHttpException('La persona ya pertenece al grupo.');
+                throw new ConflictHttpException('The user already belongs to this group.');
             }
             if ($role === 'war-arranger' && $group instanceof Team && $this->em->getRepository(Squad::class)->count(['team' => $group])) {
-                throw new BadRequestHttpException('war-arranger se asigna a un squad o a un team independiente.');
+                throw new BadRequestHttpException('war-arranger can only be assigned to a squad or a standalone team.');
             }
             if (ScopeVoter::RANK[$role] >= ScopeVoter::RANK['admin']) {
                 $this->denyAccessUnlessGranted('poseer', $group);

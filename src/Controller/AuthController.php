@@ -32,7 +32,7 @@ final class AuthController extends AbstractController
         $remember = Input::boolean($data['remember'] ?? $data['rememberMe'] ?? false, 'remember');
         $user = $this->em->getRepository(User::class)->findOneBy(['username' => $username]);
         if (strlen($password) > 72 || !$user || !$user->active || !$user->password || !$this->hasher->isPasswordValid($user, $password)) {
-            throw new UnauthorizedHttpException('Bearer', 'Usuario o contraseña incorrectos.');
+            throw new UnauthorizedHttpException('Bearer', 'The username or password is incorrect.');
         }
         if ($this->hasher->needsRehash($user)) {
             $user->password = $this->hasher->hashPassword($user, $password);
@@ -52,7 +52,7 @@ final class AuthController extends AbstractController
         $subject = $google->subject(Input::text($data['idToken'] ?? null, 'idToken', 8192));
         $user = $this->em->getRepository(User::class)->findOneBy(['googleSubject' => $subject, 'active' => true]);
         if (!$user) {
-            throw new UnauthorizedHttpException('Bearer', 'La identidad no está vinculada a ninguna cuenta activa.');
+            throw new UnauthorizedHttpException('Bearer', 'This identity is not linked to an active account.');
         }
 
         $response = $this->tokens($user, $remember);
@@ -81,7 +81,7 @@ final class AuthController extends AbstractController
                 return new Response(null, 204);
             }
             if (!$token || $token->expiresAt <= Dates::now() || !$token->user->active) {
-                throw new UnauthorizedHttpException('Bearer', 'La sesión ya no se puede renovar.');
+                throw new UnauthorizedHttpException('Bearer', 'This session can no longer be refreshed.');
             }
 
             $this->em->remove($token);

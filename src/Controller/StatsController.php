@@ -2,22 +2,23 @@
 
 namespace App\Controller;
 
-use App\Domain\{Input, Resources, Visibility};
+use App\Domain\{ Input, MatchAnalytics, Resources, Visibility};
 use App\Entity\{Attendance, Event, PlayerResult, Squad, Team, User};
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\{JsonResponse, Request};
 use Symfony\Component\Routing\Attribute\Route;
 
+/** Builds permission-scoped event summaries, player rankings, match history, and individual trends. */
 final class StatsController extends AbstractController
 {
     #[Route('/api/stats/{scope}/{id}', requirements: ['scope' => 'users|squads|teams', 'id' => '\d+'], methods: ['GET'])]
-    public function stats(string $scope, int $id, Request $request, Resources $resources, EntityManagerInterface $em): JsonResponse
+    public function stats(string $scope, int $id, Request $request, Resources $resources, EntityManagerInterface $em, MatchAnalytics $analytics): JsonResponse
     {
         $subject = $resources->find(Resources::CLASSES[$scope], $id);
         $this->denyAccessUnlessGranted('ver', $subject);
         $params = $request->query->all();
-        Input::only($params, ['start', 'end', 'type', 'squadId', 'teamId']);
+        Input::only($params, ['start', 'end', 'type', 'squadId', 'teamId', 'gameId', 'mode', 'minimumPercent', 'compareUserId']);
 
         $query = $em->getRepository(Event::class)->createQueryBuilder('r')
             ->leftJoin('r.squad', 'statsSquad')
@@ -38,9 +39,22 @@ final class StatsController extends AbstractController
             $query->andWhere('r.squad = :subject')->setParameter('subject', $subject);
         }
 
+        if (isset($params['gameId'])) {
+            $query->andWhere('IDENTITY(r.game) = :gameId')->setParameter('gameId', Input::queryInt($params['gameId'], 'gameId', 2147483647));
+        }
+        $mode = Input::choice($params['mode'] ?? 'all', 'mode', ['official', 'pcw', 'all']);
+        if ($mode === 'official') {
+            $query->andWhere("(r.matchMode = 'official' OR (r.matchMode IS NULL AND r.type = 'war'))");
+        } elseif ($mode === 'pcw') {
+            $query->andWhere("r.matchMode = 'pcw'");
+        }
+        $minimum = Input::queryInt($params['minimumPercent'] ?? '30', 'minimumPercent', 100, 0);
+        $comparison = isset($params['compareUserId']) && $subject instanceof User
+            ? Input::queryInt($params['compareUserId'], 'compareUserId', 2147483647) : null;
+
         $eligible = (clone $query)->select('COUNT(r.id)');
         $attendance = (clone $query)->join(Attendance::class, 'a', 'WITH', 'a.event = r')
-            ->select("COUNT(a.status) AS responses", "SUM(CASE WHEN a.status = 'confirmed' THEN 1 ELSE 0 END) AS confirmed")
+            ->select("SUM(CASE WHEN a.status IN ('confirmed', 'declined') THEN 1 ELSE 0 END) AS responses", "SUM(CASE WHEN a.status = 'confirmed' THEN 1 ELSE 0 END) AS confirmed")
             ->addSelect("SUM(CASE WHEN a.status = 'declined' THEN 1 ELSE 0 END) AS declined");
         $players = (clone $query)->join(PlayerResult::class, 'p', 'WITH', 'p.event = r')
             ->select('COUNT(p.id) AS appearances', 'SUM(p.frags) AS frags', 'SUM(p.deaths) AS deaths');
@@ -71,6 +85,8 @@ final class StatsController extends AbstractController
         $summary['fragDeathRatio'] = $summary['deaths'] ? $summary['frags'] / $summary['deaths'] : null;
         $summary['fragDifference'] = $summary['frags'] - $summary['deaths'];
 
-        return $this->json(['scope' => $scope, 'id' => $id] + $summary);
+        $detail = $analytics->calculate($query, $subject instanceof User ? $subject->id : null, $comparison, $minimum);
+
+        return $this->json(['scope' => $scope, 'id' => $id] + $detail + $summary);
     }
 }

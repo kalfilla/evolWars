@@ -1,13 +1,23 @@
-# Changelog de evolWars
-
 ## [3.0.0]
 
-- Aplicación Angular y API REST con Symfony y Doctrine.
-- Teams independientes, squads y conversiones que conservan permisos y resultados.
-- Eventos y series periódicas, asistencias y suscripciones de calendario.
-- Maestros de tipos de juego, juegos, mapas, tipos de evento y servidores.
-- Perfil con recorte de avatar, datos personales y preferencias por usuario.
-- Documentación de la API con OpenAPI y Swagger UI.
+- [ADD] Aplicación Angular y API REST con Symfony y Doctrine.
+- [ADD] Teams independientes, squads y conversiones que conservan permisos y resultados.
+- [ADD] Eventos y series periódicas, asistencias y suscripciones de calendario.
+- [ADD] Maestros de tipos de juego, juegos, mapas, tipos de evento y servidores.
+- [ADD] Perfil con recorte de avatar, datos personales y preferencias por usuario.
+- [ADD] Documentación de la API con OpenAPI y Swagger UI.
+- [ADD] Modales con cabecera compartida, cierre confirmado y acciones coherentes; formularios con títulos y secciones unificados.
+- [ADD] Vista de calendario con contraste amarillo, agrupación del listado por día, juego, team o squad y preferencia de vista sincronizada en los ajustes de usuario.
+- [ADD] evolStats con clasificación, historial de resultados y gráfica de evolución por jugador.
+- [ADD] Dificultad como maestro asociado a eventos.
+- [FIX] Validación y normalización de intervalos de fecha.
+- [ADD] Changelog Markdown cargado bajo demanda y mensajes de error de API documentados en inglés.
+- [ADD] Logo de cabecera como texto con la fuente LVDC-Common2 y navegación y acciones del header en amarillo.
+- [FIX] Etiqueta `evolStats` corregida y ejecución agrupada documentada.
+- [FIX] Colores de FullCalendar ajustados para los temas claro y oscuro y selección del header redondeada.
+- [ADD] Modales migrados al diálogo compartido y componentes comunes separados en HTML y CSS.
+- [FIX] Botones de acción con separación visible y consistente entre icono y texto.
+- [FIX] Variables compartidas de tipografía, interlineado, espaciado, radios, controles y superficies para mantener la misma escala entre componentes y densidades.
 
 ## Historial de v1 y v2
 

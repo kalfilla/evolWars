@@ -1,7 +1,7 @@
 import { Component, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -9,15 +9,18 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { Subscription } from 'rxjs';
 import { Api, Id, Role, User, apiError } from '../api';
 import { Icon } from '../icon';
+import { ActionButton } from '../shared/action-button/action-button';
+import { Dialog } from '../shared/dialog/dialog';
 
 type Member = { userId: Id; username: string; role: Role; state: 'active' | 'invited' };
 
 @Component({
-  imports: [FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule, Icon],
+  imports: [FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule, Icon, ActionButton, Dialog],
   templateUrl: './group-members.html',
 })
 export class GroupMembers {
   private readonly api = inject(Api);
+  private readonly ref = inject(MatDialogRef<GroupMembers>);
   protected readonly data = inject<{ path: string; title: string; editable: boolean; owner: boolean; standalone?: boolean }>(MAT_DIALOG_DATA);
   protected readonly members = signal<Member[]>([]);
   protected readonly results = signal<User[]>([]);
@@ -26,6 +29,7 @@ export class GroupMembers {
   protected readonly searching = signal(false);
   protected readonly error = signal('');
   protected role: Role = 'member';
+  protected close() { this.ref.close(); }
 
   protected get roles(): Role[] {
     const roles: Role[] = ['member'];

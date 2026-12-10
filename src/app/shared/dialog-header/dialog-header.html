@@ -1,0 +1,5 @@
+<header class="dialog-heading" [class]="variant()">
+  <h2 mat-dialog-title>{{title()}}</h2>
+  <div class="dialog-heading-actions"><ng-content /></div>
+  <ew-action-button icon="close" label="Cerrar diálogo" tooltip="Cerrar" (activate)="close.emit($event)" />
+</header>

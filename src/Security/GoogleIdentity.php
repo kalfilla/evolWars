@@ -12,7 +12,7 @@ final class GoogleIdentity
     public function subject(string $token): string
     {
         if ($this->clientId === '') {
-            throw new ServiceUnavailableHttpException(null, 'El acceso con Google no está configurado.');
+            throw new ServiceUnavailableHttpException(null, 'Google sign-in is not configured.');
         }
 
         try {
@@ -25,7 +25,7 @@ final class GoogleIdentity
             || (isset($claims['azp']) && $claims['azp'] !== $this->clientId)
             || !is_string($claims['sub'] ?? null) || $claims['sub'] === ''
             || ($claims['exp'] ?? 0) <= time()) {
-            throw new UnauthorizedHttpException('Bearer', 'El token de identidad de Google no es válido.');
+            throw new UnauthorizedHttpException('Bearer', 'The Google identity token is invalid.');
         }
 
         return $claims['sub'];

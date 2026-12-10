@@ -9,6 +9,7 @@ export interface Membership { teamId?: Id | null; squadId?: Id | null; role: Rol
 export interface UserSettings {
   theme?: 'light' | 'dark';
   density?: 'compact' | 'standard' | 'comfortable';
+  eventsView?: 'list' | 'calendar';
 }
 export interface User {
   id: Id;
@@ -151,6 +152,10 @@ export class Session {
       (teamId != null && membership.squadId == null && sameId(membership.teamId, teamId) &&
         (squadId == null ? membership.role !== 'member' : ['admin', 'owner'].includes(membership.role))),
     );
+  }
+
+  ownsScope(squadId?: Id | null, teamId?: Id | null) {
+    return !!this.user()?.memberships?.some(m => m.role === 'owner' && (sameId(m.squadId, squadId) || (m.squadId == null && sameId(m.teamId, teamId))));
   }
 
   mayOrganize() {

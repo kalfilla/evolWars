@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { AllGrid } from './shared/all-grid/all-grid';
+import { ActionButton } from './shared/action-button/action-button';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -8,10 +9,9 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Api, apiError } from './api';
 import { CatalogEntry, CatalogKind, catalogLabels } from './catalog';
-import { Icon } from './icon';
 
 @Component({
-  imports: [AllGrid, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule, Icon],
+  imports: [AllGrid, ActionButton, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule],
   templateUrl: './masters.html',
 })
 export class Masters {

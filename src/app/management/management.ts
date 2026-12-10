@@ -1,5 +1,6 @@
 import { Component, effect, inject, signal } from '@angular/core';
 import { AllGrid } from '../shared/all-grid/all-grid';
+import { ActionButton } from '../shared/action-button/action-button';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
@@ -16,7 +17,7 @@ import { RecordItem, Resource, Value, fields, itemTitle, resourcePath } from './
 import { RecordDetail } from './record-detail';
 
 @Component({
-  imports: [AllGrid, RouterLink, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule, Icon],
+  imports: [AllGrid, ActionButton, RouterLink, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule, Icon],
   templateUrl: './management.html',
 })
 export class Management {

@@ -14,6 +14,7 @@ const paths = {
   moon: 'M20.9 13.3A9 9 0 0 1 10.7 3.1a9 9 0 1 0 10.2 10.2Z',
   menu: 'M3 6h18M3 12h18M3 18h18',
   edit: 'm4 16-1 5 5-1L21 7l-4-4zm10-10 4 4',
+  copy: 'M8 8h12v13H8zM4 16H3V3h13v1',
   login: 'M12 3h7v18h-7m-2-14 5 5-5 5m5-5H3',
   logout: 'M9 21H4V3h5m5 4 5 5-5 5m5-5H9',
   up: 'm6 11 6-6 6 6m-6-6v15',
@@ -26,6 +27,8 @@ const paths = {
   convert: 'M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4',
   view: 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
   list: 'M4 5h16M4 12h16M4 19h16',
+  collapse: 'm6 9 6 6 6-6',
+  expand: 'm6 15 6-6 6 6',
   check: 'm4 12 5 5L20 6',
   clock: 'M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
   history: 'M3 11a9 9 0 1 1 2 7m-2-2v-5h5m4-4v5l3 2',
@@ -39,14 +42,15 @@ const paths = {
   mail: 'M3 5h18v14H3zm0 1 9 7 9-7',
   search: 'm16 16 5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0z',
   image: 'M3 4h18v16H3zm0 13 5-5 4 4 3-3 6 6M16 8h1',
+  key: 'M21 2l-2 2m-6.2 6.2a5 5 0 1 1-7.1 0 5 5 0 0 1 7.1 0ZM14 10l7-7m-3 3 3 3',
 } as const;
 
 export type IconName = keyof typeof paths;
 
 @Component({
   selector: 'ew-icon',
-  template: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="paths[name()]"/></svg>',
-  styles: ':host { display:inline-flex; flex:none; width:var(--icon-size); height:var(--icon-size); vertical-align:middle } svg { display:block; width:100%; height:100% }',
+  templateUrl: './icon.html',
+  styleUrl: './icon.css',
 })
 export class Icon {
   readonly name = input.required<IconName>();

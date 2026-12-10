@@ -13,11 +13,38 @@
       <mat-form-field><mat-label>Tipo</mat-label><mat-select name="type" [(ngModel)]="type">
         <mat-option value="">Todos</mat-option><mat-option value="war">War</mat-option><mat-option value="training">Entrenamiento</mat-option><mat-option value="other">Otro</mat-option>
       </mat-select></mat-form-field>
-      <button matButton="outlined" [disabled]="busy() || subject == null">Consultar</button>
+      <ew-action-button icon="search" label="Consultar estadísticas" text="Consultar" appearance="outlined" type="submit" [disabled]="busy() || subject == null" />
     </form>
     @if (error()) { <p class="error" role="alert">{{error()}}</p> }
     @if (result(); as result) {
       <ew-all-grid label="Estadísticas" [rows]="[result]" [headers]="headers" [cells]="cells" />
+      @if (result.scope === 'users' && result.evolution.length) {
+        <section class="stats-evolution form-section" aria-labelledby="player-evolution-heading">
+          <h2 id="player-evolution-heading">Evolución por partido</h2>
+          <div class="row stats-legend"><span class="frags-legend">Bajas</span><span class="deaths-legend">Muertes</span></div>
+          <svg class="stats-chart" viewBox="0 0 1000 200" role="img" aria-label="Evolución de bajas y muertes del jugador">
+            <polyline class="stats-line frags-line" [attr.points]="chart('frags')" />
+            <polyline class="stats-line deaths-line" [attr.points]="chart('deaths')" />
+          </svg>
+          <div class="stats-timeline">
+            @for (match of result.evolution; track match.eventId) {
+              <div><strong>{{match.title}}</strong><span>{{match.date | date:'shortDate'}} · {{match.frags}} / {{match.deaths}}</span>
+                @if (match.roundsWon != null) { <small>{{match.roundsWon}} – {{match.roundsLost}}</small> }
+              </div>
+            }
+          </div>
+        </section>
+      }
+      @if (result.ranking.length) {
+        <section class="form-section"><h2>Clasificación de jugadores</h2>
+          <ew-all-grid label="Clasificación" [rows]="result.ranking" [headers]="rankingHeaders" [cells]="rankingCells" />
+        </section>
+      }
+      @if (result.matches.length) {
+        <section class="form-section"><h2>Historial de encuentros</h2>
+          <ew-all-grid label="Encuentros con resultado" [rows]="result.matches" [headers]="matchHeaders" [cells]="matchCells" />
+        </section>
+      }
     } @else if (busy()) { <p role="status">Cargando estadísticas…</p> }
   </section>
 </div>
@@ -26,4 +53,10 @@
   <td>{{result.wins}}</td><td>{{result.losses}}</td><td>{{result.draws}}</td>
   <td>{{percent(result.confirmationRatio)}}</td><td>{{percent(result.participationRatio)}}</td><td>{{percent(result.winRatio)}}</td>
   <td>{{result.appearances}}</td><td>{{result.frags}}</td><td>{{result.deaths}}</td>
+</ng-template>
+<ng-template #rankingCells let-row let-index="index">
+  <td>{{index + 1}}</td><td>{{row.username}}</td><td>{{row.frags}}</td><td>{{row.deaths}}</td><td>{{row.difference}}</td><td>{{row.ratio | number:'1.2-2'}}</td><td>{{row.appearances}}</td>
+</ng-template>
+<ng-template #matchCells let-match>
+  <td>{{match.date | date:'short'}}</td><td>{{match.title}}</td><td>{{match.type}}</td><td>{{match.roundsWon}} – {{match.roundsLost}}</td>
 </ng-template>

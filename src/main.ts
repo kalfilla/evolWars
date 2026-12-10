@@ -1,6 +1,8 @@
 import { DateAdapter, MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
 import { MatDatepickerIntl } from '@angular/material/datepicker';
 import { LOCALE_ID, inject } from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import localeEs from '@angular/common/locales/es';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { CanActivateFn, Router, Routes, provideRouter, withInMemoryScrolling } from '@angular/router';
@@ -9,6 +11,8 @@ import { App } from './app/app';
 import { Session, bearer } from './app/api';
 import { eventPickerProviders } from './app/events/event-picker.providers';
 import { MondayDateAdapter } from './app/dates';
+
+registerLocaleData(localeEs);
 
 const loggedIn: CanActivateFn = (_route, state) => {
   const router = inject(Router);

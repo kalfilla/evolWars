@@ -1,6 +1,7 @@
-<h2 mat-dialog-title>{{data.action === 'delete' ? 'Eliminar' : 'Convertir'}} {{data.name}}</h2>
 <form #form="ngForm" (ngSubmit)="submit()">
-  <mat-dialog-content class="stack">
+  <ew-dialog [title]="(data.action === 'delete' ? 'Eliminar' : 'Convertir') + ' ' + data.name"
+    [showFooter]="true" (close)="close(form)">
+  <ng-container dialog-content>
     @switch (data.action) {
       @case ('delete') { <p>¿Eliminar {{data.name}}?</p> }
       @case ('demote') {
@@ -13,9 +14,10 @@
       }
     }
     @if (error()) { <p class="error" role="alert">{{error()}}</p> }
-  </mat-dialog-content>
-  <mat-dialog-actions align="end">
-    <button matButton type="button" mat-dialog-close>Cancelar</button>
-    <button matButton="filled" [disabled]="busy() || form.invalid">Confirmar</button>
-  </mat-dialog-actions>
+  </ng-container>
+  <ng-container dialog-actions>
+    <ew-action-button icon="close" label="Cancelar" text="Cancelar" type="button" (activate)="close(form)" />
+    <ew-action-button icon="check" label="Confirmar" text="Confirmar" appearance="filled" tone="success" [disabled]="busy() || form.invalid" type="submit" />
+  </ng-container>
+  </ew-dialog>
 </form>

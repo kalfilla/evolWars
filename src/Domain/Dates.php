@@ -13,7 +13,7 @@ final class Dates
     public static function parse(mixed $value): DateTimeImmutable
     {
         if (!is_string($value) || !preg_match('/'.self::PATTERN.'/D', $value)) {
-            throw new BadRequestHttpException('Indica la fecha en ISO 8601 con zona horaria explícita.');
+            throw new BadRequestHttpException('Provide a date in ISO 8601 format with an explicit time zone.');
         }
 
         try {
@@ -24,7 +24,7 @@ final class Dates
         } catch (\Exception) {
         }
 
-        throw new BadRequestHttpException('La fecha no es válida.');
+        throw new BadRequestHttpException('The date is invalid.');
     }
 
     public static function utc(DateTimeImmutable $date): DateTimeImmutable

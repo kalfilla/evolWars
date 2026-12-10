@@ -1,3 +1,4 @@
+import { ActionButton } from './shared/action-button/action-button';
 import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { Api, Id, Membership, Session, apiError } from './api';
@@ -6,7 +7,7 @@ interface Invitation extends Membership { id: Id }
 
 @Component({
   selector: 'ew-invitations',
-  imports: [MatButtonModule],
+  imports: [ActionButton, MatButtonModule],
   templateUrl: './invitations.html',
 })
 export class Invitations {

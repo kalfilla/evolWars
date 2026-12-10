@@ -1,3 +1,4 @@
+import { ActionButton } from './shared/action-button/action-button';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -8,10 +9,11 @@ import { Preferences } from './preferences';
 import { MatInputModule } from '@angular/material/input';
 import { finalize } from 'rxjs';
 import { Api, Session, User, apiError } from './api';
+import { delta } from './delta';
 import { Icon } from './icon';
 
 @Component({
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, RouterLink, Icon],
+  imports: [ActionButton, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, RouterLink, Icon],
   templateUrl: './profile.html',
   styleUrl: './profile.css',
 })
@@ -47,6 +49,7 @@ export class Profile {
     steamId: this.user.steamId ?? '',
     description: this.user.description ?? '',
   };
+  private baseline = { displayName: this.displayName, email: this.email, ...this.details };
   protected level = this.user.globalRole;
   protected currentPassword = '';
   protected password = '';
@@ -136,19 +139,19 @@ export class Profile {
     }
     const avatar = this.editing() ? this.preview().nativeElement.toDataURL('image/jpeg', .88) : this.avatar();
     const update = {
-      displayName: this.displayName,
-      email: this.email,
-      ...this.details,
+      ...delta(this.baseline, { displayName: this.displayName, email: this.email, ...this.details }),
       ...(this.avatarChanged || this.editing() ? { avatar } : {}),
       ...(this.password ? { password: this.password, ...(this.session.user()?.hasPassword ? { currentPassword: this.currentPassword } : {}) } : {}),
       ...(this.canEditLevel() && this.level !== this.session.user()?.globalRole ? { globalRole: this.level } : {}),
     };
+    if (!Object.keys(update).length || update.avatar === this.session.user()?.avatar && Object.keys(update).length === 1 && 'avatar' in update) return;
     this.busy.set(true);
     this.message.set('');
     this.api.send<User>('PATCH', 'users/' + encodeURIComponent(this.session.user()!.id), update)
       .pipe(finalize(() => this.busy.set(false))).subscribe({
         next: user => {
           this.session.user.update(current => ({ ...current, ...user }));
+          this.baseline = { displayName: this.displayName, email: this.email, ...this.details };
           this.avatar.set(user.avatar ?? null);
           this.avatarChanged = false;
           this.currentPassword = this.password = this.passwordConfirmation = '';

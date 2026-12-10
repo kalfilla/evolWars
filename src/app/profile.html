@@ -17,10 +17,10 @@
       </div>
       <label><ew-icon name="image" /> Subir foto <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" (change)="choose($event)"></label>
       @if (editing()) {
-        <button matButton type="button" (click)="stopEditing()">Cancelar recorte</button>
+        <ew-action-button icon="close" label="Cancelar recorte" text="Cancelar recorte" type="button" (activate)="stopEditing()" />
       }
       @if (avatar() || editing()) {
-        <button matButton type="button" (click)="clearAvatar()">Quitar foto</button>
+        <ew-action-button icon="delete" label="Quitar foto" text="Quitar foto" type="button" (activate)="clearAvatar()" />
       }
     </section>
 
@@ -106,8 +106,8 @@
 
     @if (message()) { <p role="status">{{message()}}</p> }
     <div class="row form-actions">
-      <button matButton="filled" [disabled]="busy() || loading() || profile.invalid">Guardar</button>
-      <a matButton routerLink="/">Cancelar</a>
+      <ew-action-button icon="check" label="Guardar perfil" text="Guardar" appearance="filled" tone="success" type="submit" [disabled]="busy() || loading() || profile.invalid" />
+      <ew-action-button icon="close" label="Cancelar" text="Cancelar" appearance="text" routerLink="/" />
     </div>
   </form>
 </section>

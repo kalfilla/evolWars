@@ -97,6 +97,14 @@ final class ApiTest extends WebTestCase
 
         $this->call('PUT', "$path/attendance", 200, ['status' => 'tentative'], $tokens['squad_member']);
         $this->call('PUT', "$path/attendance", 403, ['status' => 'confirmed'], $tokens['team_member']);
+        $past = $this->call('POST', '/api/events', 201, [
+            'startsAt' => '2021-12-01T10:00:00Z', 'endsAt' => '2021-12-01T11:00:00Z',
+        ] + $this->event($squad), $root);
+        $pastPath = '/api/events/'.$past['id'];
+        $this->call('PATCH', $pastPath, 403, ['title' => 'Denied for scoped admin'], $tokens['squad_admin']);
+        $this->call('PATCH', $pastPath, 403, ['title' => 'Denied for war arranger'], $tokens['squad_war_arranger']);
+        $this->call('PATCH', $pastPath, 200, ['title' => 'Updated by global admin'], $tokens['global_admin']);
+        $this->call('PATCH', $pastPath, 200, ['title' => 'Updated by superadmin'], $root);
         $outsider = $this->call('GET', '/api/auth/me', 200, token: $tokens['outsider'])['id'];
         $this->call('PUT', "/api/teams/$team/memberships/$outsider", 400, ['role' => 'war-arranger'], $root);
         $this->call('PUT', "/api/squads/$squad/memberships/$outsider", 200, ['role' => 'member', 'invite' => true], $root);
@@ -248,7 +256,8 @@ final class ApiTest extends WebTestCase
         self::assertSame(7, $this->call('GET', "$path/result", 200, token: $member)['players'][0]['frags']);
         self::assertSame(1, $this->call('GET', "/api/stats/teams/$team", 200, token: $member)['wins']);
         $this->call('GET', $path, 403, token: $outsider);
-        $this->call('PATCH', $path, 200, ['description' => 'Ya en el team independiente'], $organizer);
+        $this->call('PATCH', $path, 403, ['description' => 'Denied after the event ended'], $organizer);
+        $this->call('PATCH', $path, 200, ['description' => 'Edited by a global administrator'], $root);
 
         $target = $this->call('POST', '/api/teams', 201, ['name' => "$name destino"], $root)['id'];
         $inherited = $this->login('team_admin')['accessToken'];
@@ -256,7 +265,8 @@ final class ApiTest extends WebTestCase
         $this->call('PUT', "/api/teams/$target/memberships/$adminId", 200, ['role' => 'admin'], $root);
         $squad = $this->call('POST', "$teamPath/convert-to-squad", 201, ['teamId' => $target], $root)['id'];
         $this->call('GET', $teamPath, 404, token: $root);
-        $this->call('PATCH', $path, 200, ['description' => 'Permiso heredado'], $inherited);
+        $this->call('PATCH', $path, 403, ['description' => 'Scoped team admins cannot edit past events'], $inherited);
+        $this->call('PATCH', $path, 200, ['description' => 'Past event updated globally'], $root);
         $promoted = $this->call('POST', "/api/squads/$squad/convert-to-team", 201, ['name' => "$name independiente"], $root)['id'];
         $this->call('PATCH', "/api/teams/$promoted", 200, ['name' => "$name final"], $inherited);
         self::assertSame($promoted, $this->call('GET', $path, 200, token: $member)['teamId']);

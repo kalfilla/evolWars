@@ -24,7 +24,7 @@ final class TeamConversionController extends AbstractController
         $data = Input::body($request);
         Input::only($data, ['name', 'teamId', 'squadId']);
         if (array_key_exists('squadId', $data)) {
-            throw new ConflictHttpException('La conversión requiere un squad nuevo.');
+            throw new ConflictHttpException('Conversion requires a new squad.');
         }
         $targetId = Input::number($data['teamId'] ?? $id, 'teamId', min: 1);
         $target = $targetId === $id ? $source : $this->resources->find(Team::class, $targetId);
@@ -41,16 +41,16 @@ final class TeamConversionController extends AbstractController
             $squads = $this->em->getRepository(Squad::class);
             $members = $this->em->getRepository(Membership::class);
             if ($squads->count(['team' => $source])) {
-                throw new ConflictHttpException('Solo se puede convertir un team independiente.');
+                throw new ConflictHttpException('Only a standalone team can be converted.');
             }
             if ($source !== $target && ($this->em->getRepository(Event::class)->count(['team' => $target])
                 || $members->count(['team' => $target, 'role' => 'war-arranger']))) {
-                throw new ConflictHttpException('Convierte primero el historial y los permisos del team de destino en un squad.');
+                throw new ConflictHttpException('Convert the destination team history and permissions into a squad first.');
             }
             $squad = new Squad();
             $squad->name = Input::text($data['name'] ?? $source->name, 'name', 100);
             if ($squads->findOneBy(['name' => $squad->name])) {
-                throw new ConflictHttpException('Ya existe un squad con ese nombre.');
+                throw new ConflictHttpException('A squad with this name already exists.');
             }
             $squad->team = $target;
             if ($source !== $target) {
@@ -103,7 +103,7 @@ final class TeamConversionController extends AbstractController
             if ($team) {
                 if ($team !== $parent || count($parentMembers) !== count($inherited)
                     || $this->em->getRepository(Squad::class)->count(['team' => $parent]) !== 1) {
-                    throw new ConflictHttpException('Ya existe un team con ese nombre. Elige un nombre para el nuevo team.');
+                    throw new ConflictHttpException('A team with this name already exists. Choose a different name for the new team.');
                 }
             } else {
                 $team = new Team();

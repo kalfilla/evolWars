@@ -33,7 +33,7 @@ final class OpenSeries
         $start = isset($params['start']) ? Dates::utc(Dates::parse($params['start'])) : ($end ?? $now)->modify('-6 months');
         $end ??= $start->modify('+1 year');
         if ($end > $start->modify('+5 years')) {
-            throw new \Symfony\Component\HttpKernel\Exception\BadRequestHttpException('Consulta un intervalo máximo de cinco años.');
+            throw new \Symfony\Component\HttpKernel\Exception\BadRequestHttpException('Query a range of no more than five years.');
         }
         if ($end <= $start) {
             return;
@@ -66,7 +66,7 @@ final class OpenSeries
                     $event->occurrenceAt = $event->startsAt = Dates::utc($date);
                     $event->endsAt = $event->startsAt->add($duration);
                     $event->status = $rule['published'] ? 'published' : 'draft';
-                    $event->roundsWon = $event->roundsLost = null;
+                    $event->roundsWon = $event->roundsLost = $event->roundHalves = null;
                     $event->revision = 1;
                     $event->updatedAt = Dates::now();
                     $this->em->persist($event);
@@ -88,6 +88,8 @@ final class OpenSeries
     {
         $interval = $rule['interval'] ?? 1;
         $days = $rule['weekdays'] ?? [];
+        $monthDays = $rule['monthDays'] ?? [];
+        $monthPosition = $rule['monthPosition'] ?? null;
         $weekStart = $origin->modify('monday this week')->setTime(0, 0);
         $fromLocal = $from->setTimezone($origin->getTimezone())->setTime(0, 0);
         $offset = max(0, (int) $origin->setTime(0, 0)->diff($fromLocal)->format('%r%a') - 1);
@@ -103,13 +105,21 @@ final class OpenSeries
             $week = intdiv((int) $weekStart->diff($date->setTime(0, 0))->days, 7);
             $month = ((int) $date->format('Y') - (int) $origin->format('Y')) * 12
                 + (int) $date->format('n') - (int) $origin->format('n');
+            $years = (int) $date->format('Y') - (int) $origin->format('Y');
             $weekday = in_array((int) $date->format('N'), $days ?: [(int) $origin->format('N')], true);
+            $position = intdiv((int) $date->format('j') - 1, 7) + 1;
+            $positionMatches = $monthPosition === -1
+                ? (int) $date->format('j') + 7 > (int) $date->format('t')
+                : $position === ($monthPosition ?? (intdiv((int) $origin->format('j') - 1, 7) + 1));
             $matches = match ($rule['frequency']) {
                 'weekly' => $week % $interval === 0 && $weekday,
                 'biweekly' => $week % ($interval * 2) === 0 && $weekday,
-                'monthly' => $month % $interval === 0 && ($days
-                    ? $weekday && intdiv((int) $date->format('j') - 1, 7) === intdiv((int) $origin->format('j') - 1, 7)
-                    : $date->format('j') === $origin->format('j')),
+                'monthly' => $month % $interval === 0 && ($monthPosition !== null || $days
+                    ? $weekday && $positionMatches
+                    : ($monthDays ? in_array((int) $date->format('j'), $monthDays, true) : $date->format('j') === $origin->format('j'))),
+                'yearly' => $years % $interval === 0 && ($monthPosition !== null || $days
+                    ? (int) $date->format('n') === (int) $origin->format('n') && $weekday && $positionMatches
+                    : $date->format('n-j') === $origin->format('n-j')),
             };
             if ($offset === 0 || $matches) {
                 yield $date;

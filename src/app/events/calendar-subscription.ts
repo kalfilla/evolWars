@@ -1,13 +1,15 @@
+import { ActionButton } from '../shared/action-button/action-button';
+import { Dialog } from '../shared/dialog/dialog';
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule } from '@angular/material/dialog';
+import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { finalize } from 'rxjs';
 import { Api, apiError } from '../api';
 
 @Component({
-  imports: [MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [ActionButton, Dialog, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule],
   templateUrl: './calendar-subscription.html',
   styleUrl: './calendar-subscription.css',
 })
@@ -22,7 +24,9 @@ export class CalendarSubscription {
   }
 
   private readonly api = inject(Api);
+  private readonly ref = inject(MatDialogRef<CalendarSubscription>);
   readonly generating = signal(false);
+  close() { this.ref.close(); }
 
   generate() {
     this.generating.set(true);

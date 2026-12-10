@@ -1,40 +1,57 @@
-# evolWars
+# evolWars v3 Agent Instructions
 
-## Alcance y comunicación
+## Scope and language
 
-- Responde en castellano de España. Si la petición es solo una consulta, contesta sin modificar archivos.
-- Conserva v1 como referencia histórica operativa. Trabaja sobre v2 cuando la tarea afecte a sus funcionalidades actuales.
-- Si se inicia v3, desarróllala en una carpeta nueva. El puerto `8080` está reservado para ella. Node.js está disponible en el entorno. La elección de Angular o de un backend Node queda abierta.
-- Si la documentación y el código discrepan, comprueba el comportamiento en las rutas y migraciones vigentes antes de aplicar una instrucción.
+- The active v3 application is in the repository root. Keep `evolWars_v1` and `evolWars_v2` unchanged; they are legacy references on ports 8081 and 8082. V3 uses port 8080.
+- Instructions and code comments for v3 are in English. Product labels and user-facing messages are in Spanish (Spain). API errors and OpenAPI descriptions are in English.
+- Use the product names consistently: **Teams**, **Squads**, **Eventos**, and **evolStats**. Do not use `evoStats`.
+- When documentation conflicts with the active code, check the routes, entities, migrations, and current UI before changing behavior.
 
-## Entorno y datos
+## Planning and execution
 
-- Usa el Dev Container existente con PHP 8.3, PostgreSQL 17 y Liquibase. v1 escucha en `8081` y v2 en `8082`.
-- Mantén separados los esquemas `legacy_v1` y `legacy_v2`. Cualifica las tablas con el esquema cuando haya ambigüedad, especialmente `ew_users`.
-- Añade los cambios de base de datos mediante nuevos *changesets* de Liquibase. Conserva intactos el volcado original y los *changesets* ya aplicados.
-- Preserva los datos históricos de v1, incluidos los registros con referencias incompletas. Deja como desconocidos los valores que el volcado no permite recuperar. Para trasladar usuarios a v2, define primero la correspondencia de niveles, equipos, rangos y escuadras.
+- Read the whole request and inspect the relevant code before editing.
+- For multi-part requests, form one plan covering dependencies, shared components, affected areas, and validation. Summarize the plan once, then implement related work in grouped batches; do not handle each sentence as a separate task or stop for approval unless approval is genuinely required.
+- Prefer a shared design or component solution over repeated screen-specific patches. Validate after a coherent batch, then iterate on concrete failures.
+- Keep progress updates concise and tied to meaningful milestones.
 
-## Desarrollo de v2
+## Architecture and data
 
-- Reutiliza el router y sus mapas de rutas web y API. Mantén la preparación de datos en `logic/`, las vistas en `screen/` y los modelos y DAO en `bd/`. Conserva los alias de las URL antiguas.
-- Usa PDO con consultas parametrizadas. Mantén el acceso a datos en los DAO y reutiliza la conexión compartida por petición. Para cambios ordinarios, sigue con esta estructura. La adopción de Laravel, Symfony o Doctrine sigue siendo una decisión pendiente.
-- Reutiliza Bootstrap y Bootstrap Icons locales. Usa JavaScript nativo y respeta la preferencia de tema claro u oscuro.
-- Conserva los flujos de autenticación. La web usa sesión PHP y cookie para «recordarme». La API usa tokens Bearer con renovación.
-- Aplica los permisos por ámbito. Los roles son `member`, `war-arranger`, `admin` y `owner`. El rol `war-arranger` solo se asigna en escuadras. Los administradores y propietarios de equipo heredan sus permisos en las escuadras del equipo. Los niveles administrativos globales tienen acceso a todos los ámbitos.
-- Conserva la confirmación individual de asistencia en los eventos de escuadra y el estado de lectura por usuario y su historial en los avisos.
+- V3 is an Angular SPA and stateless Symfony REST API in the repository root. Route `/api/*` to Symfony and serve the SPA from `/` on port 8080.
+- Use the existing Dev Container with PHP 8.6, PostgreSQL, Composer, and Node.js. Use Doctrine ORM and reversible Doctrine Migrations for the new v3 schema; do not use Liquibase for v3.
+- Keep the new database isolated from historical schemas `legacy_v1` and `legacy_v2`. Preserve historical data whose source values are unknown.
+- Store instants in UTC and accept/return API date-times as ISO 8601 with an explicit time zone. Validate event end times against start times.
+- The API uses JWT/OIDC, OpenAPI at `/api/doc.json`, and Swagger UI at `/api/doc`. Document CRUD operations under List, Read, Create, Update, Delete, and Other.
+- Enforce scoped permissions: `war-arranger` is assigned only to squads; team admins and owners inherit management permissions for their squads; global administrators manage every scope.
+- Use parameterized Doctrine queries. Add schema changes as new reversible migrations and never rewrite migrations that may already have run.
 
-## Pruebas antes de cerrar una tarea
+## Frontend architecture and design
 
-- Si has cambiado código, ejecuta las pruebas aplicables desde el Dev Container antes de dar la tarea por terminada.
-- Ejecuta `php -l <archivo>` para cada archivo PHP modificado.
-- Si el cambio afecta a los flujos de v1, ejecuta `python3 scripts/check-v1.py` desde la raíz con v1 y PostgreSQL en marcha y las migraciones aplicadas.
-- Si el cambio afecta a v2, comprueba el flujo modificado desde su ruta web o API. Si cambian los permisos, prueba un acceso permitido y otro denegado.
-- Si el cambio afecta a los datos, comprueba el efecto sobre los registros existentes.
-- Corrige los fallos causados por el cambio y repite las comprobaciones. Indica en el resumen qué has ejecutado, el resultado y el motivo concreto de cualquier comprobación pendiente.
+- Build reusable Angular components under `src/app/shared` and reuse them across screens instead of duplicating markup, behavior, or styles.
+- When creating or materially refactoring an application component, put its template and styles in separate external `.html` and `.css` (or `.scss`) files. Avoid inline component templates and styles.
+- Use the shared `ew-action-button`, `ew-all-grid`, and `ew-dialog` components as the standard controls. `ew-dialog` owns the shared header, content area, and optional footer/action slot; feature dialogs should project their content and actions into it instead of recreating dialog structure.
+- Use `ew-action-button` for icon-only and icon-plus-text actions. Keep icons centered and provide a clear, consistent gap between icon and label. Tooltips must be readable, opaque, and positioned so they do not obscure nearby controls.
+- Keep dialog close controls in the shared header. Ask for confirmation before closing or cancelling a dirty form. Put dialog-specific actions in the shared header or footer slots, not in ad hoc chrome.
+- Organize long forms with horizontal separators and clearly colored section headings; avoid heavy boxed panels for every section. Use green, gold/yellow, or accessible derivatives with sufficient contrast.
+- Keep theme and density settings cascading through the whole interface, including controls, spacing, and typography. Standard density is `1em`, comfortable is `0.85em`, and compact is `0.7em`; reduce spacing as well as text size.
+- Use black and gray surfaces for dark mode, gray/white surfaces for light mode, green for brand/success emphasis, and yellow/gold for contrast. Keep FullCalendar controls and selected states legible in both themes and do not expose its Agenda view.
+- The header brand is the text `evolWars 3.0b`, styled with the supplied LVDC-Common2 font and its original gold color. Header navigation and action icons use the gold accent; the selected navigation item has rounded corners on every side.
+- Use horizontal separators and green, gold, or accessible contrasting headings to organize forms. Profile forms begin with the avatar, then nickname/email, name, personal details, description, and any privileged-only level controls.
+- Event forms keep title optional, require an opponent for official matches, and use one description/comments field. Recurrence is opt-in. Preserve event history, attendance, and results when changing event or team/squad scope.
+- Announcement priority colors apply to the whole notice. Preserve per-user read receipts with timestamps, audit history, reset actions, and a way to collapse/minimize long notice lists.
+- Use `ew-all-grid` for reusable tabular views. Keep table actions aligned and use the shared action button for row actions.
+- Persist cross-browser user preferences in the signed-in user's settings JSON. Keep state in browser storage only when it is intentionally device-specific.
+- Keep the changelog in Markdown and load it from the API only when the user opens it.
+- Prefix every changelog entry with its change-type tag before the message: `[ADD]` for new functionality, `[FIX]` for corrections, and `[BUG]` when recording a bug. Preserve existing historical tags and capitalization when editing legacy entries.
 
-## Validación visual de v2
+## Legacy validation boundary
 
-- Si el cambio afecta a la interfaz, abre `http://localhost:8082` desde el Dev Container o mediante el puerto reenviado. Usa el navegador disponible o Playwright para recorrer el flujo afectado y revisar la pantalla en escritorio y móvil. Si puedes, adjunta capturas pertinentes.
-- Prepara las cuentas locales con `php scripts/create-v2-test-users.php` desde el Dev Container. Usa `test_user_05` para el nivel 5, `test_admin_03` para el nivel 3 y `test_superadmin_00` para el nivel 0. Para permisos de equipos o escuadras, prepara también las pertenencias que requiera el caso.
-- Inicia sesión con el formulario habitual. Carga la contraseña directamente desde `/tmp/evolwars-v2-test-users.json` dentro del Dev Container. Evita imprimir credenciales o conservar capturas, trazas o estados de sesión que las contengan.
-- Si no hay navegador disponible o el entorno no arranca, indica qué comprobación visual queda pendiente y por qué.
+- This file's validation workflow applies to v3 at the repository root. Do not run v2 counter-validation, regression checks, health checks, or validation scripts during v3 work.
+- Validate `evolWars_v2` only when a request explicitly targets v2. Do not modify either historical version as part of routine v3 validation.
+
+## Validation
+
+- After frontend changes, run `npm run build`.
+- After backend changes, run PHPUnit and relevant focused tests against a disposable PostgreSQL database whose name ends in `_test`. Run `php -l` for each changed PHP file; after entity or migration changes, validate Doctrine mappings and the migrated test schema.
+- For UI changes, use `http://localhost:8080` and Playwright at desktop and mobile sizes when available. Check both color themes when changing shared theme or calendar styles.
+- Do not put credentials in logs, screenshots, or source files. Report checks that could not run and the concrete reason.
+- Run `git diff --check` before completing code changes.

@@ -1,28 +1,30 @@
 @let item = event();
-<header class="dialog-heading detail-title" [class]="item.type">
-  <h2 mat-dialog-title>{{item.title}}</h2>
-  @if (editable() && item.status !== 'cancelled') {
-    <div class="icon-actions">
-      <button matIconButton [disabled]="busy()" (click)="edit()" aria-label="Editar evento" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Editar evento"><ew-icon name="edit" /></button>
-      <button matIconButton [disabled]="busy() || item.roundsWon != null" (click)="management.set('delete')" aria-label="Eliminar evento" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Eliminar evento"><ew-icon name="delete" /></button>
-    </div>
-  }
-</header>
-<mat-dialog-content class="detail-content stack">
-  <p><strong>{{item.eventTypeName || labels[item.type]}}</strong> · {{item.startsAt | ewDate}} – {{item.endsAt | ewDate}}</p>
-  <dl>
+<ew-dialog [title]="item.title" [variant]="'detail-title ' + item.type + (past() ? ' past-event-heading' : '')"
+  [contentClass]="'detail-content stack ' + (past() ? 'past-event' : '')" contentLabel="Detalles del evento"
+  [showFooter]="true" (close)="dismiss()">
+<ng-container dialog-content>
+  <p class="event-summary"><strong>{{item.eventTypeName || labels[item.type]}}</strong> · {{item.startsAt | ewDate}} – {{item.endsAt | ewDate}}</p>
+  <section class="event-section">
+    <h3>Datos del evento</h3>
+    <dl>
     <dt>Estado</dt><dd>{{item.status === 'draft' ? 'Borrador' : item.status === 'cancelled' ? 'Cancelado' : 'Publicado'}}</dd>
     <dt>Equipo / escuadra</dt><dd>{{scopeLabel(item)}}</dd>
     @if (item.gameName) { <dt>Juego</dt><dd>{{item.gameName}}</dd> }
+    @if (item.difficulty) { <dt>Dificultad</dt><dd>{{item.difficulty}}</dd> }
     @if (item.opponent) { <dt>Rival</dt><dd>{{item.opponent}}</dd> }
     @if (item.server) { <dt>Servidor</dt><dd>{{item.server}}</dd> }
     @if (item.map) { <dt>Mapa</dt><dd>{{item.map}}</dd> }
     @if (item.roundsWon != null) { <dt>Resultado</dt><dd>{{item.roundsWon}} – {{item.roundsLost}}</dd> }
     @if (item.seriesId) { <dt>Recurrencia</dt><dd>Evento de una serie</dd> }
-  </dl>
-  @if (item.description) { <p>{{item.description}}</p> }
-  @if (item.comments) { <p>{{item.comments}}</p> }
-  <section class="stack" aria-label="Convocatoria">
+    </dl>
+  </section>
+  @if (item.description || item.comments) {
+    <section class="event-section"><h3>Descripción</h3>
+      @if (item.description) { <p>{{item.description}}</p> }
+      @if (item.comments) { <p>{{item.comments}}</p> }
+    </section>
+  }
+  <section class="event-section stack" aria-label="Convocatoria">
     <h3>Asistencia</h3>
     @if (item.attendance) { <p>Tu respuesta: {{statuses[item.attendance]}}</p> }
     @if (responses().length) {
@@ -31,7 +33,7 @@
           <div class="row">
             <mat-checkbox [checked]="lineup().has(attendee.userId)" [disabled]="busy()" (change)="selectPlayer(attendee.userId, $event.checked)">Jugador {{attendee.userId}} · {{statuses[attendee.status]}}</mat-checkbox>
             @if (management() === 'result') {
-              <button matButton (click)="addPlayer(attendee.userId)">Añadir al resultado</button>
+              <ew-action-button icon="addRecord" label="Añadir al resultado" text="Añadir al resultado" (activate)="addPlayer(attendee.userId)" />
             }
           </div>
         }
@@ -39,16 +41,13 @@
     }
     @if (canRespond()) {
       <div class="row attendance-actions" role="group" aria-label="Responder a la convocatoria">
-        <button matButton="filled" class="attendance-confirmed" [attr.aria-pressed]="item.attendance === 'confirmed'"
-          [disabled]="busy()" (click)="respond('confirmed')"><ew-icon name="check" />Confirmar asistencia</button>
-        <button matButton="filled" class="attendance-declined" [attr.aria-pressed]="item.attendance === 'declined'"
-          [disabled]="busy()" (click)="respond('declined')"><ew-icon name="close" />Rechazar asistencia</button>
-        <button matButton="filled" class="attendance-tentative" [attr.aria-pressed]="item.attendance === 'tentative'"
-          [disabled]="busy()" (click)="respond('tentative')"><ew-icon name="clock" />Provisional</button>
+        <ew-action-button icon="check" label="Confirmar asistencia" text="Confirmar asistencia" appearance="filled" tone="success" [pressed]="item.attendance === 'confirmed'" [disabled]="busy()" (activate)="respond('confirmed')" />
+        <ew-action-button icon="close" label="Rechazar asistencia" text="Rechazar asistencia" appearance="filled" tone="danger" [pressed]="item.attendance === 'declined'" [disabled]="busy()" (activate)="respond('declined')" />
+        <ew-action-button icon="clock" label="Provisional" text="Provisional" appearance="filled" tone="warning" [pressed]="item.attendance === 'tentative'" [disabled]="busy()" (activate)="respond('tentative')" />
       </div>
     }
   </section>
-  @if (editable() && item.status !== 'cancelled') {
+  @if (organizer() && item.status !== 'cancelled') {
     @if (item.seriesId) {
       <mat-form-field><mat-label>Publicar convocatoria en</mat-label>
         <mat-select [(ngModel)]="scope"><mat-option value="occurrence">Esta ocurrencia</mat-option>
@@ -56,46 +55,56 @@
       </mat-form-field>
     }
     <div class="icon-actions" role="group" aria-label="Gestionar convocatoria y resultados">
-      @if (item.status === 'draft') { <button matIconButton [disabled]="busy()" (click)="publish()" aria-label="Publicar evento" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Publicar evento"><ew-icon name="up" /></button> }
+      @if (item.status === 'draft') { <ew-action-button icon="up" label="Publicar evento" tooltip="Publicar evento" [disabled]="busy()" (activate)="publish()" /> }
       @if (item.status === 'published' && item.roundsWon == null) {
-        <button matIconButton [disabled]="busy() || !lineup().size" (click)="publish(true)" aria-label="Publicar convocatoria definitiva" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Publicar convocatoria definitiva"><ew-icon name="users" /></button>
+        <ew-action-button icon="users" label="Publicar convocatoria definitiva" tooltip="Publicar convocatoria definitiva" [disabled]="busy() || !lineup().size" (activate)="publish(true)" />
       }
-      @if (canResult()) { <button matIconButton [disabled]="busy()" (click)="management.set('result')" aria-label="Registrar resultado" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Registrar resultado"><ew-icon name="stats" /></button> }
+      @if (canResult()) { <ew-action-button icon="stats" label="Registrar resultado" tooltip="Registrar resultado" [disabled]="busy()" (activate)="management.set('result')" /> }
     </div>
     @if (management() === 'delete') {
       <p>¿Eliminar {{item.seriesId ? 'esta ocurrencia' : 'este evento'}}?</p>
       <div class="row">
-        <button matButton="filled" [disabled]="busy()" (click)="remove()">Confirmar eliminación</button>
-        <button matButton [disabled]="busy()" (click)="management.set(null)">Cancelar</button>
+        <ew-action-button icon="delete" label="Confirmar eliminación" text="Confirmar eliminación" appearance="filled" tone="danger" [disabled]="busy()" (activate)="remove()" />
+        <ew-action-button icon="close" label="Cancelar" text="Cancelar" [disabled]="busy()" (activate)="management.set(null)" />
       </div>
     }
     @if (management() === 'result') {
       <form class="stack" #resultForm="ngForm" (ngSubmit)="saveResult(resultForm)">
         <div class="fields">
-          <mat-form-field><mat-label>Rondas ganadas</mat-label><input matInput type="number" min="0" max="1000" step="1" name="home" [(ngModel)]="home" required></mat-form-field>
-          <mat-form-field><mat-label>Rondas perdidas</mat-label><input matInput type="number" min="0" max="1000" step="1" name="away" [(ngModel)]="away" required></mat-form-field>
+          <mat-form-field><mat-label>Rondas ganadas</mat-label><input matInput type="number" min="0" max="1000" step="1" name="home" [(ngModel)]="home" (ngModelChange)="resultDirty.set(true)" required></mat-form-field>
+          <mat-form-field><mat-label>Rondas perdidas</mat-label><input matInput type="number" min="0" max="1000" step="1" name="away" [(ngModel)]="away" (ngModelChange)="resultDirty.set(true)" required></mat-form-field>
         </div>
         @for (player of players(); track player.userId) {
           <div class="row"><strong>Jugador {{player.userId}}</strong>
-            <mat-form-field><mat-label>Bajas</mat-label><input matInput type="number" min="0" max="100000" [name]="'frags' + player.userId" [(ngModel)]="player.frags" required></mat-form-field>
-            <mat-form-field><mat-label>Muertes</mat-label><input matInput type="number" min="0" max="100000" [name]="'deaths' + player.userId" [(ngModel)]="player.deaths" required></mat-form-field>
-            <button type="button" matButton (click)="removePlayer(player.userId)">Quitar</button>
+            <mat-form-field><mat-label>Bajas</mat-label><input matInput type="number" min="0" max="100000" [name]="'frags' + player.userId" [(ngModel)]="player.frags" (ngModelChange)="resultDirty.set(true)" required></mat-form-field>
+            <mat-form-field><mat-label>Muertes</mat-label><input matInput type="number" min="0" max="100000" [name]="'deaths' + player.userId" [(ngModel)]="player.deaths" (ngModelChange)="resultDirty.set(true)" required></mat-form-field>
+            <ew-action-button icon="delete" label="Quitar jugador" text="Quitar" (activate)="removePlayer(player.userId)" />
           </div>
         }
-        <button matButton="filled" [disabled]="busy() || resultForm.invalid">Guardar resultado</button>
+        <ew-action-button icon="check" label="Guardar resultado" text="Guardar resultado" appearance="filled" tone="success" type="submit" [disabled]="busy() || resultForm.invalid" />
       </form>
     }
   }
   @if (error()) { <p class="error" role="alert">{{error()}}</p> }
-</mat-dialog-content>
-<mat-dialog-actions align="end" class="dialog-footer">
+</ng-container>
+<ng-container dialog-actions>
   @if (links(); as links) {
     <div class="icon-actions" role="group" aria-label="Exportar al calendario">
-      <a matIconButton [href]="links.google" target="_blank" rel="noopener noreferrer" aria-label="Añadir a Google Calendar" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Añadir a Google Calendar"><ew-icon name="events" /></a>
-      <a matIconButton [href]="links.outlook" target="_blank" rel="noopener noreferrer" aria-label="Añadir a Outlook" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Añadir a Outlook"><ew-icon name="mail" /></a>
-      <button matIconButton [disabled]="busy()" (click)="download()" aria-label="Descargar .ics" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Descargar .ics"><ew-icon name="download" /></button>
-      <button matIconButton (click)="subscribe()" aria-label="Suscribir calendario" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Suscribir calendario"><ew-icon name="link" /></button>
+      <ew-action-button icon="events" label="Añadir a Google Calendar" tooltip="Añadir a Google Calendar" [href]="links.google" target="_blank" rel="noopener noreferrer" />
+      <ew-action-button icon="mail" label="Añadir a Outlook" tooltip="Añadir a Outlook" [href]="links.outlook" target="_blank" rel="noopener noreferrer" />
+      <ew-action-button icon="download" label="Descargar .ics" tooltip="Descargar .ics" [disabled]="busy()" (activate)="download()" />
+      <ew-action-button icon="link" label="Suscribir calendario" tooltip="Suscribir calendario" (activate)="subscribe()" />
     </div>
   }
-  <button matButton (click)="dismiss()">Cerrar</button>
-</mat-dialog-actions>
+  <span class="dialog-footer-spacer"></span>
+  @if (organizer()) {
+    <ew-action-button icon="copy" label="Clonar evento" text="Clonar" tooltip="Clonar evento" appearance="outlined" [disabled]="busy()" (activate)="clone()" />
+    @if (editable() && item.status !== 'cancelled') {
+      <ew-action-button icon="edit" label="Editar evento" text="Editar" tooltip="Editar evento" appearance="outlined" [disabled]="busy()" (activate)="edit()" />
+    }
+    @if (item.status !== 'cancelled') {
+      <ew-action-button icon="delete" label="Eliminar evento" text="Eliminar" tooltip="Eliminar evento" appearance="outlined" tone="danger" [disabled]="busy() || item.roundsWon != null" (activate)="management.set('delete')" />
+    }
+  }
+</ng-container>
+</ew-dialog>

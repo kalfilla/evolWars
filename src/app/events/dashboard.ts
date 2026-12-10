@@ -1,10 +1,12 @@
 import { Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Icon } from '../icon';
+import { ActionButton } from '../shared/action-button/action-button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { FullCalendarComponent, FullCalendarModule, CalendarOptions, EventInput, EventSourceFuncInfo } from '@fullcalendar/angular';
 import dayGrid from 'fullcalendar/daygrid';
 import list from 'fullcalendar/list';
@@ -23,7 +25,7 @@ import { Notices } from '../notices';
 import { Invitations } from '../invitations';
 
 @Component({
-  imports: [Icon, MatTooltipModule, MatButtonModule, RouterLink, FullCalendarModule, EventTable, Notices, Invitations],
+  imports: [ActionButton, MatTooltipModule, MatButtonModule, MatFormFieldModule, MatSelectModule, RouterLink, FullCalendarModule, EventTable, Notices, Invitations],
   templateUrl: './dashboard.html',
 })
 export class Dashboard {
@@ -33,10 +35,12 @@ export class Dashboard {
   private readonly calendar = viewChild(FullCalendarComponent);
   readonly session = inject(Session);
   readonly home = inject(ActivatedRoute).snapshot.data['home'] === true;
-  readonly view = signal<'list' | 'calendar'>(localStorage.getItem('ew.events.view') === 'calendar' ? 'calendar' : 'list');
+  readonly view = signal<'list' | 'calendar'>(this.session.user()?.settings?.eventsView ?? 'list');
   readonly upcoming = signal<Page<Encounter> | null>(null);
   readonly history = signal<Page<Encounter> | null>(null);
   readonly historyOpen = signal(false);
+  readonly noticesExpanded = signal(true);
+  readonly groupBy = signal<'day' | 'game' | 'team' | 'squad' | ''>('');
   readonly error = signal('');
   readonly historyError = signal('');
   readonly calendarError = signal('');
@@ -55,8 +59,8 @@ export class Dashboard {
     locale: es,
     firstDay: 1,
     eventInteractive: true,
-    initialView: matchMedia('(max-width: 600px)').matches ? 'listWeek' : 'dayGridMonth',
-    headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,listWeek' },
+    initialView: 'dayGridMonth',
+    headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth' },
     toolbarClass: 'calendar-toolbar',
     toolbarTitleClass: 'calendar-title',
     height: 'auto',
@@ -69,7 +73,8 @@ export class Dashboard {
         return events.filter(event => event.status !== 'cancelled' && Number.isFinite(+parseInstant(event.startsAt)) &&
           Number.isFinite(+parseInstant(event.endsAt))).map(event => ({
             id: eventKey(event), title: event.title, start: event.startsAt, end: event.endsAt,
-            color: ({ war: '#a31616', training: '#35691b', other: '#041c72' })[event.type], extendedProps: { encounter: event },
+            color: ({ war: '#a31616', training: '#35691b', other: '#edab00' })[event.type],
+            textColor: event.type === 'other' ? '#111' : '#fff', extendedProps: { encounter: event },
           }));
       } catch {
         if (!this.destroy.destroyed) this.calendarError.set('No se han podido cargar los eventos del calendario.');
@@ -107,8 +112,14 @@ export class Dashboard {
   private readonly reloadList = signal(0);
 
   changeView(view: 'list' | 'calendar') {
+    if (this.view() === view) return;
     this.view.set(view);
-    localStorage.setItem('ew.events.view', view);
+    const user = this.session.user();
+    if (!user) return;
+    this.api.send('PATCH', 'users/' + encodeURIComponent(user.id), { settings: { eventsView: view } }).subscribe({
+      next: () => this.session.user.update(current => current ? { ...current, settings: { ...current.settings, eventsView: view } } : current),
+      error: error => this.calendarError.set(apiError(error)),
+    });
   }
 
   toggleHistory(event: Event) { this.historyOpen.set((event.target as HTMLDetailsElement).open); }

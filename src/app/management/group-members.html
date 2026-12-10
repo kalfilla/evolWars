@@ -1,5 +1,5 @@
-<h2 mat-dialog-title>Miembros · {{data.title}}</h2>
-<mat-dialog-content class="stack">
+<ew-dialog [title]="'Miembros · ' + data.title" (close)="close()">
+<ng-container dialog-content>
   @if (data.editable) {
     <div class="fields">
       <mat-form-field><mat-label>Buscar usuarios</mat-label>
@@ -17,10 +17,10 @@
           <span>{{user.displayName || user.username}} · {{user.username}}</span>
           @if (!belongs(user.id)) {
             <div class="row">
-              <button matIconButton class="add-icon-action" [attr.aria-label]="'Añadir a ' + user.username" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Añadir como miembro"
-                [disabled]="busy()" (click)="change(user.id, role)"><ew-icon name="addRecord" /></button>
-              <button matIconButton [attr.aria-label]="'Invitar a ' + user.username" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Invitar"
-              [disabled]="busy()" (click)="change(user.id, role, true)"><ew-icon name="mail" /></button>
+              <ew-action-button icon="addRecord" [label]="'Añadir a ' + user.username" tooltip="Añadir como miembro"
+                [disabled]="busy()" (activate)="change(user.id, role)" />
+              <ew-action-button icon="mail" [label]="'Invitar a ' + user.username" tooltip="Invitar"
+              [disabled]="busy()" (activate)="change(user.id, role, true)" />
             </div>
           } @else { <span class="muted">Ya está en el listado</span> }
         </div>
@@ -38,10 +38,10 @@
             @for (role of roles; track role) { <mat-option [value]="role">{{role}}</mat-option> }
           </mat-select>
         </mat-form-field>
-        <button matIconButton [disabled]="busy()" aria-label="Dar de baja" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Dar de baja" (click)="change(member.userId)"><ew-icon name="delete" /></button>
+        <ew-action-button icon="delete" label="Dar de baja" tooltip="Dar de baja" [disabled]="busy()" (activate)="change(member.userId)" />
       } @else { <span>{{member.role}}</span> }
     </div>
   } @empty { <p>Sin miembros ni invitaciones.</p> }
   @if (error()) { <p class="error" role="alert">{{error()}}</p> }
-</mat-dialog-content>
-<mat-dialog-actions align="end"><button matButton mat-dialog-close>Cerrar</button></mat-dialog-actions>
+</ng-container>
+</ew-dialog>

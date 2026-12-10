@@ -1,3 +1,4 @@
+import { ActionButton } from './shared/action-button/action-button';
 import { Component, ElementRef, OnInit, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -7,7 +8,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { HttpClient } from '@angular/common/http';
 import { finalize } from 'rxjs';
-import { Icon } from './icon';
 import { Session, apiError } from './api';
 
 interface GoogleIdentity {
@@ -16,7 +16,7 @@ interface GoogleIdentity {
 }
 
 @Component({
-  imports: [FormsModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, Icon],
+  imports: [ActionButton, FormsModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule],
   templateUrl: './login.html',
 })
 export class Login implements OnInit {

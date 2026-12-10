@@ -37,7 +37,7 @@ final class CatalogController extends AbstractController
                     $tables = $entry->kind === 'game' ? ['teams'] : ['teams', 'squads'];
                     foreach ($tables as $table) {
                         if ($em->getConnection()->fetchOne("SELECT COUNT(*) FROM $table WHERE {$column}::jsonb @> CAST(? AS jsonb)", [json_encode([$id])])) {
-                            throw new ConflictHttpException('El valor está asignado a un team o squad.');
+                            throw new ConflictHttpException('This entry is assigned to a team or squad.');
                         }
                     }
                 }
@@ -45,36 +45,75 @@ final class CatalogController extends AbstractController
                 $em->flush();
                 return new Response(null, 204);
             }
-            $data = Input::body($request);
-            Input::only($data, ['kind', 'name', 'code', 'parentId']);
-            $kind = $id === null ? Input::choice($data['kind'] ?? null, 'kind', Catalog::KINDS) : $entry->kind;
-            $parentKind = match ($kind) {
-                'game', 'event-type' => 'game-type', 'map' => 'game', default => null,
-            };
-            $parent = $parentKind ? $catalog->entry($data['parentId'] ?? $entry->parent?->id, $parentKind) : null;
-            if ($kind === 'map' && $parent->parent?->code !== 'shooter') {
-                throw new BadRequestHttpException('Los mapas se asignan a juegos de tipo Shooter.');
-            }
-            if ($id !== null && $entry->parent !== $parent) {
-                throw new BadRequestHttpException('Crea un valor nuevo para cambiar el maestro relacionado.');
-            }
-            $entry->kind = $kind;
-            $entry->parent = $parent;
-            $entry->name = Input::text($data['name'] ?? ($id === null ? null : $entry->name), 'name', 160);
-            $code = $data['code'] ?? $entry->code;
-            $entry->code = match ($kind) {
-                'event-type' => Input::choice($code, 'code', ['war', 'training', 'other']),
-                'game' => Input::text($code, 'code', 80),
-                'game-type' => $id === null ? strtolower(Input::text($code, 'code', 80)) : $entry->code,
-                default => '',
-            };
-            if ($em->getRepository(CatalogEntry::class)->findOneBy(['name' => $entry->name, 'kind' => $kind, 'parent' => $parent])?->id !== $id) {
-                throw new ConflictHttpException('Ya existe un valor con ese nombre.');
-            }
+            $this->apply($entry, Input::body($request), $catalog, $em, $id);
             $em->persist($entry);
             $em->flush();
             return $this->json($this->row($entry), $id === null ? 201 : 200);
         });
+    }
+
+    #[Route('/api/catalog/batch', methods: ['POST'])]
+    public function batch(Request $request, EntityManagerInterface $em, Catalog $catalog): JsonResponse
+    {
+        if ($this->getUser()->globalRole !== 'superadmin') {
+            throw $this->createAccessDeniedException();
+        }
+        $data = Input::body($request);
+        Input::only($data, ['entries']);
+        $entries = $data['entries'] ?? null;
+        if (!is_array($entries) || !array_is_list($entries) || !$entries || count($entries) > 100) {
+            throw new BadRequestHttpException('Provide between 1 and 100 catalog entries.');
+        }
+
+        return $em->wrapInTransaction(function () use ($em, $catalog, $entries): JsonResponse {
+            $created = [];
+            $keys = [];
+            foreach ($entries as $data) {
+                if (!is_array($data) || array_is_list($data)) {
+                    throw new BadRequestHttpException('Each catalog entry must be an object.');
+                }
+                $entry = new CatalogEntry();
+                $this->apply($entry, $data, $catalog, $em, null);
+                $key = serialize([$entry->kind, $entry->parent?->id, $entry->name]);
+                if (isset($keys[$key])) {
+                    throw new ConflictHttpException('An entry with this name appears more than once in the batch.');
+                }
+                $keys[$key] = true;
+                $em->persist($entry);
+                $created[] = $entry;
+            }
+            $em->flush();
+            return $this->json(array_map($this->row(...), $created), 201);
+        });
+    }
+
+    private function apply(CatalogEntry $entry, array $data, Catalog $catalog, EntityManagerInterface $em, ?int $id): void
+    {
+        Input::only($data, $id === null ? ['kind', 'name', 'code', 'parentId'] : ['name', 'code']);
+        $kind = $id === null ? Input::choice($data['kind'] ?? null, 'kind', Catalog::KINDS) : $entry->kind;
+        $parentKind = match ($kind) {
+            'game', 'event-type' => 'game-type', 'map' => 'game', default => null,
+        };
+        $parent = $parentKind ? $catalog->entry($data['parentId'] ?? $entry->parent?->id, $parentKind) : null;
+        if ($kind === 'map' && $parent->parent?->code !== 'shooter') {
+            throw new BadRequestHttpException('Maps can only be assigned to Shooter games.');
+        }
+        if ($id !== null && $entry->parent !== $parent) {
+            throw new BadRequestHttpException('Create a new entry to change its parent catalog.');
+        }
+        $entry->kind = $kind;
+        $entry->parent = $parent;
+        $entry->name = Input::text($data['name'] ?? ($id === null ? null : $entry->name), 'name', 160);
+        $code = $data['code'] ?? $entry->code;
+        $entry->code = match ($kind) {
+            'event-type' => Input::choice($code, 'code', ['war', 'training', 'other']),
+            'game' => Input::text($code, 'code', 80),
+            'game-type' => $id === null ? strtolower(Input::text($code, 'code', 80)) : $entry->code,
+            default => '',
+        };
+        if ($em->getRepository(CatalogEntry::class)->findOneBy(['name' => $entry->name, 'kind' => $kind, 'parent' => $parent])?->id !== $id) {
+            throw new ConflictHttpException('An entry with this name already exists.');
+        }
     }
 
     private function row(CatalogEntry $entry): array

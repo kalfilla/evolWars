@@ -24,11 +24,11 @@ final class EventController extends AbstractController
         $this->denyAccessUnlessGranted('ver', $event);
         $data = Input::body($request);
         Input::only($data, ['status']);
-        $status = Input::choice($data['status'] ?? null, 'status', ['confirmed', 'declined', 'tentative']);
+        $status = Input::choice($data['status'] ?? null, 'status', ['confirmed', 'declined']);
         return $this->em->wrapInTransaction(function () use ($event, $status): JsonResponse {
             $this->em->refresh($event, LockMode::PESSIMISTIC_WRITE);
             if ($event->status !== 'published' || $event->startsAt <= Dates::now()) {
-                throw new ConflictHttpException('Solo se puede responder a eventos publicados que aún no han comenzado.');
+                throw new ConflictHttpException('Attendance can only be submitted for published events that have not started.');
             }
             $attendance = $this->attendance($event, $this->getUser());
             $attendance->status = $status;
@@ -49,14 +49,14 @@ final class EventController extends AbstractController
         $limit = Input::queryInt($params['limit'] ?? '25', 'limit', 100);
         $filter = ['event' => $event];
         if (isset($params['status'])) {
-            $filter['status'] = Input::choice($params['status'], 'status', ['confirmed', 'declined', 'tentative']);
+            $filter['status'] = Input::choice($params['status'], 'status', ['confirmed', 'declined']);
         }
         $repository = $this->em->getRepository(Attendance::class);
         $rows = $repository->findBy($filter, ['id' => 'ASC'], $limit, ($page - 1) * $limit);
 
         return $this->json([
             'items' => array_map(static fn (Attendance $row) => [
-                'userId' => $row->user->id, 'status' => $row->status, 'selected' => $row->selected,
+                'userId' => $row->user->id, 'displayName' => $row->user->displayName ?: $row->user->username, 'status' => $row->status === 'tentative' ? null : $row->status, 'selected' => $row->selected,
                 'updatedAt' => Representation::date($row->updatedAt),
             ], $rows),
             'total' => $repository->count($filter), 'page' => $page, 'limit' => $limit,
@@ -87,7 +87,7 @@ final class EventController extends AbstractController
                 }
                 if ($target->status === 'cancelled' || $target->roundsWon !== null) {
                     if ($target === $event) {
-                        throw new ConflictHttpException('No se puede publicar un encuentro cancelado o con resultado.');
+                        throw new ConflictHttpException('A cancelled event or an event with a recorded result cannot be published.');
                     }
                     continue;
                 }
@@ -103,54 +103,83 @@ final class EventController extends AbstractController
         });
     }
 
-    #[Route('/result', methods: ['PUT'])]
+    #[Route('/result', methods: ['PUT', 'PATCH'])]
     public function result(int $id, Request $request, ScopeVoter $scope): JsonResponse
     {
         $event = $this->resources->find(Event::class, $id);
-        $this->denyAccessUnlessGranted('organizar', $event);
         $data = Input::body($request);
-        Input::only($data, ['roundsWon', 'roundsLost', 'players']);
-        $won = Input::number($data['roundsWon'] ?? null, 'roundsWon', 1000);
-        $lost = Input::number($data['roundsLost'] ?? null, 'roundsLost', 1000);
+        Input::only($data, ['roundsWon', 'roundsLost', 'roundHalves', 'players', 'removePlayerIds']);
         $players = $this->list($data['players'] ?? [], 'players');
-        return $this->em->wrapInTransaction(function () use ($event, $scope, $won, $lost, $players): JsonResponse {
+        $remove = $this->list($data['removePlayerIds'] ?? [], 'removePlayerIds');
+
+        return $this->em->wrapInTransaction(function () use ($event, $scope, $data, $players, $remove, $request): JsonResponse {
             $this->em->refresh($event, LockMode::PESSIMISTIC_WRITE);
-            if ($event->type !== 'war' || $event->status !== 'published' || $event->endsAt > Dates::now()) {
-                throw new ConflictHttpException('El resultado requiere una war publicada y finalizada.');
+            $this->denyAccessUnlessGranted('organizar', $event);
+            if (!$event->canRecordResult() || $event->status !== 'published' || $event->endsAt > Dates::now()) {
+                throw new ConflictHttpException('A result requires an eligible published event that has ended.');
             }
-            $event->roundsWon = $won;
-            $event->roundsLost = $lost;
+            foreach (['roundsWon', 'roundsLost'] as $field) {
+                if ($event->$field === null || array_key_exists($field, $data)) {
+                    $event->$field = Input::number($data[$field] ?? null, $field, 1000);
+                }
+            }
+            if (array_key_exists('roundHalves', $data)) {
+                $event->roundHalves = $this->roundHalves($data['roundHalves']);
+            }
+            $halves = $event->roundHalves ?? [];
+            if (array_sum(array_column($halves, 'won')) > $event->roundsWon
+                || array_sum(array_column($halves, 'lost')) > $event->roundsLost) {
+                throw new BadRequestHttpException('Half scores cannot exceed the final score.');
+            }
             $event->updatedAt = Dates::now();
             ++$event->revision;
             $existing = [];
             foreach ($this->em->getRepository(PlayerResult::class)->findBy(['event' => $event]) as $row) {
                 $existing[$row->user->id] = $row;
             }
-            $result = [];
+            $updated = [];
+            $remove = array_map(static fn ($id) => Input::number($id, 'removePlayerIds', min: 1), $remove);
             foreach ($players as $input) {
                 if (!is_array($input) || array_is_list($input)) {
-                    throw new BadRequestHttpException('Cada jugador debe ser un objeto.');
+                    throw new BadRequestHttpException('Each player must be an object.');
                 }
-                Input::only($input, ['userId', 'frags', 'deaths', 'firstFrags', 'secondFrags', 'firstDeaths', 'secondDeaths']);
+                $fields = ['frags', 'deaths', 'firstFrags', 'secondFrags', 'firstDeaths', 'secondDeaths'];
+                Input::only($input, ['userId', ...$fields]);
                 $userId = Input::number($input['userId'] ?? null, 'userId', min: 1);
-                if (isset($result[$userId])) {
-                    throw new BadRequestHttpException('Un jugador no puede aparecer más de una vez.');
+                if (isset($updated[$userId]) || in_array($userId, $remove, true)) {
+                    throw new BadRequestHttpException('A player cannot appear more than once or be updated and removed together.');
                 }
                 $row = $existing[$userId] ?? new PlayerResult();
                 $row->event = $event;
-                $row->user = $existing[$userId]->user ?? $this->participant($event, $userId, $scope);
-                foreach (['frags', 'deaths', 'firstFrags', 'secondFrags', 'firstDeaths', 'secondDeaths'] as $field) {
-                    $row->$field = isset($input[$field]) || in_array($field, ['frags', 'deaths'], true)
-                        ? Input::number($input[$field] ?? null, $field, 100000) : null;
+                if (!isset($existing[$userId])) {
+                    $row->user = $this->participant($event, $userId, $scope);
+                    if ($request->isMethod('PATCH') && !$this->em->getRepository(Attendance::class)
+                        ->findOneBy(['event' => $event, 'user' => $row->user, 'selected' => true])) {
+                        throw new BadRequestHttpException('New player results require a player in the lineup.');
+                    }
+                }
+                foreach ($fields as $field) {
+                    if (array_key_exists($field, $input) || (!isset($existing[$userId]) && in_array($field, ['frags', 'deaths'], true))) {
+                        $row->$field = ($input[$field] ?? null) === null && !in_array($field, ['frags', 'deaths'], true)
+                            ? null : Input::number($input[$field] ?? null, $field, 100000);
+                    }
+                }
+                foreach (['frags' => 'Frags', 'deaths' => 'Deaths'] as $total => $suffix) {
+                    if (($row->{'first'.$suffix} ?? 0) + ($row->{'second'.$suffix} ?? 0) > $row->$total) {
+                        throw new BadRequestHttpException('Player half statistics cannot exceed the total.');
+                    }
                 }
                 $this->em->persist($row);
-                $result[$userId] = $this->player($row);
+                $updated[$userId] = $row;
             }
-            foreach (array_diff_key($existing, $result) as $row) {
-                $this->em->remove($row);
+            foreach ($remove as $userId) {
+                if (isset($existing[$userId])) {
+                    $this->em->remove($existing[$userId]);
+                    unset($existing[$userId]);
+                }
             }
 
-            return $this->json(['roundsWon' => $won, 'roundsLost' => $lost, 'players' => array_values($result)]);
+            return $this->json($this->resultData($event, $updated + $existing));
         });
     }
 
@@ -162,18 +191,42 @@ final class EventController extends AbstractController
         if ($event->roundsWon === null) {
             throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException();
         }
-        return $this->json([
-            'roundsWon' => $event->roundsWon, 'roundsLost' => $event->roundsLost,
-            'players' => array_map($this->player(...), $this->em->getRepository(PlayerResult::class)->findBy(['event' => $event])),
-        ]);
+        return $this->json($this->resultData($event, $this->em->getRepository(PlayerResult::class)->findBy(['event' => $event])));
     }
 
-    private function player(PlayerResult $row): array
+    private function roundHalves(mixed $value): ?array
+    {
+        if ($value === null) {
+            return null;
+        }
+        if (!is_array($value) || array_is_list($value)) {
+            throw new BadRequestHttpException('roundHalves must contain the first and second half scores.');
+        }
+        Input::only($value, ['first', 'second']);
+        $halves = [];
+        foreach (['first', 'second'] as $half) {
+            $entry = $value[$half] ?? null;
+            if ($entry === null) {
+                continue;
+            }
+            if (!is_array($entry) || array_is_list($entry)) {
+                throw new BadRequestHttpException('Each half score must be an object.');
+            }
+            Input::only($entry, ['won', 'lost']);
+            $halves[$half] = ['won' => Input::number($entry['won'] ?? null, 'won', 1000), 'lost' => Input::number($entry['lost'] ?? null, 'lost', 1000)];
+        }
+        return $halves ?: null;
+    }
+
+    private function resultData(Event $event, array $rows): array
     {
         return [
-            'userId' => $row->user->id, 'frags' => $row->frags, 'deaths' => $row->deaths,
-            'firstFrags' => $row->firstFrags, 'secondFrags' => $row->secondFrags,
-            'firstDeaths' => $row->firstDeaths, 'secondDeaths' => $row->secondDeaths,
+            'roundsWon' => $event->roundsWon, 'roundsLost' => $event->roundsLost, 'roundHalves' => $event->roundHalves,
+            'players' => array_values(array_map(static fn (PlayerResult $row): array => [
+                'userId' => $row->user->id, 'displayName' => $row->user->displayName ?: $row->user->username,
+                'frags' => $row->frags, 'deaths' => $row->deaths, 'firstFrags' => $row->firstFrags,
+                'secondFrags' => $row->secondFrags, 'firstDeaths' => $row->firstDeaths, 'secondDeaths' => $row->secondDeaths,
+            ], $rows)),
         ];
     }
 
@@ -186,7 +239,7 @@ final class EventController extends AbstractController
         foreach ($lineup as $id) {
             $id = Input::number($id, 'lineup', min: 1);
             if (isset($seen[$id])) {
-                throw new BadRequestHttpException('La convocatoria contiene jugadores repetidos.');
+                throw new BadRequestHttpException('The lineup contains duplicate players.');
             }
             $seen[$id] = true;
             $attendance = $this->attendance($event, $this->participant($event, $id, $scope));
@@ -200,7 +253,7 @@ final class EventController extends AbstractController
         $user = $this->resources->find(User::class, $id);
         $attendance = $this->em->getRepository(Attendance::class)->findOneBy(['event' => $event, 'user' => $user]);
         if ((!$user->active || $scope->rank($user, $event->scope()) < 1) && !$attendance?->selected) {
-            throw new BadRequestHttpException('La persona no pertenece a la escuadra ni a su convocatoria.');
+            throw new BadRequestHttpException('The user does not belong to this squad or its event lineup.');
         }
 
         return $user;
@@ -222,7 +275,7 @@ final class EventController extends AbstractController
     private function list(mixed $value, string $field): array
     {
         if (!is_array($value) || !array_is_list($value) || count($value) > 250) {
-            throw new BadRequestHttpException("$field debe ser una lista de hasta 250 elementos.");
+            throw new BadRequestHttpException("$field must be a list with no more than 250 entries.");
         }
 
         return $value;

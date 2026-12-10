@@ -11,6 +11,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'events')]
 #[ORM\Index(columns: ['squad_id', 'starts_at'])]
 #[ORM\Index(columns: ['starts_at'])]
+#[ORM\Index(name: 'IDX_EVENTS_DIFFICULTY', columns: ['difficulty_id'])]
 class Event
 {
     #[ORM\ManyToOne, ORM\JoinColumn(onDelete: 'RESTRICT')]
@@ -24,6 +25,9 @@ class Event
 
     #[ORM\ManyToOne, ORM\JoinColumn(onDelete: 'RESTRICT')]
     public ?CatalogEntry $venue = null;
+
+    #[ORM\ManyToOne, ORM\JoinColumn(name: 'difficulty_id', onDelete: 'SET NULL', foreignKeyName: 'FK_EVENTS_DIFFICULTY')]
+    public ?CatalogEntry $difficultyEntry = null;
 
     #[ORM\Column(type: 'json', nullable: true)]
     public ?array $repeatRule = null;
@@ -89,6 +93,20 @@ class Event
 
     #[ORM\Column]
     public int $revision = 0;
+
+    #[ORM\Column(length: 2, nullable: true)]
+    public ?string $startingSide = null;
+
+    #[ORM\Column(length: 8, nullable: true)]
+    public ?string $matchMode = null;
+
+    #[ORM\Column(type: 'json', nullable: true)]
+    public ?array $roundHalves = null;
+
+    public function canRecordResult(): bool
+    {
+        return $this->type === 'war' || ($this->type === 'training' && $this->matchMode === 'pcw');
+    }
 
     #[ORM\Column(nullable: true)]
     public ?int $roundsWon = null;

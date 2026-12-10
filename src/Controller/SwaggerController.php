@@ -15,7 +15,7 @@ final class SwaggerController
     public function index(): BinaryFileResponse
     {
         if (!is_file(dirname(__DIR__, 2).self::ASSETS.'swagger-ui-bundle.js')) {
-            throw new ServiceUnavailableHttpException(null, 'Swagger UI no está instalado. Ejecuta npm ci.');
+            throw new ServiceUnavailableHttpException(null, 'Swagger UI is not installed. Run npm ci.');
         }
 
         return $this->file(self::LOCAL.'index.html', 'text/html; charset=UTF-8', [
@@ -36,7 +36,7 @@ final class SwaggerController
     {
         $path = dirname(__DIR__, 2).$path;
         if (!is_file($path)) {
-            throw new ServiceUnavailableHttpException(null, 'No se ha podido cargar Swagger UI.');
+            throw new ServiceUnavailableHttpException(null, 'Swagger UI could not be loaded.');
         }
 
         return new BinaryFileResponse($path, headers: $headers + [

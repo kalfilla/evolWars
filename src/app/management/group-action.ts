@@ -1,5 +1,7 @@
+import { ActionButton } from '../shared/action-button/action-button';
+import { Dialog } from '../shared/dialog/dialog';
 import { Component, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgForm } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -7,7 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { Api, Session, apiError } from '../api';
 
 @Component({
-  imports: [FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule],
+  imports: [ActionButton, Dialog, FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule],
   templateUrl: './group-action.html',
 })
 export class GroupAction {
@@ -18,6 +20,11 @@ export class GroupAction {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected name = this.data.name;
+
+  protected close(form: NgForm) {
+    if (form.dirty && !window.confirm('Hay cambios sin guardar. ¿Quieres descartarlos?')) return;
+    this.ref.close(false);
+  }
 
   protected submit() {
     this.busy.set(true);

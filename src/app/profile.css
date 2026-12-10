@@ -1,26 +1,26 @@
-.profile { width: min(100%, 48rem); margin-inline: auto; }
-.crop-preview { width: min(100%, calc(256px * var(--density-scale))); position: relative; margin-bottom: calc(.65rem * var(--density-scale)); }
+.profile { width: min(100%, var(--profile-max-width)); margin-inline: auto; }
+.crop-preview { width: min(100%, var(--crop-preview-size)); position: relative; margin-bottom: var(--space-2-5); }
 .crop-preview::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
   background: radial-gradient(circle closest-side, transparent calc(100% - 1px),
-    var(--accent) calc(100% - 1px), var(--accent) 100%, #0009 100%);
+    var(--accent) calc(100% - var(--border-width)), var(--accent) 100%, var(--scrim) 100%);
 }
 canvas { display: block; width: 100%; height: auto; touch-action: none; cursor: grab; }
-.crop label { display: grid; margin-block: calc(.4rem * var(--density-scale)); }
+.crop label { display: grid; margin-block: var(--space-1-5); }
 input[type=file] { display: block; max-width: 100%; font: inherit; }
 .profile .avatar { width: var(--avatar-size); height: var(--avatar-size); }
 
 .profile form > section {
-  gap: calc(.75rem * var(--density-scale));
+  gap: var(--space-3);
 }
 
 .profile form > section + section,
 .profile .form-actions {
-  border-top: 1px solid var(--line);
-  padding-top: calc(1rem * var(--density-scale));
+  border-top: var(--border-width) solid var(--line);
+  padding-top: var(--space-4);
 }
 
 .profile form > section {

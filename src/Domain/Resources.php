@@ -18,7 +18,7 @@ final class Resources
         'users' => ['username' => 'text', 'search' => 'text', 'globalRole' => 'text'],
         'teams' => ['name' => 'text'],
         'squads' => ['name' => 'text', 'teamId' => 'id'],
-        'announcements' => ['priority' => 'int', 'active' => 'bool'],
+        'announcements' => ['priority' => 'int', 'active' => 'bool', 'includeDismissed' => 'bool'],
         'events' => ['squadId' => 'id', 'teamId' => 'id', 'type' => 'text', 'status' => 'text', 'seriesId' => 'text'],
     ];
 
@@ -62,6 +62,10 @@ final class Resources
         if ($resource === 'users' && !in_array($viewer->globalRole, ['admin', 'superadmin'], true)) {
             $query->andWhere('r.active = true');
         }
+        if ($resource === 'announcements' && ($params['includeDismissed'] ?? null) !== 'true') {
+            $query->andWhere('NOT EXISTS (SELECT rr.id FROM App\Entity\ReadReceipt rr WHERE rr.announcement = r AND rr.user = :reader AND rr.hiddenAt IS NOT NULL)')
+                ->setParameter('reader', $viewer);
+        }
         foreach ($filters as $field => $type) {
             if (!array_key_exists($field, $params)) {
                 continue;
@@ -72,6 +76,9 @@ final class Resources
                 'bool' => Input::choice($params[$field], $field, ['true', 'false']),
                 default => Input::text($params[$field], $field, 254),
             };
+            if ($field === 'includeDismissed') {
+                continue;
+            }
             $expression = match ($field) {
                 'squadId' => 'IDENTITY(r.squad)',
                 'teamId' => $resource === 'events' ? 'COALESCE(IDENTITY(r.team), IDENTITY(filterSquad.team))' : 'IDENTITY(r.team)',
@@ -113,7 +120,7 @@ final class Resources
         $start = isset($params['start']) ? Dates::utc(Dates::parse($params['start'])) : null;
         $end = isset($params['end']) ? Dates::utc(Dates::parse($params['end'])) : null;
         if ($start && $end && $start >= $end) {
-            throw new BadRequestHttpException('start debe ser anterior a end.');
+            throw new BadRequestHttpException('start must be earlier than end.');
         }
         if ($start) {
             $query->andWhere($ends ? "$ends > :start" : "$field >= :start")->setParameter('start', $start);

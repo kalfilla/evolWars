@@ -1,5 +1,7 @@
 import { ActionButton } from '../../shared/action-button/action-button';
-import { Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, effect, inject, input, output, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DestroyRef } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -26,6 +28,7 @@ import { CatalogEntry } from '../masters/catalog';
 export class Profile {
   private readonly session = inject(Session);
   private readonly api = inject(Api);
+  private readonly destroy = inject(DestroyRef);
   private readonly appearance = inject(Appearance);
   readonly preferences = inject(Preferences);
   private readonly preview = viewChild.required<ElementRef<HTMLCanvasElement>>('preview');
@@ -41,6 +44,7 @@ export class Profile {
   readonly message = signal('');
   readonly busy = signal(false);
   readonly loading = signal(false);
+  readonly profileReady = signal(false);
   readonly editing = signal(false);
   readonly profileTab = signal<'profile' | 'style'>('profile');
   readonly backgrounds = signal<AppearanceAsset[]>([]);
@@ -64,20 +68,37 @@ export class Profile {
   y = .5;
 
   constructor() {
-    this.appearance.assets('background').subscribe({ next: assets => this.backgrounds.set(assets) });
-    this.api.all<CatalogEntry>('catalog').subscribe({ next: entries => this.catalogs.set(entries) });
-    if (this.adminMode() && this.userId() != null) {
-      this.api.get<User>('users/' + encodeURIComponent(this.userId()!)).subscribe({
-        next: user => this.loadUser(user),
-        error: error => this.message.set(apiError(error)),
-      });
-    } else if (this.adminMode() && this.userId() == null) {
+    this.appearance.assets('background').pipe(takeUntilDestroyed(this.destroy)).subscribe({ next: assets => this.backgrounds.set(assets) });
+    this.api.all<CatalogEntry>('catalog').pipe(takeUntilDestroyed(this.destroy)).subscribe({ next: entries => this.catalogs.set(entries) });
+    effect(() => {
+      const adminMode = this.adminMode();
+      const userId = this.userId();
+      if (!adminMode) {
+        this.profileReady.set(true);
+        return;
+      }
+      if (userId != null) {
+        this.profileReady.set(false);
+        this.api.get<User>('users/' + encodeURIComponent(userId)).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+          next: user => this.loadUser(user),
+          error: error => { this.message.set(apiError(error)); this.profileReady.set(true); },
+        });
+        return;
+      }
       this.user = null;
       this.displayName = this.email = '';
+      this.username = '';
       this.details = this.detailsFor(null);
       this.gameAccounts = [];
+      this.settings = {};
+      this.globalRole = 'member';
+      this.active = true;
+      this.emailVerified = false;
+      this.avatar.set(null);
+      this.selectedBackgroundId.set(null);
       this.baseline = {};
-    }
+      this.profileReady.set(true);
+    });
   }
 
   private detailsFor(user: User | null) {
@@ -116,6 +137,7 @@ export class Profile {
     this.settings = user.settings ?? {};
     this.selectedBackgroundId.set(this.settings.headerBackgroundId ?? null);
     this.baseline = this.profilePayload();
+    this.profileReady.set(true);
   }
 
   provinces() { return this.catalogs().filter(entry => entry.kind === 'province' && entry.parentId === this.details.countryId); }
@@ -123,11 +145,25 @@ export class Profile {
   games() { return this.catalogs().filter(entry => entry.kind === 'game'); }
   addGameAccount() { this.gameAccounts = [...this.gameAccounts, { gameId: 0, firstLabel: 'Cuenta', secondLabel: 'Identificador' }]; }
   removeGameAccount(index: number) { this.gameAccounts = this.gameAccounts.filter((_, itemIndex) => itemIndex !== index); }
-  changeCountry(countryId: number | null) { this.details.countryId = countryId; this.details.provinceId = null; this.details.localityId = null; }
-  changeProvince(provinceId: number | null) { this.details.provinceId = provinceId; this.details.localityId = null; }
+  changeCountry(countryId: number | null) {
+    this.details.countryId = countryId;
+    this.details.provinceId = null;
+    this.details.localityId = null;
+    this.details.province = '';
+  }
+  changeProvince(provinceId: number | null) {
+    this.details.provinceId = provinceId;
+    this.details.localityId = null;
+    this.details.province = this.provinces().find(entry => entry.id === provinceId)?.name ?? '';
+  }
 
   userSetting<K extends keyof UserSettings>(key: K): UserSettings[K] {
-    if (this.adminMode()) return this.settings[key];
+    if (this.adminMode() && this.settings[key] !== undefined) return this.settings[key];
+    if (this.adminMode()) {
+      const defaults: Pick<UserSettings, 'theme' | 'density' | 'headerTextColor'> = { theme: 'dark', density: 'standard', headerTextColor: 'yellow' };
+      const defaultValue = defaults[key as keyof typeof defaults];
+      if (defaultValue !== undefined) return defaultValue as UserSettings[K];
+    }
     const value = key === 'theme' ? this.preferences.theme()
       : key === 'density' ? this.preferences.density()
         : key === 'headerTextColor' ? this.preferences.headerTextColor()

@@ -43,7 +43,7 @@ final class Version20261210140000 extends AbstractMigration
         }
         $values = [];
         foreach ($provinces as $code => $name) {
-            $values[] = "(".$this->connection->quote($code).", ".$this->connection->quote($name).")";
+            $values[] = "(".$this->connection->quote((string) $code).", ".$this->connection->quote($name).")";
         }
         $this->addSql("INSERT INTO ew_catalog_entries (kind, name, code, parent_id) SELECT 'province', v.name, v.code, c.id FROM (VALUES ".implode(',', $values).") AS v(code,name) CROSS JOIN ew_catalog_entries c WHERE c.kind='country' AND c.code='ES'");
 

@@ -7,7 +7,7 @@
     <ew-action-button icon="image" label="Subir recurso" text="Subir" appearance="filled" type="submit" [disabled]="busy() || !name.trim() || !file" />
   </form>
   @if (error()) { <p class="error" role="alert">{{error()}}</p> }
-  <ew-all-grid label="Recursos de apariencia" [rows]="assets()" [headers]="headers" [cells]="cellTemplate()" [actions]="actionTemplate()" [identify]="identify" />
+  <ew-all-grid label="Recursos de apariencia" [rows]="assets()" [headers]="headers" [cells]="cellTemplate()" [actions]="actionTemplate()" [identify]="identify" [loading]="loading()" />
 </section>
 
 <ng-template #gridCells let-asset>

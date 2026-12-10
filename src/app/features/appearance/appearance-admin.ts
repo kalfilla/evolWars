@@ -20,6 +20,7 @@ export class AppearanceAdmin {
   readonly assets = signal<AppearanceAsset[]>([]);
   readonly error = signal('');
   readonly busy = signal(false);
+  readonly loading = signal(true);
   readonly headers = ['Vista previa', 'Nombre', 'Tipo', 'Estado'];
   readonly identify = (asset: AppearanceAsset) => asset.id;
   readonly kindLabel = (kind: string) => kind === 'logo' ? 'Logo' : 'Fondo del header';
@@ -30,7 +31,13 @@ export class AppearanceAdmin {
   file: File | null = null;
 
   constructor() { this.load(); }
-  load() { this.appearance.assets().subscribe({ next: items => this.assets.set(items), error: () => this.error.set('No se han podido cargar los recursos.') }); }
+  load() {
+    this.loading.set(true);
+    this.appearance.assets().subscribe({
+      next: items => { this.assets.set(items); this.loading.set(false); },
+      error: () => { this.error.set('No se han podido cargar los recursos.'); this.loading.set(false); },
+    });
+  }
   choose(event: Event) { this.file = (event.target as HTMLInputElement).files?.[0] ?? null; }
   save() {
     if (!this.name.trim() || !this.file) return;

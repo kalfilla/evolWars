@@ -35,6 +35,7 @@ export class Login implements OnInit {
   readonly logoUrl = signal('/assets/branding/logo_portada.png');
   readonly error = signal('');
   readonly googleStatus = signal('');
+  readonly expiredNotice = this.route.snapshot.queryParamMap.has('caducada');
   username = '';
   password = '';
   remember = false;

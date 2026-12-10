@@ -1,7 +1,6 @@
 import { delta } from '../../shared/data/delta';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -18,6 +17,7 @@ import { Dialog } from '../../shared/dialog/dialog';
 import { Encounter, eventPath, mayUseSquad, scopeLabel, weekdays } from './event';
 import { entityUrl } from '../../shared/routing/deep-link';
 import { GroupOption, GroupSelector } from '../../shared/group-selector/group-selector';
+import { Icon } from '../../shared/icon/icon';
 
 /** Team and Squad choices used to validate an event's scheduling scope. */
 interface TeamChoice { id: Id; name: string; standalone: boolean; gameIds: number[]; serverIds: number[] }
@@ -27,13 +27,14 @@ interface ScopeChoice {
   id: Id;
   field: 'squadId' | 'teamId';
   label: string;
+  parentValue?: string;
   gameIds: number[];
   serverIds: number[];
 }
 
 @Component({
-  imports: [FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatDialogModule, MatRadioModule,
-    MatCheckboxModule, MatTooltipModule, ActionButton, Dialog, GroupSelector],
+  imports: [FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDialogModule, MatRadioModule,
+    MatCheckboxModule, MatTooltipModule, ActionButton, Dialog, GroupSelector, Icon],
   templateUrl: './event-editor.html',
   styleUrl: './event-editor.css',
 })
@@ -50,7 +51,12 @@ export class EventEditor {
   readonly error = signal('');
   protected readonly catalog = signal<CatalogEntry[]>([]);
   protected readonly scopes = signal<ScopeChoice[]>([]);
-  protected readonly scopeOptions = computed<GroupOption[]>(() => this.scopes().map(scope => ({ value: scope.key, label: scope.label })));
+  protected readonly scopeOptions = computed<GroupOption[]>(() => this.scopes().map(scope => ({
+    value: scope.key,
+    label: scope.label,
+    kind: scope.field === 'teamId' ? 'team' : 'squad',
+    ...(scope.parentValue ? { parentValue: scope.parentValue } : {}),
+  })));
   protected readonly weekdays = weekdays;
   protected readonly currentScope = this.source ? scopeLabel(this.source) : '';
   protected scopeKey = this.source ? (this.source.squadId == null ? 'teamId:' + this.source.teamId : 'squadId:' + this.source.squadId) : '';
@@ -100,7 +106,8 @@ export class EventEditor {
           .map(squad => {
             const team = byId.get(String(squad.teamId));
             return { key: 'squadId:' + squad.id, id: squad.id, field: 'squadId' as const,
-              label: [team?.name, squad.name].filter(Boolean).join(' / '),
+              label: squad.name,
+              parentValue: 'teamId:' + squad.teamId,
               gameIds: team?.gameIds ?? [], serverIds: [...(team?.serverIds ?? []), ...squad.serverIds] };
           });
         this.catalog.set(catalog);
@@ -110,6 +117,7 @@ export class EventEditor {
       error: error => { this.error.set(apiError(error)); this.busy.set(false); },
     });
   }
+
 
   protected get scope() { return this.scopes().find(option => option.key === this.scopeKey); }
   protected get startValue() { return this.toLocalInput(this.startDate); }
@@ -140,6 +148,11 @@ export class EventEditor {
   protected updateUntil(value: string) {
     const parsed = value ? new Date(value) : null;
     this.until = parsed && !Number.isNaN(+parsed) ? parsed : null;
+  }
+
+  protected openDatePicker(input: HTMLInputElement): void {
+    if (typeof input.showPicker === 'function') input.showPicker();
+    else input.focus();
   }
 
   private toLocalInput(date: Date) {

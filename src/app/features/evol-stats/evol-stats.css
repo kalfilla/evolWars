@@ -2,10 +2,18 @@
 .stat-box { padding: var(--space-3); border: var(--border-width) solid var(--line); border-radius: var(--radius-md); }
 .stat-box h3 { color: var(--accent); }
 meter { width: 100%; accent-color: var(--accent); }
-.stats-title { align-items: end; }
-.scope-picker { align-items: center; }
+.stats-title { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: var(--space-4); }
+.scope-picker { align-items: center; justify-content: flex-end; min-width: 0; }
+.scope-picker ew-group-selector { width: min(100%, 42rem); }
+.overview-columns { display: grid; grid-template-columns: minmax(15rem, .8fr) minmax(0, 1.8fr); gap: var(--space-3); align-items: start; }
+.overview-ranking { min-width: 0; }
+.overview-ranking > h3 { margin: 0 0 var(--space-1); padding: var(--space-1-5); text-align: center; color: #fff; background: #003e66; }
+.stats-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); align-items: stretch; gap: var(--space-2); }
+.stats-filters > mat-form-field, .stats-filters > ew-group-selector { width: 100%; min-width: 0; align-self: stretch; }
+.stats-filters > ew-action-button { justify-self: start; align-self: center; }
 .award-overview { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
 .award-card { display: grid; justify-items: center; align-content: start; gap: var(--space-1); text-align: center; }
 .award-card h3 { margin: 0; color: var(--heading); }
 .award-card img { width: 4.5rem; height: 4.5rem; object-fit: contain; }
-@media (max-width: 46rem) { .stats-title, .scope-picker { align-items: stretch; flex-direction: column; } .scope-picker mat-form-field { width: 100% !important; } }
+@media (max-width: 60rem) { .stats-title { grid-template-columns: 1fr; align-items: stretch; gap: var(--space-2); } .scope-picker { justify-content: stretch; } .scope-picker ew-group-selector { width: 100%; } .overview-columns { grid-template-columns: 1fr; } }
+@media (max-width: 46rem) { .scope-picker { align-items: stretch; flex-direction: column; } .scope-picker mat-form-field { width: 100% !important; } }

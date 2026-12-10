@@ -1,4 +1,8 @@
 <section class="stack panel profile">
+  @if (adminMode() && userId() != null && !profileReady()) {
+    <h1>Editar perfil</h1>
+    <p role="status">Cargando los datos del usuario…</p>
+  } @else {
   <h1>Editar perfil</h1>
   @if (adminMode()) { <p class="admin-context">Edición de usuario · mismos datos y formulario que el perfil propio</p> }
   <div class="profile-tabs" role="tablist" aria-label="Opciones del perfil">
@@ -163,4 +167,5 @@
       </div>
     }
   </form>
+  }
 </section>

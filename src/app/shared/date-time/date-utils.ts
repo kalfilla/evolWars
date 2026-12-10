@@ -1,4 +1,4 @@
-import { Pipe, PipeTransform } from '@angular/core';
+import { Injectable, Pipe, PipeTransform } from '@angular/core';
 import { NativeDateAdapter } from '@angular/material/core';
 
 const dateTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
@@ -20,6 +20,7 @@ export function localInstant(date: Date, hour: number, minute: number) {
     `${pad(Math.floor(Math.abs(offset) / 60))}:${pad(Math.abs(offset) % 60)}`;
 }
 
+@Injectable()
 export class MondayDateAdapter extends NativeDateAdapter {
   override getFirstDayOfWeek() { return 1; }
 

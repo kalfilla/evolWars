@@ -1,4 +1,13 @@
 <div class="group-selector">
+  @if (showTypeFilter() && hasTeamAndSquad()) {
+    <mat-form-field class="group-kind"><mat-label>Mostrar</mat-label>
+      <mat-select aria-label="Filtrar por tipo de grupo" [value]="kindFilter()" (selectionChange)="kindFilter.set($event.value)">
+        <mat-option value="all">Teams y Squads</mat-option>
+        <mat-option value="team">Solo Teams</mat-option>
+        <mat-option value="squad">Solo Squads</mat-option>
+      </mat-select>
+    </mat-form-field>
+  }
   @if (searchable()) {
     <mat-form-field class="group-search"><mat-label>Buscar {{label()}}</mat-label>
       <input matInput [value]="search()" (input)="search.set($any($event.target).value)">
@@ -6,7 +15,10 @@
   }
   <mat-form-field class="group-value"><mat-label>{{label()}}</mat-label>
     <mat-select [multiple]="multiple()" [value]="value()" [disabled]="disabled()" [required]="required()" (selectionChange)="select($event.value)">
-      @for (option of filtered(); track option.value) { <mat-option [value]="option.value">{{option.label}}</mat-option> }
+      @for (option of filtered(); track option.value) {
+        <mat-option [class.squad-option]="option.kind === 'squad'" [attr.aria-label]="(option.kind === 'squad' ? 'Squad, ' : option.kind === 'team' ? 'Team, ' : '') + option.label"
+          [value]="option.value">{{option.kind === 'squad' ? '↳ ' : ''}}{{option.label}}</mat-option>
+      }
     </mat-select>
   </mat-form-field>
 </div>

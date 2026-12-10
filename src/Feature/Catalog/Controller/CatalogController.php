@@ -15,6 +15,7 @@ use Symfony\Component\Routing\Attribute\Route;
 /** Serves the game's maps, servers, priorities, and other master catalog values. */
 final class CatalogController extends AbstractController
 {
+    /** Filter the shared catalogs for dependent profile and event selectors. */
     #[Route('/api/catalog', methods: ['GET'])]
     public function list(Request $request, EntityManagerInterface $em): JsonResponse
     {
@@ -23,7 +24,7 @@ final class CatalogController extends AbstractController
             $criteria['kind'] = Input::choice($request->query->get('kind'), 'kind', Catalog::KINDS);
         }
         if ($request->query->has('parentId')) {
-            $parentId = Input::number($request->query->get('parentId'), 'parentId', min: 1);
+            $parentId = Input::queryInt($request->query->get('parentId'), 'parentId', 2147483647, 1);
             $criteria['parent'] = $em->find(CatalogEntry::class, $parentId) ?? throw new NotFoundHttpException();
         }
         return $this->json(array_map($this->row(...), $em->getRepository(CatalogEntry::class)->findBy($criteria, ['name' => 'ASC'])));

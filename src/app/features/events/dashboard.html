@@ -13,13 +13,13 @@
       <div class="row" role="group" aria-label="Vista de eventos">
         <ew-action-button icon="list" label="Listado" tooltip="Listado" [pressed]="view() === 'list'" (activate)="changeView('list')" />
         <ew-action-button icon="events" label="Calendario" tooltip="Calendario" [pressed]="view() === 'calendar'" (activate)="changeView('calendar')" />
-        @if (session.mayOrganize()) { <ew-action-button icon="addRecord" label="Nuevo evento" tooltip="Nuevo evento" text="New" appearance="filled" (activate)="create()" /> }
+        @if (session.mayOrganize()) { <ew-action-button icon="addRecord" label="Nuevo evento" tooltip="Nuevo evento" text="Nuevo evento" appearance="filled" (activate)="create()" /> }
       </div>
     </div>
     @if (upcomingExpanded() && view() === 'list') {
       <ng-container [ngTemplateOutlet]="eventGrouping" />
-      @if (upcoming(); as data) {
-        <ew-event-table [items]="data.items" [groupBy]="groupBy()" [page]="page()" [limit]="limit()" [total]="data.total" [anchorId]="'events-heading'"
+      @if (upcoming() || upcomingLoading()) {
+        <ew-event-table [items]="upcoming()?.items ?? []" [groupBy]="groupBy()" [page]="page()" [limit]="limit()" [total]="upcoming()?.total ?? 0" [loading]="upcomingLoading()" [anchorId]="'events-heading'"
           (pageChange)="setUpcomingPage($event)" (limitChange)="setLimit($event)" (select)="detail($event)" />
       } @else if (error()) { <p class="error" role="alert">{{error()}}</p><ew-action-button icon="reset" label="Reintentar" text="Reintentar" (activate)="reload()" /> }
       @else { <p role="status">Cargando próximos encuentros…</p> }
@@ -44,8 +44,8 @@
       <ew-section-heading title="Partidos jugados" [expanded]="historyExpanded()" (toggle)="historyExpanded.update(value => !value)" />
       @if (historyExpanded()) {
         <ng-container [ngTemplateOutlet]="eventGrouping" />
-        @if (history(); as data) {
-          <ew-event-table [items]="data.items" [upcoming]="false" [groupBy]="groupBy()" [page]="pastPage()" [limit]="limit()" [total]="data.total" [anchorId]="'played-matches-heading'"
+        @if (history() || historyLoading()) {
+          <ew-event-table [items]="history()?.items ?? []" [upcoming]="false" [groupBy]="groupBy()" [page]="pastPage()" [limit]="limit()" [total]="history()?.total ?? 0" [loading]="historyLoading()" [anchorId]="'played-matches-heading'"
             (pageChange)="setHistoryPage($event)" (limitChange)="setLimit($event)" (select)="detail($event)" />
         } @else if (historyError()) { <p class="error" role="alert">{{historyError()}}</p> }
         @else { <p role="status">Cargando resultados…</p> }

@@ -14,7 +14,7 @@ import { Dialog } from '../../shared/dialog/dialog';
 import { ContentEditor } from '../../shared/content/content-editor';
 import { RichContent } from '../../shared/content/rich-content';
 import { Observable, forkJoin } from 'rxjs';
-import { Api, Id, Session, apiError, sameId } from '../../core/api';
+import { Api, Id, Session, User, apiError, sameId } from '../../core/api';
 import { delta } from '../../shared/data/delta';
 import { Router } from '@angular/router';
 import { entityQuery, entityUrl } from '../../shared/routing/deep-link';
@@ -300,6 +300,13 @@ export class RecordDetail {
   }
 
   close() { this.ref.close(this.changed); }
+
+  /** Propagate the shared profile editor's save so management lists refresh on close. */
+  profileSaved(user: User) {
+    this.item.set(user as unknown as RecordItem);
+    this.changed = true;
+    this.close();
+  }
 
   private path() {
     const id = this.item()?.id;

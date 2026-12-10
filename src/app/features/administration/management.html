@@ -26,12 +26,10 @@
       }
       <ew-action-button icon="search" label="Filtrar" tooltip="Filtrar" type="submit" />
     </form>
-    @if (result(); as result) {
-      <ew-all-grid [label]="title" [rows]="result.items" [headers]="headers" [cells]="cells" [actions]="actions"
-        [identify]="identify" [page]="page()" [limit]="limit()" [total]="result.total" [anchorId]="'management-heading'"
-        (pageChange)="move($event)" (limitChange)="changeLimit($event)" (activate)="open($event)" />
-    } @else if (error()) { <p class="error" role="alert">{{error()}}</p><ew-action-button icon="reset" label="Reintentar" text="Reintentar" (activate)="apply()" /> }
-    @else { <p role="status">Cargando registros…</p> }
+    <ew-all-grid [label]="title" [rows]="result()?.items ?? []" [headers]="headers" [cells]="cells" [actions]="actions"
+      [identify]="identify" [page]="page()" [limit]="limit()" [total]="result()?.total ?? 0" [loading]="loading()" [anchorId]="'management-heading'"
+      (pageChange)="move($event)" (limitChange)="changeLimit($event)" (activate)="open($event)" />
+    @if (error()) { <p class="error" role="alert">{{error()}}</p><ew-action-button icon="reset" label="Reintentar" text="Reintentar" (activate)="apply()" /> }
   </div>
 </section>
 

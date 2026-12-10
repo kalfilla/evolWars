@@ -20,14 +20,14 @@ final class SwaggerController
         }
 
         return $this->file(self::LOCAL.'index.html', 'text/html; charset=UTF-8', [
-            'Content-Security-Policy' => "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
+            'Content-Security-Policy' => "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
         ]);
     }
 
     #[Route('/api/doc/{asset}', requirements: ['asset' => 'init\.js|swagger-ui\.css|swagger-ui-bundle\.js|swagger-theme\.css'], methods: ['GET'])]
     public function asset(string $asset): BinaryFileResponse
     {
-        $path = ($asset === 'init.js' ? self::LOCAL : self::ASSETS).$asset;
+        $path = (in_array($asset, ['init.js', 'swagger-theme.css'], true) ? self::LOCAL : self::ASSETS).$asset;
         $type = str_ends_with($asset, '.css') ? 'text/css' : 'text/javascript';
 
         return $this->file($path, $type.'; charset=UTF-8');

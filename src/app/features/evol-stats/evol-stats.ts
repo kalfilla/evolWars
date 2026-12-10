@@ -18,7 +18,7 @@ import { GroupSelector, GroupOption } from '../../shared/group-selector/group-se
 
 /** Typed summary rows returned by the evolStats endpoints. */
 interface Subject { id: Id; name?: string; displayName?: string; username?: string; teamId?: Id }
-interface StatScope { key: string; id: Id; kind: 'team' | 'squad'; label: string }
+interface StatScope { key: string; id: Id; kind: 'team' | 'squad'; label: string; parentValue?: string }
 interface Balance { played: number; wins: number; losses: number; draws: number; roundsWon: number; roundsLost: number; roundDifference: number; winRatio: number | null; roundWinRatio: number | null }
 interface Leader { name: string; value: number | null; infinite: boolean; sample: number }
 interface Group extends Balance { key: string; name: string; game?: string; king?: Leader }
@@ -44,7 +44,8 @@ type Scope = 'users' | 'squads' | 'teams' | 'overview';
 })
 /** Loads and presents permission-scoped evolStats summaries, rankings, and match details. */
 export class Stats {
-  readonly totalHeaders = ['Jugadores', 'Partidos', 'Victorias', 'Empates', 'Derrotas', 'Rondas jugadas', 'Rondas ganadas', 'Rondas perdidas', 'Diferencia'];
+  readonly totalHeaders = ['Totales', 'Valor'];
+  readonly overviewRankingHeaders = ['Pos.', 'Jugador', 'Bajas', 'Muertes', 'Diferencia', 'Ratio'];
   readonly headers = ['Jugadores con datos', 'Partidos', 'Victorias', 'Derrotas', 'Empates', 'Rondas ganadas', 'Rondas perdidas', 'Diferencia', 'Rondas ganadas (%)', 'Rondas perdidas (%)', 'Victorias (%)', 'Confirmación', 'Participación'];
   readonly rankingHeaders = ['Pos.', 'Jugador', 'Bajas', 'Muertes', 'Diferencia', 'K/D', 'KPR', 'DPR', 'Partidas', 'MVPs'];
   readonly matchHeaders = ['Fecha', 'Team / Squad', 'Rival', 'Mapa', 'Resultado', 'MVP'];
@@ -67,14 +68,26 @@ export class Stats {
   private loadedQuery: Record<string, string> | null = null;
   readonly result = signal<Summary | null>(null);
   readonly overview = signal<Summary | null>(null);
+  readonly overviewBusy = signal(false);
   readonly scopes = signal<StatScope[]>([]);
   readonly selectedScopes = signal<string[]>([]);
-  readonly scopeOptions = computed<GroupOption[]>(() => this.scopes().map(scope => ({ value: scope.key, label: scope.label })));
+  readonly scopeOptions = computed<GroupOption[]>(() => this.scopes().map(scope => ({
+    value: scope.key, label: scope.label, kind: scope.kind, ...(scope.parentValue ? { parentValue: scope.parentValue } : {}),
+  })));
   readonly totalRows = computed(() => {
     const result = this.overview();
-    return result ? [{ players: result.playersWithStats, played: result.played, wins: result.wins, draws: result.draws,
-      losses: result.losses, rounds: result.roundsWon + result.roundsLost, roundsWon: result.roundsWon,
-      roundsLost: result.roundsLost, difference: result.roundDifference }] : [];
+    if (!result) return [];
+    return [
+      { label: 'Jugadores', value: result.playersWithStats }, { label: 'Partidos jugados', value: result.played },
+      { label: 'Partidos ganados', value: result.wins }, { label: 'Partidos empatados', value: result.draws },
+      { label: 'Partidos perdidos', value: result.losses },
+      { label: 'Rondas jugadas', value: result.roundsWon + result.roundsLost },
+      { label: 'Rondas ganadas', value: result.roundsWon },
+      { label: 'Rondas ganadas (%)', value: this.percent(result.roundWinRatio) },
+      { label: 'Rondas perdidas', value: result.roundsLost },
+      { label: 'Rondas perdidas (%)', value: this.percent(result.roundWinRatio == null ? null : 1 - result.roundWinRatio) },
+      { label: 'Diferencia de rondas', value: result.roundDifference },
+    ];
   });
   readonly selectedRival = signal<string | null>(null);
   readonly rival = computed(() => this.result()?.rivals.find(row => row.key === this.selectedRival()));
@@ -114,8 +127,9 @@ export class Stats {
     forkJoin({ teams: this.api.all<Subject>('teams'), squads: this.api.all<Subject>('squads') }).subscribe({
       next: ({ teams, squads }) => {
         const scopes: StatScope[] = [
-          ...teams.map(team => ({ key: `team:${team.id}`, id: team.id, kind: 'team' as const, label: `Team · ${team.name || team.displayName || team.username}` })),
-          ...squads.map(squad => ({ key: `squad:${squad.id}`, id: squad.id, kind: 'squad' as const, label: `Squad · ${squad.name || squad.displayName || squad.username}` })),
+          ...teams.map(team => ({ key: `team:${team.id}`, id: team.id, kind: 'team' as const, label: team.name || team.displayName || team.username || `Team ${team.id}` })),
+          ...squads.map(squad => ({ key: `squad:${squad.id}`, id: squad.id, kind: 'squad' as const,
+            parentValue: `team:${squad.teamId}`, label: squad.name || squad.displayName || squad.username || `Squad ${squad.id}` })),
         ];
         this.scopes.set(scopes);
         this.selectedScopes.set(scopes.map(scope => scope.key));
@@ -168,8 +182,10 @@ export class Stats {
       const end = new Date(this.end + 'T00:00:00'); end.setDate(end.getDate() + 1);
       query['end'] = utcInstant(end);
     }
+    this.overviewBusy.set(true);
     this.api.get<Summary>('stats/overview', query).subscribe({
-      next: result => this.overview.set(result), error: error => this.error.set(apiError(error)),
+      next: result => { this.overview.set(result); this.overviewBusy.set(false); },
+      error: error => { this.error.set(apiError(error)); this.overviewBusy.set(false); },
     });
   }
 
@@ -195,6 +211,7 @@ export class Stats {
     this.loadedQuery = query;
     this.compare = null;
     this.selectedRival.set(null);
+    this.loadOverview();
     this.fetch(query);
   }
 

@@ -9,7 +9,7 @@
 <ng-container dialog-content>
   @if (canEdit() && !readOnly) {
     @if (resource === 'users') {
-      <ew-profile-editor [userId]="item()?.id ?? null" [adminMode]="!isSelf()" (saved)="close()" />
+      <ew-profile-editor [userId]="item()?.id ?? null" [adminMode]="!isSelf()" (saved)="profileSaved($event)" />
     } @else {
     <form class="stack" #formRef="ngForm" (ngSubmit)="save(formRef)">
       <section class="form-section" aria-labelledby="record-fields-heading">

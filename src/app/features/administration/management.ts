@@ -45,6 +45,7 @@ export class Management {
   protected readonly identify = (item: RecordItem) => item.id;
   protected readonly itemTitle = itemTitle;
   protected readonly result = signal<Page<RecordItem> | null>(null);
+  protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly page = signal(1);
   protected readonly limit = signal(10);
@@ -87,11 +88,11 @@ export class Management {
     }
     effect(onCleanup => {
       const query = { ...this.filters(), ...(this.teamId ? { teamId: this.teamId } : {}), page: this.page(), limit: this.limit() };
-      this.result.set(null);
+      this.loading.set(true);
       this.error.set('');
       const request = this.api.list<RecordItem>(this.resource, query).subscribe({
-        next: result => this.result.set(result),
-        error: error => this.error.set(apiError(error)),
+        next: result => { this.result.set(result); this.loading.set(false); },
+        error: error => { this.error.set(apiError(error)); this.loading.set(false); },
       });
       onCleanup(() => request.unsubscribe());
     });

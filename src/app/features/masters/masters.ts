@@ -45,6 +45,7 @@ export class Masters {
   protected readonly deleting = signal<CatalogEntry | null>(null);
   protected readonly error = signal('');
   protected readonly busy = signal(false);
+  protected readonly loading = signal(true);
   protected readonly parents = computed(() => {
     const kind = this.kind();
     const entries = this.catalog();
@@ -146,9 +147,10 @@ export class Masters {
   }
 
   private load() {
+    this.loading.set(true);
     this.api.get<CatalogEntry[]>('catalog').subscribe({
-      next: entries => this.catalog.set(entries),
-      error: error => this.error.set(apiError(error)),
+      next: entries => { this.catalog.set(entries); this.loading.set(false); },
+      error: error => { this.error.set(apiError(error)); this.loading.set(false); },
     });
   }
 }

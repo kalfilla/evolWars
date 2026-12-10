@@ -52,6 +52,8 @@ export class Dashboard {
   readonly view = signal<'list' | 'calendar'>(this.session.user()?.settings?.eventsView ?? 'list');
   readonly upcoming = signal<Page<Encounter> | null>(null);
   readonly history = signal<Page<Encounter> | null>(null);
+  readonly upcomingLoading = signal(false);
+  readonly historyLoading = signal(false);
   readonly noticesExpanded = signal(true);
   readonly upcomingExpanded = signal(true);
   readonly historyExpanded = signal(false);
@@ -137,10 +139,13 @@ export class Dashboard {
       const page = this.page();
       this.reloadList();
       this.error.set('');
-      this.upcoming.set(null);
+      this.upcomingLoading.set(true);
       const request = this.api.list<Encounter>('events', {
         start: utcInstant(new Date()), sort: 'startsAt', page, limit: this.limit(),
-      }).subscribe({ next: data => this.upcoming.set({ ...data, items: data.items.filter(event => event.status !== 'cancelled') }), error: error => this.error.set(apiError(error)) });
+      }).subscribe({
+        next: data => { this.upcoming.set({ ...data, items: data.items.filter(event => event.status !== 'cancelled') }); this.upcomingLoading.set(false); },
+        error: error => { this.error.set(apiError(error)); this.upcomingLoading.set(false); },
+      });
       onCleanup(() => request.unsubscribe());
     });
     effect(onCleanup => {
@@ -148,10 +153,13 @@ export class Dashboard {
       const page = this.pastPage();
       this.reloadList();
       this.historyError.set('');
-      this.history.set(null);
+      this.historyLoading.set(true);
       const request = this.api.list<Encounter>('events', {
         end: utcInstant(new Date()), sort: 'startsAt', order: 'desc', page, limit: this.limit(),
-      }).subscribe({ next: data => this.history.set(data), error: error => this.historyError.set(apiError(error)) });
+      }).subscribe({
+        next: data => { this.history.set(data); this.historyLoading.set(false); },
+        error: error => { this.historyError.set(apiError(error)); this.historyLoading.set(false); },
+      });
       onCleanup(() => request.unsubscribe());
     });
   }

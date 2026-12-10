@@ -1,5 +1,5 @@
 <div class="stack">
-  <div class="row spread stats-title"><h1>evolStats</h1>
+  <div class="stats-title"><h1>evolStats</h1>
     <div class="row scope-picker">
       <ew-group-selector label="Teams y Squads" [options]="scopeOptions()" [multiple]="true" [value]="selectedScopes()"
         (selectionChange)="selectScopes($any($event))" />
@@ -9,7 +9,13 @@
     @if (overview(); as totals) {
       <section class="form-section overview-section">
         <h2>Totales</h2>
-        <ew-all-grid label="Totales de evolStats" [rows]="totalRows()" [headers]="totalHeaders" [cells]="overviewCells" />
+        <div class="overview-columns">
+          <ew-all-grid label="Totales de evolStats" [rows]="totalRows()" [headers]="totalHeaders" [cells]="overviewCells" variant="stats" [loading]="overviewBusy()" />
+          <section class="overview-ranking" aria-labelledby="overview-ranking-title">
+            <h3 id="overview-ranking-title">Ranking</h3>
+            <ew-all-grid label="Ranking global de evolStats" [rows]="totals.ranking" [headers]="overviewRankingHeaders" [cells]="overviewRankingCells" [actions]="rankingActions" variant="stats" [loading]="overviewBusy()" emptyText="No hay jugadores para estos filtros." />
+          </section>
+        </div>
         <div class="stat-panels award-overview">
           @for (award of awardLabels; track award.key) {
             @if (totals.awards[award.key]; as winner) {
@@ -24,7 +30,7 @@
         </div>
       </section>
     }
-    <form class="row" #filters="ngForm" (ngSubmit)="load()">
+    <form class="stats-filters" #filters="ngForm" (ngSubmit)="load()">
       <mat-form-field><mat-label>Ámbito</mat-label><mat-select name="group" [value]="scope()" (selectionChange)="scope.set($event.value)">
         <mat-option value="users">Jugador</mat-option><mat-option value="squads">Squad</mat-option><mat-option value="teams">Team</mat-option>
       </mat-select></mat-form-field>
@@ -52,7 +58,7 @@
     @if (error()) { <p class="error" role="alert">{{error()}}</p> }
     @if (busy()) { <p role="status">Cargando estadísticas…</p> }
     @if (result(); as result) {
-      <ew-all-grid label="Estadísticas" [rows]="[result]" [headers]="headers" [cells]="cells" />
+      <ew-all-grid label="Estadísticas" [rows]="[result]" [headers]="headers" [cells]="cells" [loading]="busy()" />
       @if (result.scope === 'users') {
         <section class="form-section">
           <h2>Evolución por partido</h2>
@@ -85,7 +91,7 @@
         <section class="form-section">
           <h2>Clasificación de jugadores</h2>
           <p>Mínimo de partidos: {{result.minimumMatches}}</p>
-          <ew-all-grid label="Clasificación" [rows]="result.ranking" [headers]="rankingHeaders" [cells]="rankingCells" [actions]="rankingActions" (activate)="openPlayer($event)" />
+          <ew-all-grid label="Clasificación" [rows]="result.ranking" [headers]="rankingHeaders" [cells]="rankingCells" [actions]="rankingActions" [loading]="busy()" (activate)="openPlayer($event)" />
         </section>
         <section class="form-section"><h2>Trofeos</h2>
           <div class="stat-panels">
@@ -103,12 +109,12 @@
       @if (maps().length) {
         <section class="form-section"><h2>Mapas</h2>
           <p>Mapa fuerte: <strong>{{maps()[0].name}}</strong> · Mapa maldito: <strong>{{maps().at(-1)?.name}}</strong></p>
-          <ew-all-grid label="Estadísticas por mapa" [rows]="maps()" [headers]="mapHeaders" [cells]="mapCells" />
+          <ew-all-grid label="Estadísticas por mapa" [rows]="maps()" [headers]="mapHeaders" [cells]="mapCells" [loading]="busy()" />
         </section>
       }
       @if (result.scope !== 'users') {
         <section class="form-section"><h2>Dúos y quintetos</h2>
-          <ew-all-grid label="Sinergias" [rows]="result.synergies" [headers]="synergyHeaders" [cells]="synergyCells" emptyText="Ninguna alineación coincide en al menos tres partidos." />
+          <ew-all-grid label="Sinergias" [rows]="result.synergies" [headers]="synergyHeaders" [cells]="synergyCells" [loading]="busy()" emptyText="Ninguna alineación coincide en al menos tres partidos." />
         </section>
       }
       <section class="form-section"><h2>Historial de encuentros</h2>
@@ -121,7 +127,7 @@
           </div>
         }
         <ew-all-grid label="Encuentros con resultado" [rows]="result.matches" [headers]="matchHeaders" [cells]="matchCells"
-          [actions]="matchActions" (activate)="openMatch($event)" />
+          [actions]="matchActions" [loading]="busy()" (activate)="openMatch($event)" />
       </section>
     }
   </section>
@@ -134,8 +140,11 @@
   <td>{{percent(result.winRatio)}}</td><td>{{percent(result.confirmationRatio)}}</td><td>{{percent(result.participationRatio)}}</td>
 </ng-template>
 <ng-template #overviewCells let-row>
-  <td>{{row.players}}</td><td>{{row.played}}</td><td>{{row.wins}}</td><td>{{row.draws}}</td><td>{{row.losses}}</td>
-  <td>{{row.rounds}}</td><td>{{row.roundsWon}}</td><td>{{row.roundsLost}}</td><td>{{row.difference}}</td>
+  <td>{{row.label}}</td><td>{{row.value}}</td>
+</ng-template>
+<ng-template #overviewRankingCells let-row let-index="index">
+  <td>{{index + 1}}</td><td>{{row.username}}</td><td>{{row.frags}}</td><td>{{row.deaths}}</td><td>{{row.difference}}</td>
+  <td>{{row.ratioInfinite ? '∞' : row.ratio == null ? '—' : (row.ratio | number:'1.2-2')}}</td>
 </ng-template>
 <ng-template #rankingCells let-row let-index="index">
   <td>{{index + 1}}</td><td>{{row.username}}</td><td>{{row.frags}}</td><td>{{row.deaths}}</td><td>{{row.difference}}</td>

@@ -3,6 +3,7 @@ import { Component, input } from '@angular/core';
 const paths = {
   home: 'm3 10 9-7 9 7v11h-7v-7h-4v7H3z',
   events: 'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16m-11 5h2m3 0h2',
+  calendar: 'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 14h2m4 0h2m-8 3h2m4 0h2',
   users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m18 0v-2a4 4 0 0 0-3-4M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm4-4a4 4 0 0 1 0 8',
   teams: 'M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Zm-3-10 2 2 4-4',
   squads: 'M9 3h6v5H9zM3 16h6v5H3zm12 0h6v5h-6zM12 8v4m-6 4v-4h12v4',
@@ -35,7 +36,7 @@ const paths = {
   reset: 'M3 12a9 9 0 1 1 2 6m-2-6V6m0 6h6',
   close: 'm6 6 12 12M18 6 6 18',
   download: 'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
-  link: 'M10 14l4-4M7 16l-2 2a3 3 0 0 0 4 4l4-4m-2-12 4-4a3 3 0 0 1 4 4l-2 2',
+  link: 'M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
   left: 'm15 6-6 6 6 6',
   right: 'm9 6 6 6-6 6',
   delete: 'M3 6h18m-16 0 1 15h12l1-15M9 6V3h6v3m-5 4v7m4-7v7',

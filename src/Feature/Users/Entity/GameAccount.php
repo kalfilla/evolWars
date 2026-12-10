@@ -10,6 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 /** Stores a user's configurable identifiers for one game catalog entry. */
 #[ORM\Entity]
 #[ORM\Table(name: 'ew_user_game_accounts')]
+#[ORM\Index(name: 'idx_user_game_account_game', columns: ['game_id'])]
 #[ORM\UniqueConstraint(name: 'user_game_account_unique', columns: ['user_id', 'game_id'])]
 class GameAccount
 {

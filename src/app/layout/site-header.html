@@ -1,4 +1,4 @@
-<header id="arriba" [style.background-image]="backgroundImage()">
+<header id="arriba" [class.compact]="compact()" [style.background-image]="backgroundImage()">
   <div class="shell header">
     <a routerLink="/" class="brand" aria-label="evolWars 3.0b">evolWars 3.0b</a>
     @if (session.user()) {

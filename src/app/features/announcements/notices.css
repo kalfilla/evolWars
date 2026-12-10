@@ -1,9 +1,12 @@
 :host { display: grid; gap: var(--space-3); }
 .notice { border-radius: var(--radius-md); overflow: hidden; }
 .notice header, .notice-body { padding: var(--space-2-5) var(--space-3-5); }
-.notice-body { flex-wrap: nowrap; }
-.notice-body .stack { gap: var(--space-1); min-width: 0; }
+.notice-body { flex-wrap: wrap; align-items: flex-start; }
+.notice-body .stack { flex: 1 1 18rem; gap: var(--space-1); min-width: min(100%, 12rem); overflow-wrap: anywhere; }
 .notice-body .icon-actions { flex: none; }
+.notice-title { align-items: flex-start; flex-wrap: wrap; gap: var(--space-2); }
+.notice-title h3 { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.notice-priority-label { flex: none; }
 .notice-body button { color: inherit; }
 .notice-list { display: grid; gap: var(--space-2); }
 .notice-list > summary { display: flex; align-items: center; gap: var(--space-2-5); padding: var(--space-2-5) var(--space-3-5); border: var(--border-width) solid var(--line); border-radius: var(--radius-md); }
@@ -11,3 +14,8 @@
 .notice-priority-label { display: inline-flex; align-items: center; gap: var(--space-1-5); }
 .notice-priority-label ew-icon { width: 1em; height: 1em; }
 .read-indicator { display: inline-flex; color: var(--notice-ink); padding: var(--space-2); }
+@media (max-width: 40rem) {
+  .notice-body { flex-direction: column; }
+  .notice-body .stack, .notice-body .icon-actions { width: 100%; }
+  .notice-body .icon-actions { justify-content: flex-end; }
+}

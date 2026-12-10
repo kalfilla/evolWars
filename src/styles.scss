@@ -309,7 +309,7 @@ html:is([data-density="comfortable"], [data-density="compact"]) {
   // Material hides filled labels at density -2 and uses the same padding on both edges.
   @include mat.form-field-overrides((
     filled-label-display: block,
-    container-height: max(2.5rem, density-space(3.5rem)),
+    container-height: calc(3.5rem * var(--density-scale)),
     container-vertical-padding: density-space(1rem),
     filled-with-label-container-padding-top: density-space(1.5rem),
     filled-with-label-container-padding-bottom: density-space(.5rem),
@@ -360,6 +360,27 @@ html:is([data-density="comfortable"], [data-density="compact"]) {
     padding: density-space(.5rem) density-space(.75rem);
   }
 }
+
+.evol-dark-theme .mat-mdc-select-arrow,
+.evol-dark-theme .mat-mdc-select-arrow svg { color: var(--muted); fill: currentColor; }
+.evol-light-theme .mat-mdc-select-arrow,
+.evol-light-theme .mat-mdc-select-arrow svg { color: var(--muted); fill: currentColor; }
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  width: 1.2em;
+  height: 1.2em;
+  opacity: 1;
+  cursor: pointer;
+}
+html[data-density] mat-form-field .mat-mdc-input-element {
+  box-sizing: border-box;
+  min-height: var(--control-height);
+  line-height: var(--app-line-height);
+}
+.evol-dark-theme input[type="date"]::-webkit-calendar-picker-indicator,
+.evol-dark-theme input[type="datetime-local"]::-webkit-calendar-picker-indicator { filter: invert(1); }
+.evol-light-theme input[type="date"]::-webkit-calendar-picker-indicator,
+.evol-light-theme input[type="datetime-local"]::-webkit-calendar-picker-indicator { filter: none; }
 
 .mat-mdc-tooltip .mdc-tooltip__surface {
   color: var(--header-ink);

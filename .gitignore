@@ -44,3 +44,7 @@ Thumbs.db
 /var/
 /config/jwt/
 /.phpunit.cache/
+/artifacts/ui-evidence/
+/playwright-report/
+/test-results/
+/.playwright-mcp/

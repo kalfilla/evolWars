@@ -1,11 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Api, apiError } from '../../core/api';
-import { ActionButton } from '../../shared/action-button/action-button';
 
 /** Confirms an email address using the one-time token sent to that address. */
 @Component({
-  imports: [RouterLink, ActionButton],
+  imports: [RouterLink],
   templateUrl: './email-verification.html',
   styleUrl: './email-verification.css',
 })

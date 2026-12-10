@@ -82,8 +82,10 @@
       <h3 id="event-schedule-heading">Cuándo y duración</h3>
       <div class="fields">
         <mat-form-field><mat-label>Inicio</mat-label>
-          <input matInput type="datetime-local" name="startDate" [ngModel]="startValue"
+          <input matInput #startPicker type="datetime-local" name="startDate" [ngModel]="startValue"
             (ngModelChange)="updateStart($event)" required>
+          <button matSuffix type="button" class="date-picker-trigger" aria-label="Abrir calendario de inicio"
+            (click)="openDatePicker(startPicker)"><ew-icon name="calendar" /></button>
         </mat-form-field>
         <mat-form-field><mat-label>Duración</mat-label>
           <mat-select name="duration" [(ngModel)]="durationMinutes" (ngModelChange)="updateEndDate()">
@@ -112,16 +114,19 @@
             <mat-checkbox name="hasUntil" [(ngModel)]="hasUntil" (change)="!hasUntil && (until = null)">Fecha límite</mat-checkbox>
             @if (hasUntil) {
               <mat-form-field><mat-label>Repetir hasta</mat-label>
-                <input matInput type="datetime-local" name="until" [ngModel]="untilValue"
+                <input matInput #untilPicker type="datetime-local" name="until" [ngModel]="untilValue"
                   (ngModelChange)="updateUntil($event)" required>
+                <button matSuffix type="button" class="date-picker-trigger" aria-label="Abrir calendario de repetición"
+                  (click)="openDatePicker(untilPicker)"><ew-icon name="calendar" /></button>
               </mat-form-field>
             }
           </div>
           @if (frequency === 'weekly') {
             <div class="row" role="group" aria-label="Días de la semana">
               @for (day of weekdays; track day; let i = $index) {
-                <button matButton type="button" [matButton]="days.has(i + 1) ? 'filled' : 'outlined'"
-                  [attr.aria-label]="day" [attr.aria-pressed]="days.has(i + 1)" (click)="setDay(i + 1, !days.has(i + 1))">{{day.slice(0, 2)}}</button>
+                <ew-action-button [icon]="days.has(i + 1) ? 'check' : 'add'" [label]="day" [text]="day.slice(0, 2)"
+                  [appearance]="days.has(i + 1) ? 'filled' : 'outlined'" [pressed]="days.has(i + 1)"
+                  (activate)="setDay(i + 1, !days.has(i + 1))" />
               }
             </div>
           } @else {

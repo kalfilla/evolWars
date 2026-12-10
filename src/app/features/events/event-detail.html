@@ -45,8 +45,8 @@
     }
     @if (canRespond()) {
       <div class="row attendance-actions" role="group" aria-label="Responder a la convocatoria">
-        <ew-action-button icon="check" label="Disponible" text="Disponible" appearance="filled" tone="success" [pressed]="item.attendance === 'confirmed'" [disabled]="busy()" (activate)="respond('confirmed')" />
-        <ew-action-button icon="close" label="No disponible" text="No disponible" appearance="filled" tone="danger" [pressed]="item.attendance === 'declined'" [disabled]="busy()" (activate)="respond('declined')" />
+        <ew-action-button icon="check" label="Disponible" text="Disponible" appearance="filled" tone="success" size="compact" [pressed]="item.attendance === 'confirmed'" [disabled]="busy()" (activate)="respond('confirmed')" />
+        <ew-action-button icon="close" label="No disponible" text="No disponible" appearance="filled" tone="danger" size="compact" [pressed]="item.attendance === 'declined'" [disabled]="busy()" (activate)="respond('declined')" />
       </div>
     }
   </section>

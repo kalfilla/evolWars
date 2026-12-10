@@ -20,6 +20,7 @@ export class EventTable {
   readonly page = input<number | null>(null);
   readonly limit = input(10);
   readonly total = input<number | null>(null);
+  readonly loading = input(false);
   readonly anchorId = input<string | null>(null);
   readonly pageChange = output<number>();
   readonly limitChange = output<number>();

@@ -29,3 +29,5 @@ input[type=file] { display: block; max-width: 100%; font: inherit; }
 .profile-tabs { display: flex; gap: var(--space-2); border-bottom: 1px solid var(--line); }
 .profile-tabs button { border: 0; border-bottom: 2px solid transparent; background: transparent; padding: var(--space-2) var(--space-3); color: var(--text); cursor: pointer; }
 .profile-tabs button[aria-selected="true"] { border-bottom-color: var(--gold); color: var(--gold); font-weight: 700; }
+.admin-context, .email-status { color: var(--muted); }
+.game-account-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-2); align-items: center; border-bottom: 1px solid var(--line); padding-block: var(--space-2); }

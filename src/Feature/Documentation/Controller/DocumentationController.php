@@ -51,6 +51,8 @@ final class DocumentationController
             'globalRole' => $this->enum(['member', 'admin', 'superadmin']), 'active' => $bool, 'settings' => $this->object(['theme' => $this->enum(['light', 'dark']), 'density' => $this->enum(['compact', 'standard', 'comfortable']), 'eventsView' => $this->enum(['list', 'calendar']), 'headerTextColor' => $this->enum(['green', 'yellow', 'black'])]), 'avatar' => ['type' => ['string', 'null'], 'description' => 'Square 256 × 256 JPEG image encoded as a data URL.'],
             'hasPassword' => $bool, 'gameAccounts' => $this->array($gameAccount),
         ] + $personal, ['id', 'username', 'displayName', 'globalRole']);
+        $gameAccountInput = $gameAccount;
+        unset($gameAccountInput['properties']['gameName']);
         $membership = $this->object([
             'id' => $int, 'userId' => $int, 'teamId' => $nullableInt, 'squadId' => $nullableInt,
             'role' => $role, 'state' => $this->enum(['invited', 'active']), 'username' => $text,
@@ -90,9 +92,7 @@ final class DocumentationController
         $servers = ['serverIds' => $this->array($int)];
         $teamSettings = ['gameIds' => $this->array($int)] + $servers;
         $shapes = [
-            'users' => [$user, array_diff_key($user['properties'], ['id' => true, 'hasPassword' => true]) + [
-                'password' => $text + ['writeOnly' => true], 'currentPassword' => $text + ['writeOnly' => true], 'googleSubject' => ['type' => ['string', 'null']],
-            ], ['username', 'email']],
+            'users' => [$user, $this->userInput($user, $gameAccountInput, $text), ['username', 'email']],
             'teams' => [$this->object(['id' => $int, 'name' => $text, 'standalone' => $bool, 'hasEvents' => $bool, 'hasOrganizers' => $bool] + $teamSettings), ['name' => $text] + $teamSettings, ['name']],
             'squads' => [$this->object(['id' => $int, 'name' => $text, 'teamId' => $int, 'teamName' => $text] + $servers), ['name' => $text, 'teamId' => $int] + $servers, ['name', 'teamId']],
             'announcements' => [$this->object($notice + [
@@ -337,6 +337,24 @@ final class DocumentationController
             str_starts_with($path, '/stats') => 'evolStats',
             default => 'Documentation',
         };
+    }
+
+    /** Build the writable user schema with explicit PATCH clearing and collection replacement semantics. */
+    private function userInput(array $user, array $gameAccount, array $text): array
+    {
+        $properties = array_diff_key($user['properties'], ['id' => true, 'hasPassword' => true]);
+        foreach (['firstName', 'lastName', 'secondSurname', 'birthDate', 'address', 'province', 'phone', 'website', 'steamId', 'description', 'postalCode', 'countryId', 'provinceId', 'localityId'] as $field) {
+            $properties[$field]['description'] = 'Omit to keep the current value; send null to clear it.';
+        }
+        $properties['gameAccounts'] = $this->array($gameAccount) + [
+            'description' => 'If omitted, existing accounts are retained. If present, this list replaces the complete collection; send every account to keep.',
+        ];
+        $properties['settings']['description'] = 'Supplied settings keys merge into existing preferences. Omitted keys are retained; set headerBackgroundId to null to clear the selected background.';
+        $properties['password'] = $text + ['writeOnly' => true, 'minLength' => 12, 'maxLength' => 72];
+        $properties['currentPassword'] = $text + ['writeOnly' => true];
+        $properties['googleSubject'] = ['type' => ['string', 'null']];
+
+        return $properties;
     }
 
     private function pagination(): array

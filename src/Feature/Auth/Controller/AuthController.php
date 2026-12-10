@@ -131,6 +131,7 @@ final class AuthController extends AbstractController
         });
     }
 
+    /** Consume a single-use token only if the account still has the address it was issued for. */
     #[Route('/api/auth/email-verification/confirm', methods: ['POST'])]
     public function confirmEmailVerification(Request $request): JsonResponse
     {

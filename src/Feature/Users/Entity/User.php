@@ -12,6 +12,9 @@ use Symfony\Component\Security\Core\User\{PasswordAuthenticatedUserInterface, Us
 
 #[ORM\Entity]
 #[ORM\Table(name: 'ew_auth_users')]
+#[ORM\Index(name: 'idx_user_country', columns: ['country_id'])]
+#[ORM\Index(name: 'idx_user_province', columns: ['province_id'])]
+#[ORM\Index(name: 'idx_user_locality', columns: ['locality_id'])]
 /** Doctrine entity that stores user data. */
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {

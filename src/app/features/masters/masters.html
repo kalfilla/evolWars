@@ -70,7 +70,7 @@
       </div>
     }
     <ew-all-grid label="Maestros" [rows]="entries()" [headers]="headers" [cells]="cells" [actions]="actions"
-      [identify]="identify" emptyText="No hay registros." (activate)="open($event)" />
+      [identify]="identify" [loading]="loading()" emptyText="No hay registros." (activate)="open($event)" />
     @if (error()) { <p class="error" role="alert">{{error()}}</p> }
   </div>
 </section>

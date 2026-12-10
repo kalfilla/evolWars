@@ -1,6 +1,7 @@
 <section class="panel login">
   <img class="auth-logo" [src]="logoUrl()" alt="evolWars">
   <h1>Iniciar sesión</h1>
+  @if (expiredNotice) { <p class="warning" role="alert">Tu sesión ha caducado. Inicia sesión para continuar.</p> }
   <form class="stack" (ngSubmit)="login()">
     <mat-form-field><mat-label>Usuario</mat-label><input matInput name="username" [(ngModel)]="username" autocomplete="username" required></mat-form-field>
     <mat-form-field><mat-label>Contraseña</mat-label><input matInput type="password" name="password" [(ngModel)]="password" autocomplete="current-password" required></mat-form-field>

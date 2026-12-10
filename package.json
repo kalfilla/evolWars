@@ -9,7 +9,14 @@
   "scripts": {
     "start": "ng serve --host 0.0.0.0 --port 8080",
     "build": "ng build",
-    "serve": "node scripts/serve-spa.mjs"
+    "serve": "node scripts/serve-spa.mjs",
+    "test:e2e": "playwright test",
+    "test:e2e:types": "tsc --ignoreConfig --noEmit --target ES2022 --module ESNext --moduleResolution bundler --strict --skipLibCheck --types node playwright.config.ts tests/e2e/*.ts",
+    "test:e2e:edge": "playwright test --project=edge",
+    "test:e2e:firefox": "playwright test --project=firefox",
+    "test:e2e:install": "playwright install firefox msedge && playwright-mcp install-browser firefox",
+    "test:mcp:install": "playwright-mcp install-browser firefox",
+    "test:e2e:report": "playwright show-report"
   },
   "dependencies": {
     "@angular/cdk": "22.3.2",
@@ -32,6 +39,11 @@
     "@angular/build": "22.3.0",
     "@angular/cli": "22.3.0",
     "@angular/compiler-cli": "22.3.2",
+    "@axe-core/playwright": "^4.14.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@playwright/mcp": "^0.0.86",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
     "typescript": "~6.0.0"
   }
 }

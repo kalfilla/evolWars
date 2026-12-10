@@ -8,6 +8,10 @@ type DisplayRow<T> = { type: 'group'; key: string; label: string; depth: number 
 
 @Component({
   selector: 'ew-all-grid',
+  host: {
+    '[class.stats-grid]': 'variant() === "stats"',
+    '[attr.aria-busy]': 'loading()',
+  },
   imports: [NgTemplateOutlet, GridPaginator],
   templateUrl: './all-grid.html',
   styleUrl: './all-grid.css',
@@ -20,6 +24,8 @@ export class AllGrid<T> {
   readonly actions = input<TemplateRef<RowContext<T>>>();
   readonly identify = input<(row: T) => unknown>(row => row);
   readonly emptyText = input('No se han encontrado registros.');
+  readonly loading = input(false);
+  readonly variant = input<'default' | 'stats'>('default');
   readonly groupBy = input<((row: T) => readonly string[]) | null>(null);
   readonly page = input<number | null>(null);
   readonly limit = input(10);
@@ -40,8 +46,9 @@ export class AllGrid<T> {
   protected readonly displayRows = computed<DisplayRow<T>[]>(() => {
     const rows = this.visibleRows();
     const groupBy = this.groupBy();
-    if (!groupBy) return rows.map(row => ({ type: 'record', key: String(this.identify()(row)), value: row }));
+    if (!groupBy) return rows.map((row, index) => ({ type: 'record', key: this.rowKey(row, index), value: row }));
     const output: DisplayRow<T>[] = [];
+    let recordIndex = 0;
     const append = (items: readonly T[], depth: number, prefix: string) => {
       const groups = new Map<string, T[]>();
       for (const row of items) {
@@ -53,7 +60,7 @@ export class AllGrid<T> {
         const key = `${prefix}/${encodeURIComponent(label)}`;
         output.push({ type: 'group', key: `group:${key}`, label, depth });
         if (depth + 1 < Math.max(...members.map(row => groupBy(row).length))) append(members, depth + 1, key);
-        else output.push(...members.map(row => ({ type: 'record' as const, key: String(this.identify()(row)), value: row })));
+        else output.push(...members.map(row => ({ type: 'record' as const, key: this.rowKey(row, recordIndex++), value: row })));
       }
     };
     append(rows, 0, '');
@@ -79,6 +86,11 @@ export class AllGrid<T> {
       const target = this.anchorId() ? document.getElementById(this.anchorId()!) : null;
       (target ?? this.hostTable())?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
+  }
+
+  private rowKey(row: T, index: number): string {
+    const identity = this.identify()(row);
+    return identity !== null && typeof identity !== 'object' ? String(identity) : `row:${index}`;
   }
 
   private hostTable() { return document.getElementById(`ew-grid-${this.label().replaceAll(' ', '-').toLowerCase()}`); }

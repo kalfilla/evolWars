@@ -16,3 +16,12 @@ SwaggerUIBundle({
   persistAuthorization: false,
   validatorUrl: null,
 });
+
+// Name the generated selector so assistive technology can announce its purpose.
+const labelServerSelector = new MutationObserver(() => {
+  const server = document.querySelector('#servers');
+  if (!server) return;
+  server.setAttribute('aria-label', 'API server');
+  labelServerSelector.disconnect();
+});
+labelServerSelector.observe(document.querySelector('#swagger-ui'), { childList: true, subtree: true });

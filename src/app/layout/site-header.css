@@ -1,5 +1,5 @@
 header { background-color: var(--header); background-size: cover; background-position: center; background-repeat: no-repeat; color: var(--header-text-color); border-bottom: var(--border-width) solid var(--line); color-scheme: dark; }
-.header { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-3); min-height: var(--header-min-height); }
+.header { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-3); min-height: var(--header-min-height); transition: min-height .18s ease, padding .18s ease; }
 .brand {
   display: inline-block;
   width: max-content;
@@ -21,6 +21,12 @@ nav a.current { border-color: var(--header-text-color); color: var(--header-text
 .header-actions ew-action-button { color: var(--header-text-color); }
 .header-actions .avatar-button .avatar { border-color: var(--header-text-color); }
 .menu-user { padding: var(--space-2) var(--space-4); font-size: var(--font-sm); }
+header.compact .header { min-height: calc(var(--font-brand) + var(--space-2)); padding-block: var(--space-1); }
+header.compact .brand { line-height: 1; }
+header.compact nav:not(.open) { display: none; }
+header.compact .nav-toggle { display: inline-flex !important; }
+header.compact .header-actions .avatar-button,
+header.compact .header-actions .avatar-button .avatar { width: calc(var(--avatar-size) * .68); height: calc(var(--avatar-size) * .68); }
 
 @media (max-width: 1050px) {
   .nav-toggle { display: inline-grid !important; justify-self: end; color: var(--gold) !important; }
@@ -35,3 +41,4 @@ nav a.current { border-color: var(--header-text-color); color: var(--header-text
 }
 
 header button ew-icon, header nav ew-icon, [mat-menu-item] ew-icon { color: var(--header-text-color); }
+@media (prefers-reduced-motion: reduce) { .header { transition: none; } }

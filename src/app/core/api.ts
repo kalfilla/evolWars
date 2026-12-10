@@ -1,7 +1,9 @@
 import { HttpClient, HttpErrorResponse, HttpInterceptorFn, HttpParams } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, catchError, finalize, map, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
+import { Observable, catchError, finalize, fromEvent, map, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DestroyRef } from '@angular/core';
 
 export type Id = string | number;
 export type Role = 'member' | 'war-arranger' | 'admin' | 'owner' | 'superadmin';
@@ -56,7 +58,7 @@ export interface GameAccount {
   thirdLabel?: string | null;
   thirdValue?: string | null;
 }
-interface Credentials { accessToken: string; refreshToken?: string; user: User }
+interface Credentials { accessToken: string; refreshToken?: string; expiresIn?: number; user: User }
 export interface Page<T> { items: T[]; page: number; limit: number; total: number; pages: number }
 
 @Injectable({ providedIn: 'root' })
@@ -101,6 +103,7 @@ export class Api {
 export class Session {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
+  private readonly destroy = inject(DestroyRef);
   readonly token = signal(sessionStorage.getItem('ew.access'));
   readonly user = signal<User | null>(null);
   readonly isSuperadmin = computed(() => this.user()?.globalRole === 'superadmin');
@@ -108,6 +111,13 @@ export class Session {
   private refreshToken = localStorage.getItem('ew.refresh');
   private renewing?: Observable<Credentials>;
   private revision = 0;
+  private lifecycleTimer?: ReturnType<typeof setTimeout>;
+  private expirationTime = 0;
+
+  constructor() {
+    fromEvent(document, 'visibilitychange').pipe(takeUntilDestroyed(this.destroy))
+      .subscribe(() => this.refreshWhenVisible());
+  }
 
   private accept(data: Credentials, remember: boolean) {
     sessionStorage.setItem('ew.access', data.accessToken);
@@ -116,6 +126,7 @@ export class Session {
     this.refreshToken = data.refreshToken ?? null;
     if (remember && this.refreshToken) localStorage.setItem('ew.refresh', this.refreshToken);
     else localStorage.removeItem('ew.refresh');
+    this.scheduleLifecycle(data.expiresIn ?? 900);
   }
 
   login(method: 'login' | 'google', body: Record<string, unknown>, remember: boolean) {
@@ -129,7 +140,7 @@ export class Session {
 
   renew() {
     if (this.renewing) return this.renewing;
-    const token = this.refreshToken;
+    const token = this.refreshToken ?? localStorage.getItem('ew.refresh');
     if (!token) return throwError(() => new Error('Sesión caducada.'));
     const revision = this.revision;
     const remember = localStorage.getItem('ew.refresh') !== null;
@@ -149,16 +160,23 @@ export class Session {
     if (!this.token() && !this.refreshToken) return of(false);
     const profile: Observable<unknown> = this.token() ? this.loadUser() : this.renew();
     return profile.pipe(map(() => true), catchError((error: unknown) => {
+      if (error instanceof HttpErrorResponse && error.status === 401 && this.refreshToken) {
+        return this.renew().pipe(map(() => true), catchError(() => { this.expire(); return of(false); }));
+      }
       if (error instanceof HttpErrorResponse && error.status === 401) this.clear();
       return of(false);
     }));
   }
 
   loadUser() {
-    return this.api.get<User>('auth/me').pipe(tap(user => this.user.set(user)));
+    return this.api.get<User>('auth/me').pipe(tap(user => {
+      this.user.set(user);
+      this.scheduleLifecycle(900);
+    }));
   }
 
   clear() {
+    this.clearLifecycle();
     this.revision++;
     this.refreshToken = null;
     this.token.set(null);
@@ -173,6 +191,53 @@ export class Session {
     this.clear();
     if (refreshToken) this.api.send('POST', 'auth/logout', { refreshToken }).subscribe({ error: () => {} });
     void this.router.navigateByUrl('/login');
+  }
+
+  expire() {
+    const returnUrl = this.router.url;
+    this.clear();
+    void this.router.navigate(['/login'], { queryParams: { caducada: '1', volver: returnUrl } });
+  }
+
+  private scheduleLifecycle(expiresIn: number): void {
+    this.clearLifecycle();
+    if (!this.user()) return;
+    const expiry = this.jwtExpiry(this.token()) ?? Date.now() + expiresIn * 1000;
+    this.expirationTime = expiry;
+    const hasRememberedSession = localStorage.getItem('ew.refresh') !== null;
+    const refreshAt = hasRememberedSession ? Math.max(Date.now() + 1000, expiry - 60_000) : expiry;
+    this.lifecycleTimer = setTimeout(() => {
+      if (hasRememberedSession) {
+        this.renew().subscribe({ error: () => this.expire() });
+      } else {
+        this.expire();
+      }
+    }, Math.max(1000, refreshAt - Date.now()));
+  }
+
+  private refreshWhenVisible(): void {
+    if (document.visibilityState !== 'visible' || !this.user() || !this.expirationTime) return;
+    const remaining = this.expirationTime - Date.now();
+    if (remaining > 60_000) return;
+    if (localStorage.getItem('ew.refresh')) {
+      this.renew().subscribe({ error: () => this.expire() });
+      return;
+    }
+    if (remaining <= 0) this.expire();
+  }
+
+  private clearLifecycle(): void {
+    if (this.lifecycleTimer) clearTimeout(this.lifecycleTimer);
+    this.lifecycleTimer = undefined;
+    this.expirationTime = 0;
+  }
+
+  private jwtExpiry(token: string | null): number | null {
+    if (!token) return null;
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: number };
+      return typeof payload.exp === 'number' ? payload.exp * 1000 : null;
+    } catch { return null; }
   }
 
   canOrganize(squadId?: Id | null, teamId?: Id | null) {
@@ -213,13 +278,13 @@ export const bearer: HttpInterceptorFn = (request, next) => {
       const access = currentToken && currentToken !== token ? of(currentToken) :
         session.renew().pipe(map(data => data.accessToken), catchError(renewError => {
           if (!(renewError instanceof HttpErrorResponse) || [400, 401, 403].includes(renewError.status)) {
-            session.logout();
+            session.expire();
           }
           return throwError(() => renewError);
         }));
       return access.pipe(switchMap(value => next(authenticated(value)).pipe(catchError(retryError => {
         if (retryError instanceof HttpErrorResponse && retryError.status === 401 && session.token() === value) {
-          session.logout();
+          session.expire();
         }
         return throwError(() => retryError);
       }))));

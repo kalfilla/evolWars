@@ -281,3 +281,40 @@ Google. No incluyas secretos en la configuración pública.
 Los enlaces de suscripción deben apuntar a un origen HTTPS accesible desde
 Google Calendar u Outlook. Una URL emitida en `localhost` sirve para validar
 el feed localmente, pero los proveedores externos no pueden acceder a ella.
+
+### Suite visual y funcional con Playwright
+
+La suite E2E usa Playwright Test con TypeScript en Microsoft Edge (`msedge`) y
+Firefox. Requiere un usuario superadministrador dedicado al entorno de pruebas
+y datos de desarrollo aislados; no uses cuentas ni bases de datos reales.
+
+```bash
+npm ci
+npm run test:e2e:install
+npm run test:mcp:install
+npm run test:e2e:types
+E2E_USERNAME=usuario_e2e E2E_PASSWORD=clave_e2e npm run test:e2e
+```
+
+El proyecto debe tener la API y PostgreSQL iniciados, y la SPA accesible en
+`http://localhost:8080`. Para ejecutar un navegador concreto usa
+`npm run test:e2e:edge` o `npm run test:e2e:firefox`; para abrir el último
+informe, usa `npm run test:e2e:report`. Playwright conserva capturas, vídeos,
+trazas y el informe HTML en `artifacts/ui-evidence/`.
+
+El servidor oficial Playwright MCP queda configurado para Edge y Firefox en
+`.vscode/mcp.json`. Úsalo desde la integración MCP del editor para explorar
+rutas, inspeccionar elementos y diagnosticar cambios antes y después de
+editarlos. Para inspección por terminal se puede arrancar con
+`npx @playwright/mcp@0.0.86 --browser msedge --headless --isolated` o cambiar
+`msedge` por `firefox`. Los artifacts de ejecución están excluidos de Git;
+las referencias visuales estables están en `tests/e2e/visual/` y se actualizan
+solo tras revisar las diferencias y confirmar que son intencionadas.
+
+La emulación de densidad de píxeles se mide por separado (DPR 1, 1.25 y 2).
+En los navegadores headless de este contenedor, el atajo `Control+-` no cambia
+el zoom real de la ventana y el escalado del sistema operativo no está
+disponible; la suite registra esta limitación y comprueba por separado los
+anchos CSS responsive. Para validar zoom de interfaz real del navegador o
+escalado del escritorio, repite la inspección MCP en un navegador con ventana
+visible y el escalado configurado en el sistema.

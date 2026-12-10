@@ -11,7 +11,10 @@ import { ActionMenu } from './action-menu';
 
 @Component({
   selector: 'ew-action-button',
-  host: { '[class.prominent]': 'prominent()' },
+  host: {
+    '[class.prominent]': 'prominent()', '[class.action-success]': 'tone() === "success"',
+    '[class.action-danger]': 'tone() === "danger"', '[class.action-warning]': 'tone() === "warning"',
+  },
   imports: [MatButtonModule, MatMenuModule, MatTooltipModule, RouterLink, Icon, ActionLink, ActionMenu],
   templateUrl: './action-button.html',
   styleUrl: './action-button.css',

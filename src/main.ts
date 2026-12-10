@@ -44,6 +44,7 @@ const routes: Routes = [
   { path: 'login', loadComponent: () => import('./app/features/auth/login').then(module => module.Login) },
   { path: 'forgot-password', loadComponent: () => import('./app/features/auth/password-reset').then(module => module.PasswordResetPage) },
   { path: 'reset-password', loadComponent: () => import('./app/features/auth/password-reset').then(module => module.PasswordResetPage) },
+  { path: 'verify-email', loadComponent: () => import('./app/features/auth/email-verification').then(module => module.EmailVerificationPage) },
   { path: '', pathMatch: 'full', canActivate: [loggedIn], data: { home: true }, loadComponent: dashboard },
   { path: 'events', canActivate: [loggedIn], loadComponent: dashboard },
   { path: 'events/:id/:slug/:mode', canActivate: [loggedIn], loadComponent: dashboard },

@@ -81,7 +81,7 @@ security:
             user_checker: App\Core\Security\ActiveUser
             jwt: ~
     access_control:
-        - {path: '^/api/(?:auth/(?:login|google|refresh|logout|password-reset|password-reset/confirm)|doc(?:\.json|/(?:init\.js|swagger-ui\.css|swagger-ui-bundle\.js))?|changelog|appearance/logo|calendar/feed/[a-f0-9]{64}\.ics)$', roles: PUBLIC_ACCESS}
+        - {path: '^/api/(?:auth/(?:login|google|refresh|logout|password-reset|password-reset/confirm|email-verification/confirm)|doc(?:\.json|/(?:init\.js|swagger-ui\.css|swagger-ui-bundle\.js|swagger-theme\.css))?|changelog|appearance/logo|calendar/feed/[a-f0-9]{64}\.ics)$', roles: PUBLIC_ACCESS}
         - {path: '^/api(?:/|$)', roles: ROLE_USER}
 
 when@test:

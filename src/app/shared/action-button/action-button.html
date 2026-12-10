@@ -1,22 +1,16 @@
 @if (text()) {
   @if (href()) {
-    <a [matButton]="appearance()" [href]="href()" [target]="target()" [rel]="rel()"
-      [attr.aria-label]="label()" matTooltipPosition="below" [matTooltipShowDelay]="500"
-      [matTooltip]="tooltip() || ''" (click)="activate.emit($event)">
-      <span class="action-content" [class.prominent]="prominent()"><ew-icon [name]="icon()" /><span class="action-label">{{text()}}</span></span>
-    </a>
+    <ew-action-link [icon]="icon()" [label]="label()" [text]="text()" [tooltip]="tooltip()" [appearance]="appearance()"
+      [prominent]="prominent()" [href]="href()" [target]="target()" [rel]="rel()" (activate)="activated($event)" />
   } @else if (routerLink()) {
-    <a [matButton]="appearance()" [routerLink]="routerLink()" [attr.aria-label]="label()"
-      matTooltipPosition="below" [matTooltipShowDelay]="500"
-      [matTooltip]="tooltip() || ''" (click)="activate.emit($event)">
-      <span class="action-content" [class.prominent]="prominent()"><ew-icon [name]="icon()" /><span class="action-label">{{text()}}</span></span>
-    </a>
+    <ew-action-link [icon]="icon()" [label]="label()" [text]="text()" [tooltip]="tooltip()" [appearance]="appearance()"
+      [prominent]="prominent()" [routerLink]="routerLink()" (activate)="activated($event)" />
   } @else {
     <button [matButton]="appearance()" [type]="type()" [attr.form]="formId()" [disabled]="disabled()"
       [style.background-color]="tone() === 'success' ? 'var(--green)' : tone() === 'danger' ? 'var(--danger-action)' : tone() === 'warning' ? 'var(--warning)' : null"
       [style.color]="tone() === 'success' ? 'var(--ink-on-success)' : tone() === 'danger' || tone() === 'warning' ? 'var(--ink-on-danger)' : null"
       [attr.aria-label]="label()" [attr.aria-pressed]="pressed()" matTooltipPosition="below"
-      [matTooltipShowDelay]="500" [matTooltip]="tooltip() || ''" (click)="onClick($event)">
+      [matTooltipShowDelay]="500" [matTooltip]="tooltip() || ''" (click)="activated($event)">
       <span class="action-content"><ew-icon [name]="icon()" /><span class="action-label">{{text()}}</span></span>
     </button>
   }
@@ -26,16 +20,13 @@
       matTooltipPosition="below" [matTooltipShowDelay]="500"
       [matTooltip]="tooltip() || ''" (click)="activate.emit($event)"><ew-icon [name]="icon()" /></a>
   } @else if (menu()) {
-    <button matIconButton [type]="type()" [attr.form]="formId()" [disabled]="disabled()" [matMenuTriggerFor]="menu()!"
-      [attr.aria-label]="label()" matTooltipPosition="below" [matTooltipShowDelay]="500"
-      [matTooltip]="tooltip() || ''" (click)="activate.emit($event)"><ew-icon [name]="icon()" /></button>
+    <ew-action-menu [icon]="icon()" [label]="label()" [tooltip]="tooltip()" [menu]="menu()" [type]="type()"
+      [formId]="formId()" [disabled]="disabled()" (activate)="activated($event)" />
   } @else if (routerLink()) {
-    <a matIconButton [routerLink]="routerLink()" [attr.aria-label]="label()"
-      matTooltipPosition="below" [matTooltipShowDelay]="500"
-      [matTooltip]="tooltip() || ''" (click)="activate.emit($event)"><ew-icon [name]="icon()" /></a>
+    <ew-action-link [icon]="icon()" [label]="label()" [tooltip]="tooltip()" [routerLink]="routerLink()" (activate)="activated($event)" />
   } @else {
     <button matIconButton [type]="type()" [attr.form]="formId()" [disabled]="disabled()" [attr.aria-label]="label()" [attr.aria-pressed]="pressed()"
       matTooltipPosition="below" [matTooltipShowDelay]="500"
-      [matTooltip]="tooltip() || ''" (click)="activate.emit($event)"><ew-icon [name]="icon()" /></button>
+      [matTooltip]="tooltip() || ''" (click)="activated($event)"><ew-icon [name]="icon()" /></button>
   }
 }

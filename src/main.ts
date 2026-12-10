@@ -7,10 +7,10 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { CanActivateFn, Router, Routes, provideRouter, withInMemoryScrolling } from '@angular/router';
 import { map } from 'rxjs';
-import { App } from './app/app';
-import { Session, bearer } from './app/api';
-import { eventPickerProviders } from './app/events/event-picker.providers';
-import { MondayDateAdapter } from './app/dates';
+import { App } from './app/core/app';
+import { Session, bearer } from './app/core/api';
+import { eventPickerProviders } from './app/shared/date-time/date-time-picker.providers';
+import { MondayDateAdapter } from './app/shared/date-time/date-utils';
 
 registerLocaleData(localeEs);
 
@@ -29,21 +29,23 @@ const superadmin: CanActivateFn = (_route, state) => {
 };
 const management = (path: string, title: string, resource: string) => ({
   path, data: { title, resource }, canActivate: [loggedIn],
-  loadComponent: () => import('./app/management/management').then(module => module.Management),
+  loadComponent: () => import('./app/features/administration/management').then(module => module.Management),
 });
-const dashboard = () => import('./app/events/dashboard').then(module => module.Dashboard);
+const dashboard = () => import('./app/features/events/dashboard').then(module => module.Dashboard);
 
 const routes: Routes = [
-  { path: 'login', loadComponent: () => import('./app/login').then(module => module.Login) },
+  { path: 'login', loadComponent: () => import('./app/features/auth/login').then(module => module.Login) },
+  { path: 'forgot-password', loadComponent: () => import('./app/features/auth/password-reset').then(module => module.PasswordResetPage) },
+  { path: 'reset-password', loadComponent: () => import('./app/features/auth/password-reset').then(module => module.PasswordResetPage) },
   { path: '', pathMatch: 'full', canActivate: [loggedIn], data: { home: true }, loadComponent: dashboard },
   { path: 'events', canActivate: [loggedIn], loadComponent: dashboard },
   management('users', 'Usuarios', 'users'),
   management('teams', 'Teams', 'teams'),
   { ...management('squads', 'Squads', 'squads'), canActivate: [superadmin] },
   management('announcements', 'Avisos', 'announcements'),
-  { path: 'masters', canActivate: [superadmin], loadComponent: () => import('./app/masters').then(module => module.Masters) },
-  { path: 'stats', canActivate: [loggedIn], loadComponent: () => import('./app/stats').then(module => module.Stats) },
-  { path: 'profile', canActivate: [loggedIn], loadComponent: () => import('./app/profile').then(module => module.Profile) },
+  { path: 'masters', canActivate: [superadmin], loadComponent: () => import('./app/features/masters/masters').then(module => module.Masters) },
+  { path: 'stats', canActivate: [loggedIn], loadComponent: () => import('./app/features/evol-stats/evol-stats').then(module => module.Stats) },
+  { path: 'profile', canActivate: [loggedIn], loadComponent: () => import('./app/features/profile/profile').then(module => module.Profile) },
   { ...management('teams/:teamId/squads', 'Squads', 'squads'), canActivate: [loggedIn] },
   { path: 'eventos', redirectTo: 'events' },
   { path: 'usuarios', redirectTo: 'users' },

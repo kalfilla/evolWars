@@ -66,6 +66,14 @@ final class TestFixtures extends Command
                     $this->em->persist($membership);
                 }
             }
+            $root = $this->em->getRepository(User::class)->findOneBy(['username' => 'superadmin']) ?? new User();
+            $root->username = 'superadmin';
+            $root->displayName = 'superadmin';
+            $root->email = 'superadmin@example.invalid';
+            $root->password = $this->hasher->hashPassword($root, 'superadmin');
+            $root->globalRole = 'superadmin';
+            $root->active = true;
+            $this->em->persist($root);
         });
         $output->writeln('Datos de prueba preparados.');
 

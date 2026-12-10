@@ -1,0 +1,102 @@
+@let item = event();
+<ew-dialog [title]="item.title + (item.title.toLowerCase().includes((item.eventTypeName || labels[item.type]).toLowerCase()) ? '' : ' · ' + (item.eventTypeName || labels[item.type])) + ' · ' + (item.startsAt | ewDate) + ' – ' + (item.endsAt | ewDate)" [variant]="'detail-title ' + item.type + (past() ? ' past-event-heading' : '')"
+  [contentClass]="'detail-content stack ' + (past() ? 'past-event' : '')" contentLabel="Detalles del evento"
+  [showFooter]="true" (close)="dismiss()">
+<ng-container dialog-content>
+  <div class="event-detail-columns">
+  <section class="event-section">
+    <h3>Datos del evento</h3>
+    <dl>
+    <dt>Estado</dt><dd>{{item.status === 'draft' ? 'Borrador' : item.status === 'cancelled' ? 'Cancelado' : 'Publicado'}}</dd>
+    <dt>Team / Squad</dt><dd>{{scopeLabel(item)}}</dd>
+    @if (item.gameName) { <dt>Juego</dt><dd>{{item.gameName}}</dd> }
+    @if (item.difficulty) { <dt>Dificultad</dt><dd>{{item.difficulty}}</dd> }
+    @if (item.opponent) { <dt>Rival</dt><dd>{{item.opponent}}</dd> }
+    @if (item.server) { <dt>Servidor</dt><dd>{{item.server}}</dd> }
+    @if (item.map) { <dt>Mapa</dt><dd>{{item.map}}</dd> }
+    @if (item.roundsWon != null) { <dt>Resultado</dt><dd>{{item.roundsWon}} – {{item.roundsLost}}</dd> }
+    @if (item.seriesId) { <dt>Recurrencia</dt><dd>Evento de una serie</dd> }
+    </dl>
+  </section>
+  <section class="event-section stack" aria-label="Convocatoria">
+    <h3>Asistencia</h3>
+    @if (item.attendance) { <p>Tu respuesta: {{statuses[item.attendance]}}</p> }
+    @if (responses().length) {
+      <div class="stack">
+        @for (attendee of responses(); track attendee.userId) {
+          <div class="row">
+            <mat-checkbox [checked]="lineup().has(attendee.userId)" [disabled]="busy()" (change)="selectPlayer(attendee.userId, $event.checked)">{{attendee.displayName || attendee.userId}} · {{attendee.status ? statuses[attendee.status] : 'Sin respuesta'}}</mat-checkbox>
+          </div>
+        }
+      </div>
+    }
+    @if (!organizer() && item.lineup?.length) {
+      <p><strong>Convocatoria definitiva</strong></p>
+      <ul class="event-lineup">@for (player of item.lineup; track player.userId) { <li>{{player.displayName}}</li> }</ul>
+    }
+    @if (canRespond()) {
+      <div class="row attendance-actions" role="group" aria-label="Responder a la convocatoria">
+        <ew-action-button icon="check" label="Disponible" text="Disponible" appearance="filled" tone="success" [pressed]="item.attendance === 'confirmed'" [disabled]="busy()" (activate)="respond('confirmed')" />
+        <ew-action-button icon="close" label="No disponible" text="No disponible" appearance="filled" tone="danger" [pressed]="item.attendance === 'declined'" [disabled]="busy()" (activate)="respond('declined')" />
+      </div>
+    }
+  </section>
+  </div>
+  @if (item.description || item.comments) {
+    <section class="event-section"><h3>Descripción</h3>
+      @if (item.description) { <p>{{item.description}}</p> }
+      @if (item.comments) { <p>{{item.comments}}</p> }
+    </section>
+  }
+  @if (organizer() && item.status !== 'cancelled') {
+    @if (item.seriesId) {
+      <mat-form-field><mat-label>Publicar convocatoria en</mat-label>
+        <mat-select [(ngModel)]="scope"><mat-option value="occurrence">Esta ocurrencia</mat-option>
+          <mat-option value="series">Toda la serie</mat-option></mat-select>
+      </mat-form-field>
+    }
+    <div class="icon-actions" role="group" aria-label="Gestionar convocatoria y resultados">
+      @if (item.status === 'draft') { <ew-action-button icon="up" label="Publicar evento" tooltip="Publicar evento" [disabled]="busy()" (activate)="publish()" /> }
+      @if (item.status === 'published' && item.roundsWon == null) {
+        <ew-action-button icon="users" label="Publicar convocatoria definitiva" tooltip="Publicar convocatoria definitiva" [disabled]="busy() || !lineup().size" (activate)="publish(true)" />
+      }
+    </div>
+    @if (management() === 'delete') {
+      <p>¿Eliminar {{item.seriesId ? 'esta ocurrencia' : 'este evento'}}?</p>
+      <div class="row">
+        <ew-action-button icon="delete" label="Confirmar eliminación" text="Confirmar eliminación" appearance="filled" tone="danger" [disabled]="busy()" (activate)="remove()" />
+        <ew-action-button icon="close" label="Cancelar" text="Cancelar" [disabled]="busy()" (activate)="management.set(null)" />
+      </div>
+    }
+
+  }
+  @if (error()) { <p class="error" role="alert">{{error()}}</p> }
+</ng-container>
+<ng-container dialog-actions>
+  @if (links(); as links) {
+    <div class="icon-actions" role="group" aria-label="Exportar al calendario">
+      <ew-action-button icon="events" label="Añadir a Google Calendar" tooltip="Añadir a Google Calendar" [href]="links.google" target="_blank" rel="noopener noreferrer" />
+      <ew-action-button icon="mail" label="Añadir a Outlook" tooltip="Añadir a Outlook" [href]="links.outlook" target="_blank" rel="noopener noreferrer" />
+      <ew-action-button icon="download" label="Descargar .ics" tooltip="Descargar .ics" [disabled]="busy()" (activate)="download()" />
+      <ew-action-button icon="link" label="Suscribir calendario" tooltip="Suscribir calendario" (activate)="subscribe()" />
+    </div>
+  }
+  <span class="dialog-footer-spacer"></span>
+  @if (result()) {
+    <ew-action-button icon="view" label="Ver resultado" tooltip="Ver resultado" (activate)="openResult(false)" />
+  }
+  @if (organizer() && canResult()) {
+    <ew-action-button icon="stats" [label]="result() ? 'Editar resultado' : 'Introducir resultado'"
+      [text]="result() ? 'Editar resultado' : 'Introducir resultado'" appearance="outlined" [disabled]="busy()" (activate)="openResult(true)" />
+  }
+  @if (organizer()) {
+    <ew-action-button icon="copy" label="Clonar evento" text="Clonar" tooltip="Clonar evento" appearance="outlined" [disabled]="busy()" (activate)="clone()" />
+    @if (editable() && item.status !== 'cancelled') {
+      <ew-action-button icon="edit" label="Editar evento" text="Editar" tooltip="Editar evento" appearance="outlined" [disabled]="busy()" (activate)="edit()" />
+    }
+    @if (item.status !== 'cancelled') {
+      <ew-action-button icon="delete" label="Eliminar evento" text="Eliminar" tooltip="Eliminar evento" appearance="outlined" tone="danger" [disabled]="busy() || item.roundsWon != null" (activate)="management.set('delete')" />
+    }
+  }
+</ng-container>
+</ew-dialog>

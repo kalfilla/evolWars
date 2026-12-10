@@ -1,11 +1,20 @@
 ## [3.0.0]
 
+- [ADD] Avisos con alcance global, Team o Squad y permisos administrativos en su ámbito; las convocatorias publicadas generan un aviso asociado sin duplicarlo.
+- [ADD] Avisos simples y enriquecidos con editor visual HTML o Markdown, prioridad de maestro, solicitud de email preparada y auditoría de lectura con restablecimiento individual o masivo.
+- [SECURITY] Recuperación de contraseña mediante enlace de un solo uso, caducidad, respuesta no enumerable y Symfony Mailer configurado por `MAILER_DSN`.
+- [REFACTOR] Esquema Doctrine consolidado en una migración reversible con tablas `ew_<dominio>_<tabla>` y registro de migraciones con nombre de dominio.
+- [FIX] Filtros de texto configurables como case- y accent-insensitive y búsquedas de interfaz con CIAI activado.
+- [ADD] evolStats abre con overview de Team, totales, ranking, trofeos, gráficas e historial; la clasificación permite abrir el detalle de cada jugador.
+- [TEST] Pruebas API para recuperación de contraseña, autenticación, permisos, eventos, resultados, avisos, estadísticas y conversión Team/Squad.
+- [REFACTOR] Componentes Angular ordenados por core, layout, shared y features con plantillas y hojas de estilo externas.
+- [FIX] Dev Container inicia Angular en el puerto 8080 y reenvía `/api/*` al backend Symfony.
 - [ADD] Aplicación Angular y API REST con Symfony y Doctrine.
 - [ADD] Teams independientes, squads y conversiones que conservan permisos y resultados.
 - [ADD] Eventos y series periódicas, asistencias y suscripciones de calendario.
 - [ADD] Maestros de tipos de juego, juegos, mapas, tipos de evento y servidores.
 - [ADD] Perfil con recorte de avatar, datos personales y preferencias por usuario.
-- [ADD] Documentación de la API con OpenAPI y Swagger UI.
+- [DOCS] Documentación de la API con OpenAPI y Swagger UI.
 - [ADD] Modales con cabecera compartida, cierre confirmado y acciones coherentes; formularios con títulos y secciones unificados.
 - [ADD] Vista de calendario con contraste amarillo, agrupación del listado por día, juego, team o squad y preferencia de vista sincronizada en los ajustes de usuario.
 - [ADD] evolStats con clasificación, historial de resultados y gráfica de evolución por jugador.
@@ -15,9 +24,20 @@
 - [ADD] Logo de cabecera como texto con la fuente LVDC-Common2 y navegación y acciones del header en amarillo.
 - [FIX] Etiqueta `evolStats` corregida y ejecución agrupada documentada.
 - [FIX] Colores de FullCalendar ajustados para los temas claro y oscuro y selección del header redondeada.
-- [ADD] Modales migrados al diálogo compartido y componentes comunes separados en HTML y CSS.
+- [REFACTOR] Modales migrados al diálogo compartido y componentes comunes separados en HTML y CSS.
 - [FIX] Botones de acción con separación visible y consistente entre icono y texto.
-- [FIX] Variables compartidas de tipografía, interlineado, espaciado, radios, controles y superficies para mantener la misma escala entre componentes y densidades.
+- [REFACTOR] Variables compartidas de tipografía, interlineado, espaciado, radios, controles y superficies para mantener la misma escala entre componentes y densidades.
+
+- [FIX] La SPA envía solo los campos editados en las actualizaciones y conserva la precisión de las fechas que no se tocan.
+- [ADD] Borrado personal de avisos leídos con historial y restablecimiento de lectura.
+- [ADD] Editor de resultados para convocados, con bajas, muertes, parciales, bando inicial y modalidad oficial o PCW.
+- [ADD] evolStats incorpora gráficas comparativas, rendimiento por mitades y bandos, mapas, cara a cara, KPR, DPR, MVPs, sinergias y trofeos.
+- [FIX] Resultados y fichas de jugadores de v1 asociados al partido histórico correcto. Datos ficticios de resultados disponibles por separado.
+- [ADD] Navegación entre Maestros relacionados, creación por lotes y acción de asignar jugadores en Teams y Squads.
+- [FIX] Cabeceras de tablas naranjas, nombre del Team en Squads y alineación de los iconos con texto.
+- [FIX] Los owners pueden editar los eventos pasados de su ámbito y los administradores globales pueden gestionar grupos sin membresía.
+- [BREAKING] Las nuevas respuestas de convocatoria son Disponible o No disponible. Las respuestas provisionales históricas se muestran sin respuesta.
+- [DOCS] Convenciones ampliadas para las etiquetas del changelog.
 
 ## Historial de v1 y v2
 

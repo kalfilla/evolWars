@@ -1,0 +1,74 @@
+<div class="stack">
+  @if (!home) { <h1>Eventos</h1> }
+  @if (home) {
+    <ew-invitations />
+    <section class="home-notices stack" aria-labelledby="home-notices">
+      <div class="row spread"><h2 id="home-notices">Avisos</h2><div class="row">
+        <ew-action-button [icon]="noticesExpanded() ? 'collapse' : 'expand'" [label]="noticesExpanded() ? 'Ocultar avisos' : 'Mostrar avisos'"
+          [tooltip]="noticesExpanded() ? 'Ocultar avisos' : 'Mostrar avisos'" [pressed]="noticesExpanded()"
+          (activate)="noticesExpanded.update(value => !value)" />
+        <ew-action-button icon="notices" label="Ver avisos" text="Ver avisos" appearance="filled" routerLink="/announcements" />
+      </div></div>
+      <ew-notices [collapsed]="!noticesExpanded()" />
+    </section>
+  }
+  <section class="stack" aria-labelledby="events-heading">
+    <div class="row spread">
+      <h2 id="events-heading">{{view() === 'list' ? 'Próximos encuentros' : 'Calendario de eventos'}}</h2>
+      <div class="row" role="group" aria-label="Vista de eventos">
+        <ew-action-button icon="list" label="Listado" tooltip="Listado" [pressed]="view() === 'list'" (activate)="changeView('list')" />
+        <ew-action-button icon="events" label="Calendario" tooltip="Calendario" [pressed]="view() === 'calendar'" (activate)="changeView('calendar')" />
+        @if (session.mayOrganize()) { <ew-action-button icon="addRecord" label="Nuevo evento" tooltip="Nuevo evento" text="New" appearance="filled" (activate)="create()" /> }
+      </div>
+    </div>
+    @if (view() === 'list') {
+      <mat-form-field class="event-group-control"><mat-label>Agrupar por</mat-label>
+        <mat-select multiple [value]="groupBy()" (selectionChange)="groupBy.set($event.value)">
+          <mat-option value="day">Día</mat-option>
+          <mat-option value="game">Juego</mat-option><mat-option value="team">Team</mat-option><mat-option value="squad">Squad</mat-option>
+        </mat-select>
+      </mat-form-field>
+      @if (upcoming(); as data) {
+        <ew-event-table [items]="data.items" [groupBy]="groupBy()" (select)="detail($event)" />
+        @if (page() > 1 || data.total > limit) {
+          <div class="row">
+            <ew-action-button icon="left" label="Anterior" tooltip="Anterior" [disabled]="page() === 1" (activate)="page.update(previous)" />
+            <span>Página {{page()}}</span>
+            <ew-action-button icon="right" label="Siguiente" tooltip="Siguiente" [disabled]="page() * limit >= data.total" (activate)="page.update(next)" />
+          </div>
+        }
+      } @else if (error()) { <p class="error" role="alert">{{error()}}</p><ew-action-button icon="reset" label="Reintentar" text="Reintentar" (activate)="reload()" /> }
+      @else { <p role="status">Cargando próximos encuentros…</p> }
+      <details [open]="historyOpen()" (toggle)="toggleHistory($event)">
+        <summary>Mostrar los partidos jugados</summary>
+        @if (historyOpen()) {
+          @if (history(); as data) {
+            <ew-event-table [items]="data.items" [upcoming]="false" [groupBy]="groupBy()" (select)="detail($event)" />
+            @if (pastPage() > 1 || data.total > limit) {
+              <div class="row">
+                <ew-action-button icon="left" label="Anterior" tooltip="Anterior" [disabled]="pastPage() === 1" (activate)="pastPage.update(previous)" />
+                <span>Página {{pastPage()}}</span>
+                <ew-action-button icon="right" label="Siguiente" tooltip="Siguiente" [disabled]="pastPage() * limit >= data.total" (activate)="pastPage.update(next)" />
+              </div>
+            }
+          } @else if (historyError()) { <p class="error" role="alert">{{historyError()}}</p> }
+          @else { <p role="status">Cargando resultados…</p> }
+        }
+      </details>
+    } @else {
+      <div class="row" role="group" aria-label="Calendario externo">
+        <ew-action-button icon="link" label="Suscribir calendario" tooltip="Suscribir calendario" (activate)="subscribe()" />
+        @if (selectedLinks(); as links) {
+          <ew-action-button icon="events" label="Añadir a Google Calendar" tooltip="Añadir a Google Calendar" [href]="links.google" target="_blank" rel="noopener noreferrer" />
+          <ew-action-button icon="mail" label="Añadir a Outlook" tooltip="Añadir a Outlook" [href]="links.outlook" target="_blank" rel="noopener noreferrer" />
+          <ew-action-button icon="download" label="Descargar .ics" tooltip="Descargar .ics" (activate)="downloadSelected()" />
+          <span class="muted">{{selected()?.title}}</span>
+        } @else {
+          <span class="muted">Selecciona un evento para exportarlo.</span>
+        }
+      </div>
+      @if (calendarError()) { <p class="error" role="alert">{{calendarError()}}</p><ew-action-button icon="reset" label="Reintentar" text="Reintentar" (activate)="reload()" /> }
+      <full-calendar [options]="options" />
+    }
+  </section>
+</div>

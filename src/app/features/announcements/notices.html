@@ -1,0 +1,47 @@
+@if (items(); as items) {
+  @if (!collapsed()) {
+    <div class="notice-list-items">
+      @for (notice of items; track notice.id) {
+        <ng-container *ngTemplateOutlet="noticeCard; context: { $implicit: notice }" />
+      } @empty { <p class="muted">No hay avisos activos.</p> }
+    </div>
+  }
+  <ng-template #noticeCard let-notice>
+    <article class="notice notice-tone" [attr.data-priority]="notice.priority">
+      <header class="row spread notice-title">
+        <h3>{{notice.title}}</h3>
+        <span class="notice-priority-label">
+          @if (notice.priority === 0) { <ew-icon name="alertCritical" /> }
+          @else if (notice.priority === 1) { <ew-icon name="alertImportant" /> }
+          {{priorities[notice.priority]}}
+        </span>
+      </header>
+      <div class="row spread notice-body">
+        <div class="stack">
+          @if (notice.contentType === 'rich') { <p>Aviso enriquecido · abre el aviso para leer el contenido.</p> }
+          @else { <p>{{notice.body}}</p> }
+          @if (notice.createdAt) { <small>{{notice.createdAt | ewDate}}</small> }
+        </div>
+        <div class="icon-actions">
+          @if (notice.contentType === 'rich') {
+            <ew-action-button icon="view" [label]="notice.seenAt ? 'Volver a leer el aviso' : 'Leer aviso'"
+              [tooltip]="notice.seenAt ? 'Volver a leer' : 'Leer aviso'" [disabled]="pending().has(notice.id)" (activate)="openNotice(notice)" />
+            @if (notice.seenAt) {
+              <span class="read-indicator" role="img" aria-label="Leído"><ew-icon name="noticeRead" /></span>
+              <ew-action-button icon="delete" label="Borrar para mí" tooltip="Borrar para mí"
+                [disabled]="pending().has(notice.id)" (activate)="dismiss(notice.id)" />
+            }
+          } @else if (!notice.seenAt) {
+            <ew-action-button icon="readNotice" label="Marcar como leído" tooltip="Marcar como leído"
+              [disabled]="pending().has(notice.id)" (activate)="openNotice(notice)" />
+          } @else {
+            <span class="read-indicator" role="img" aria-label="Leído" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Leído"><ew-icon name="noticeRead" /></span>
+            <ew-action-button icon="delete" label="Borrar para mí" tooltip="Borrar para mí"
+              [disabled]="pending().has(notice.id)" (activate)="dismiss(notice.id)" />
+          }
+        </div>
+      </div>
+    </article>
+  </ng-template>
+} @else if (!error()) { <p role="status">Cargando avisos…</p> }
+@if (error()) { <p class="error" role="alert">{{error()}}</p><ew-action-button icon="reset" label="Reintentar" text="Reintentar" (activate)="load()" /> }

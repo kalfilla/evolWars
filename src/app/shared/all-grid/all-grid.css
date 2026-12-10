@@ -2,6 +2,9 @@
 .grid-scroll { overflow-x: auto; container-type: inline-size; }
 thead th { background: var(--gold); color: var(--ink-on-gold); }
 .grid-group-heading th { background: var(--section-surface); color: var(--green); font-size: var(--font-grid-group); }
+.grid-group-heading[data-depth="1"] th { padding-inline-start: var(--space-6); }
+.grid-group-heading[data-depth="2"] th { padding-inline-start: var(--space-10); }
+.grid-group-heading[data-depth="3"] th { padding-inline-start: var(--space-12); }
 .actions-cell { width: 1%; text-align: center; vertical-align: middle; white-space: nowrap; }
 .grid-actions { justify-content: center; }
 .interactive { cursor: pointer; }

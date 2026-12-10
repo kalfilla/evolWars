@@ -1,0 +1,11 @@
+.content-editor { display: grid; gap: var(--space-2); width: 100%; }
+.content-toolbar { display: flex; flex-wrap: wrap; gap: var(--space-1); padding-bottom: var(--space-1-5); border-bottom: 1px solid var(--line); }
+.content-editable, textarea {
+  width: 100%; min-height: 12rem; padding: var(--space-3); color: var(--ink);
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-md);
+  font: inherit; line-height: var(--app-line-height); overflow-wrap: anywhere;
+}
+.content-editable:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.content-editable :is(h1, h2, h3, p, ul, ol, blockquote) { margin-block: 0 var(--space-2); }
+.content-editable blockquote { border-inline-start: 3px solid var(--accent); padding-inline-start: var(--space-3); color: var(--muted); }
+small { color: var(--muted); }

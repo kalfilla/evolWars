@@ -1,0 +1,15 @@
+<div class="content-editor">
+  @if (format() === 'html') {
+    <div class="content-toolbar" role="toolbar" aria-label="Formato del aviso">
+      <ew-action-button icon="bold" label="Negrita" tooltip="Negrita" (mousedown)="$event.preventDefault()" (activate)="formatSelection('bold')" />
+      <ew-action-button icon="italic" label="Cursiva" tooltip="Cursiva" (mousedown)="$event.preventDefault()" (activate)="formatSelection('italic')" />
+      <ew-action-button icon="list" label="Lista" tooltip="Lista" (mousedown)="$event.preventDefault()" (activate)="formatSelection('insertUnorderedList')" />
+      <ew-action-button icon="quote" label="Cita" tooltip="Cita" (mousedown)="$event.preventDefault()" (activate)="formatSelection('formatBlock')" />
+    </div>
+    <div class="content-editable" contenteditable="true" role="textbox" aria-label="Contenido HTML del aviso"
+      aria-multiline="true" [innerHTML]="value()" (input)="updateHtml($event)"></div>
+  } @else {
+    <textarea aria-label="Contenido Markdown del aviso" rows="8" [value]="value()" (input)="update($event)"></textarea>
+    <small>Se admite Markdown: títulos, listas, enlaces y énfasis.</small>
+  }
+</div>

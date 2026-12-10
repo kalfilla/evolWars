@@ -1,0 +1,18 @@
+<ew-all-grid [label]="upcoming() ? 'Próximos encuentros' : 'Partidos jugados'" [rows]="items()"
+  [headers]="upcoming() ? upcomingHeaders : pastHeaders" [cells]="cells" [actions]="actions" [identify]="key"
+  [groupBy]="groupBy().length ? groupPath() : null" [emptyText]="upcoming() ? 'No hay próximos encuentros.' : 'No hay partidos jugados.'"
+  (activate)="select.emit($event)">
+  <div grid-empty>
+    @if (upcoming()) { <img class="chicken" src="/assets/pollo.gif" width="85" height="85" alt="Pollo bailando"> }
+  </div>
+</ew-all-grid>
+
+<ng-template #cells let-event>
+  <td>{{event.eventTypeName || labels[event.type]}}</td><td>{{event.gameName || '—'}}</td><td>{{event.startsAt | ewDate}}</td>
+  <td><strong>{{event.title}}</strong>@if (event.opponent || event.description) {<br>{{event.opponent || event.description}}}</td>
+  <td>{{event.server || '—'}}</td><td>{{event.map || '—'}}</td><td>{{event.teamName || '—'}}</td><td>{{event.squadName || (event.squadId ? '—' : 'Standalone')}}</td>
+  <td>{{upcoming() ? (event.comments || '—') : (event.roundsWon != null ? event.roundsWon + ' – ' + event.roundsLost : 'Sin resultado')}}</td>
+</ng-template>
+<ng-template #actions let-event>
+  <ew-action-button icon="view" [label]="'Ver ' + event.title" tooltip="Ver evento" (activate)="select.emit(event)" />
+</ng-template>

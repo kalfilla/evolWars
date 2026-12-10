@@ -34,7 +34,7 @@ final class CatalogController extends AbstractController
             if ($request->isMethod('DELETE')) {
                 if (in_array($entry->kind, ['game', 'server'], true)) {
                     $column = $entry->kind === 'game' ? 'game_ids' : 'server_ids';
-                    $tables = $entry->kind === 'game' ? ['teams'] : ['teams', 'squads'];
+                    $tables = $entry->kind === 'game' ? ['ew_group_teams'] : ['ew_group_teams', 'ew_group_squads'];
                     foreach ($tables as $table) {
                         if ($em->getConnection()->fetchOne("SELECT COUNT(*) FROM $table WHERE {$column}::jsonb @> CAST(? AS jsonb)", [json_encode([$id])])) {
                             throw new ConflictHttpException('This entry is assigned to a team or squad.');
@@ -89,7 +89,7 @@ final class CatalogController extends AbstractController
 
     private function apply(CatalogEntry $entry, array $data, Catalog $catalog, EntityManagerInterface $em, ?int $id): void
     {
-        Input::only($data, $id === null ? ['kind', 'name', 'code', 'parentId'] : ['name', 'code']);
+        Input::only($data, ['kind', 'name', 'code', 'parentId']);
         $kind = $id === null ? Input::choice($data['kind'] ?? null, 'kind', Catalog::KINDS) : $entry->kind;
         $parentKind = match ($kind) {
             'game', 'event-type' => 'game-type', 'map' => 'game', default => null,
@@ -98,21 +98,42 @@ final class CatalogController extends AbstractController
         if ($kind === 'map' && $parent->parent?->code !== 'shooter') {
             throw new BadRequestHttpException('Maps can only be assigned to Shooter games.');
         }
-        if ($id !== null && $entry->parent !== $parent) {
-            throw new BadRequestHttpException('Create a new entry to change its parent catalog.');
+        $parentChanged = $id !== null && $entry->parent !== $parent;
+        if ($parentChanged) {
+            $this->assertParentChangeIsSafe($entry, $parent, $em);
         }
         $entry->kind = $kind;
         $entry->parent = $parent;
-        $entry->name = Input::text($data['name'] ?? ($id === null ? null : $entry->name), 'name', 160);
-        $code = $data['code'] ?? $entry->code;
+        $entry->name = Input::text(array_key_exists('name', $data) ? $data['name'] : ($id === null ? null : $entry->name), 'name', 160);
+        $code = array_key_exists('code', $data) ? $data['code'] : $entry->code;
         $entry->code = match ($kind) {
             'event-type' => Input::choice($code, 'code', ['war', 'training', 'other']),
-            'game' => Input::text($code, 'code', 80),
-            'game-type' => $id === null ? strtolower(Input::text($code, 'code', 80)) : $entry->code,
-            default => '',
+            'game' => Input::text($code, 'code', 80, 0),
+            'game-type', 'priority' => strtolower(Input::text($code, 'code', 80, 0)),
+            default => Input::text($code ?? '', 'code', 80, 0),
         };
-        if ($em->getRepository(CatalogEntry::class)->findOneBy(['name' => $entry->name, 'kind' => $kind, 'parent' => $parent])?->id !== $id) {
+        if ($kind === 'game-type' && $entry->code === '' || $kind === 'game' && $entry->code === '' || $kind === 'priority' && !in_array($entry->code, ['0', '1', '2'], true)) {
+            throw new BadRequestHttpException('Enter a valid code for this catalog entry.');
+        }
+        $duplicate = $em->getRepository(CatalogEntry::class)->findOneBy(['name' => $entry->name, 'kind' => $kind, 'parent' => $parent]);
+        if ($duplicate !== null && $duplicate->id !== $id) {
             throw new ConflictHttpException('An entry with this name already exists.');
+        }
+    }
+
+    private function assertParentChangeIsSafe(CatalogEntry $entry, ?CatalogEntry $parent, EntityManagerInterface $em): void
+    {
+        if ($entry->kind === 'game' && $em->getRepository(\App\Entity\Event::class)->count(['game' => $entry])) {
+            throw new ConflictHttpException('A game used by existing events cannot change its game type.');
+        }
+        if ($entry->kind === 'map' && $em->getRepository(\App\Entity\Event::class)->count(['gameMap' => $entry])) {
+            throw new ConflictHttpException('A map used by existing events cannot change its game.');
+        }
+        if ($entry->kind === 'event-type' && $em->getRepository(\App\Entity\Event::class)->count(['eventType' => $entry])) {
+            throw new ConflictHttpException('An event type used by existing events cannot change its game type.');
+        }
+        if ($parent !== null && $entry->kind === 'map' && $parent->parent?->code !== 'shooter') {
+            throw new BadRequestHttpException('Maps can only be assigned to Shooter games.');
         }
     }
 

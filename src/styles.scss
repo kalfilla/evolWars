@@ -55,8 +55,6 @@ html {
   --login-max-width: 26.25rem;
   --profile-max-width: 48rem;
   --field-min-width: calc(13.125rem * var(--density-scale));
-  --stats-chart-min-height: calc(10rem * var(--density-scale));
-  --stats-timeline-min-width: calc(11rem * var(--density-scale));
   --datepicker-calendar-height: calc(23rem * var(--density-scale));
   --datepicker-timer-height: calc(6.5rem * var(--density-scale));
   --header-min-height: calc(5.125rem * var(--density-scale));
@@ -152,7 +150,7 @@ html {
   --muted: #ccc;
   --accent: var(--green);
   --button-ink: var(--ink-on-success);
-  --error: #ffd200;
+  --error: #ff7777;
   --section-surface: #292929;
 }
 .evol-light-theme {
@@ -184,7 +182,6 @@ p { overflow-wrap: anywhere; }
 button, input, select, textarea { font-family: inherit; }
 .shell { width: min(var(--layout-max-width), calc(100% - var(--space-8))); margin-inline: auto; }
 .avatar { display: block; border-radius: var(--radius-pill); border: var(--border-width) solid var(--green); object-fit: cover; }
-main { flex: 1 0 auto; padding-block: var(--space-8) var(--space-12); }
 .chicken { display: block; margin-inline: auto; border: var(--border-width-heavy) solid var(--line); border-radius: var(--radius-xl); overflow: hidden; box-shadow: var(--shadow-card); }
 .panel { padding: density-space(clamp(1rem, 3vw, 1.6rem)); background: var(--surface); border: var(--border-width) solid var(--line); border-radius: var(--radius-lg); }
 .stack { display: grid; gap: var(--space-4); }
@@ -192,9 +189,6 @@ main { flex: 1 0 auto; padding-block: var(--space-8) var(--space-12); }
 .spread { justify-content: space-between; }
 .muted { color: var(--muted); }
 .error { color: var(--error); }
-.login { max-width: var(--login-max-width); margin: var(--space-8) auto; }
-.login form { margin-top: var(--space-6); gap: var(--space-1-5); }
-.google-button { margin-top: var(--space-4); }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: var(--space-3); text-align: left; vertical-align: middle; border-bottom: var(--border-width) solid var(--line); }
 th { background: var(--surface); }
@@ -235,7 +229,6 @@ th { background: var(--surface); }
 .notice-cell { padding: var(--space-1-5); }
 .notice-preview { border-radius: var(--radius-sm); overflow: hidden; }
 .notice-preview :is(.notice-title, p) { padding: var(--space-1-5) var(--space-2-5); }
-.past-event { filter: grayscale(.72); opacity: var(--opacity-muted); }
 .home-notices { border: 0; background: transparent; padding: 0; }
 .dialog-footer { gap: var(--space-2-5); }
 .dialog-footer-spacer { flex: 1; }
@@ -264,20 +257,6 @@ summary + * { margin-top: var(--space-3-5); }
 .detail-content dl { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1-5) var(--space-4); margin: 0; }
 .detail-content dt { font-weight: 650; }
 .detail-content dd { margin: 0; overflow-wrap: anywhere; }
-.event-summary { padding-bottom: var(--space-3); border-bottom: var(--border-width) solid var(--line); font-size: var(--font-base); }
-.event-section { display: grid; gap: var(--space-2-5); padding-block: var(--space-3); border-bottom: var(--border-width) solid var(--line); }
-.event-section > h3 { color: var(--green); }
-.past-event .event-section > h3 { color: var(--muted); }
-.stats-evolution { margin-top: var(--space-4); }
-.stats-chart { display: block; width: 100%; height: auto; min-height: var(--stats-chart-min-height); overflow: visible; }
-.stats-line { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-.frags-line, .frags-legend { stroke: var(--green); color: var(--green); }
-.deaths-line, .deaths-legend { stroke: var(--gold); color: var(--gold); }
-.stats-timeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--stats-timeline-min-width), 1fr)); gap: var(--space-2); }
-.stats-timeline > div { display: grid; gap: var(--space-1); padding: var(--space-2); border-left: var(--border-width-strong) solid var(--line); }
-.stats-legend { gap: var(--space-4); }
-.stats-legend > span { padding-inline-start: 1.2em; position: relative; }
-.stats-legend > span::before { content: ''; position: absolute; inset-inline-start: 0; top: .45em; width: .75em; border-top: 2px solid currentColor; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 full-calendar {
   display: block;

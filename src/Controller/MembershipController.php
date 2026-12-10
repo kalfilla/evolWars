@@ -49,17 +49,18 @@ final class MembershipController extends AbstractController
         ]);
     }
 
-    #[Route('/api/{scope}/{id}/memberships/{userId}', requirements: ['scope' => 'teams|squads', 'id' => '\d+', 'userId' => '\d+'], methods: ['PUT', 'DELETE'])]
+    #[Route('/api/{scope}/{id}/memberships/{userId}', requirements: ['scope' => 'teams|squads', 'id' => '\d+', 'userId' => '\d+'], methods: ['PUT', 'PATCH', 'DELETE'])]
     public function change(string $scope, int $id, int $userId, Request $request): Response
     {
         $group = $this->group($scope, $id);
         $user = $this->resources->find(User::class, $userId);
         $delete = $request->isMethod('DELETE');
+        $partial = $request->isMethod('PATCH');
         if (!$delete || $user !== $this->getUser()) {
             $this->denyAccessUnlessGranted('gestionar', $group);
         }
 
-        return $this->em->wrapInTransaction(function () use ($group, $user, $request, $delete): Response {
+        return $this->em->wrapInTransaction(function () use ($group, $user, $request, $delete, $partial): Response {
             $this->em->lock($group, LockMode::PESSIMISTIC_WRITE);
             $filter = $this->filter($group) + ['user' => $user];
             $membership = $this->em->getRepository(Membership::class)->findOneBy($filter);
@@ -78,15 +79,18 @@ final class MembershipController extends AbstractController
                 throw new ConflictHttpException('An inactive account cannot be added.');
             }
 
+            if ($partial && !$membership) {
+                throw new NotFoundHttpException();
+            }
             $data = Input::body($request);
             Input::only($data, ['role', 'invite']);
-            $role = Input::choice($data['role'] ?? null, 'role', array_keys(ScopeVoter::RANK));
-            $invite = Input::boolean($data['invite'] ?? false, 'invite');
+            $role = Input::choice(array_key_exists('role', $data) ? $data['role'] : ($partial ? $membership->role : null), 'role', array_keys(ScopeVoter::RANK));
+            $invite = Input::boolean($data['invite'] ?? ($partial && $membership->state === 'invited'), 'invite');
             if ($invite && $membership?->state === 'active') {
                 throw new ConflictHttpException('The user already belongs to this group.');
             }
-            if ($role === 'war-arranger' && $group instanceof Team && $this->em->getRepository(Squad::class)->count(['team' => $group])) {
-                throw new BadRequestHttpException('war-arranger can only be assigned to a squad or a standalone team.');
+            if ($role === 'war-arranger' && $group instanceof Team) {
+                throw new BadRequestHttpException('war-arranger can only be assigned to a squad.');
             }
             if (ScopeVoter::RANK[$role] >= ScopeVoter::RANK['admin']) {
                 $this->denyAccessUnlessGranted('poseer', $group);

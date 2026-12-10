@@ -12,7 +12,7 @@
       <span class="action-content"><ew-icon [name]="icon()" /><span class="action-label">{{text()}}</span></span>
     </a>
   } @else {
-    <button [matButton]="appearance()" [type]="type()" [disabled]="disabled()"
+    <button [matButton]="appearance()" [type]="type()" [attr.form]="formId()" [disabled]="disabled()"
       [style.background-color]="tone() === 'success' ? 'var(--green)' : tone() === 'danger' ? 'var(--danger-action)' : tone() === 'warning' ? 'var(--warning)' : null"
       [style.color]="tone() === 'success' ? 'var(--ink-on-success)' : tone() === 'danger' || tone() === 'warning' ? 'var(--ink-on-danger)' : null"
       [attr.aria-label]="label()" [attr.aria-pressed]="pressed()" matTooltipPosition="below"
@@ -26,7 +26,7 @@
       matTooltipPosition="below" [matTooltipShowDelay]="500"
       [matTooltip]="tooltip() || ''" (click)="activate.emit($event)"><ew-icon [name]="icon()" /></a>
   } @else if (menu()) {
-    <button matIconButton [type]="type()" [disabled]="disabled()" [matMenuTriggerFor]="menu()!"
+    <button matIconButton [type]="type()" [attr.form]="formId()" [disabled]="disabled()" [matMenuTriggerFor]="menu()!"
       [attr.aria-label]="label()" matTooltipPosition="below" [matTooltipShowDelay]="500"
       [matTooltip]="tooltip() || ''" (click)="activate.emit($event)"><ew-icon [name]="icon()" /></button>
   } @else if (routerLink()) {
@@ -34,7 +34,7 @@
       matTooltipPosition="below" [matTooltipShowDelay]="500"
       [matTooltip]="tooltip() || ''" (click)="activate.emit($event)"><ew-icon [name]="icon()" /></a>
   } @else {
-    <button matIconButton [type]="type()" [disabled]="disabled()" [attr.aria-label]="label()" [attr.aria-pressed]="pressed()"
+    <button matIconButton [type]="type()" [attr.form]="formId()" [disabled]="disabled()" [attr.aria-label]="label()" [attr.aria-pressed]="pressed()"
       matTooltipPosition="below" [matTooltipShowDelay]="500"
       [matTooltip]="tooltip() || ''" (click)="activate.emit($event)"><ew-icon [name]="icon()" /></button>
   }

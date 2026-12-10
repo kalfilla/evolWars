@@ -1,0 +1,2 @@
+.master-actions { justify-content: flex-end; }
+.master-separator { width: 100%; margin: 0; border: 0; border-top: var(--border-width) solid var(--line); }

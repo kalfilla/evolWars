@@ -49,7 +49,7 @@ final class OpenSeries
                 $duration = Dates::parse($rule['origin'])->diff(Dates::parse($rule['ends']));
                 $windowStart = $start->sub($duration);
                 $rows = $this->em->getConnection()->fetchFirstColumn(
-                    'SELECT occurrence_at FROM events WHERE series = ? AND occurrence_at >= ? AND occurrence_at <= ?',
+                    'SELECT occurrence_at FROM ew_event_events WHERE series = ? AND occurrence_at >= ? AND occurrence_at <= ?',
                     [$anchor->series, $windowStart->format('Y-m-d H:i:s.u'), $end->format('Y-m-d H:i:s.u')],
                 );
                 $existing = array_fill_keys(array_map(static fn ($date) => (new DateTimeImmutable($date))->format('U.u'), $rows), true);

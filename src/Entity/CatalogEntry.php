@@ -5,7 +5,7 @@ namespace App\Entity;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
-#[ORM\Table(name: 'catalog_entries')]
+#[ORM\Table(name: 'ew_catalog_entries')]
 #[ORM\UniqueConstraint(name: 'catalog_entry_name_unique', columns: ['kind', 'parent_id', 'name'])]
 class CatalogEntry
 {

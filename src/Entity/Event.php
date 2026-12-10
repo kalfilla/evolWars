@@ -8,7 +8,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\UniqueConstraint(name: 'events_series_occurrence_unique', columns: ['series', 'occurrence_at'])]
-#[ORM\Table(name: 'events')]
+#[ORM\Table(name: 'ew_event_events')]
 #[ORM\Index(columns: ['squad_id', 'starts_at'])]
 #[ORM\Index(columns: ['starts_at'])]
 #[ORM\Index(name: 'IDX_EVENTS_DIFFICULTY', columns: ['difficulty_id'])]

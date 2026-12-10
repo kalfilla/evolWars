@@ -1,0 +1,69 @@
+<ew-dialog [title]="(data.editable ? (result() ? 'Editar resultado' : 'Introducir resultado') : 'Resultado') + ' · ' + data.title"
+  [showFooter]="data.editable" (close)="close()">
+  <ng-container dialog-content>
+    @if (data.editable) {
+      <form class="stack" id="match-result-form" #form="ngForm" (ngSubmit)="save(form)" (change)="dirty.set(true)">
+        <section class="form-section">
+          <h3>Marcador</h3>
+          <div class="fields">
+            <mat-form-field><mat-label>Rondas ganadas</mat-label><input matInput type="number" min="0" max="1000" name="won" [(ngModel)]="won" required></mat-form-field>
+            <mat-form-field><mat-label>Rondas perdidas</mat-label><input matInput type="number" min="0" max="1000" name="lost" [(ngModel)]="lost" required></mat-form-field>
+          </div>
+          @for (half of halfNames; track half.key) {
+            <div class="fields">
+              <mat-form-field><mat-label>Ganadas · {{half.label}}</mat-label><input matInput type="number" min="0" max="1000" [name]="half.key + 'won'" [(ngModel)]="halves[half.key].won"></mat-form-field>
+              <mat-form-field><mat-label>Perdidas · {{half.label}}</mat-label><input matInput type="number" min="0" max="1000" [name]="half.key + 'lost'" [(ngModel)]="halves[half.key].lost"></mat-form-field>
+            </div>
+          }
+        </section>
+        <section class="form-section">
+          <h3>Jugadores convocados</h3>
+          <div class="row">
+            @for (player of data.lineup; track player.userId) {
+              @if (!hasPlayer(player.userId)) {
+                <ew-action-button icon="addRecord" label="Introducir estadísticas" [text]="player.displayName || 'Jugador ' + player.userId" (activate)="add(player)" />
+              }
+            } @empty { <p class="muted">No hay jugadores convocados.</p> }
+          </div>
+          @for (player of players(); track player.userId) {
+            <div class="player-form stack">
+              <div class="row spread"><strong>{{player.displayName || 'Jugador ' + player.userId}}</strong>
+                <ew-action-button icon="delete" label="Quitar ficha" tooltip="Quitar ficha" (activate)="remove(player.userId)" />
+              </div>
+              <div class="fields">
+                @for (field of fields; track field.key) {
+                  <mat-form-field><mat-label>{{field.label}}</mat-label>
+                    <input matInput type="number" min="0" max="100000" [required]="field.required" [name]="field.key + player.userId"
+                      [(ngModel)]="player[field.key]">
+                  </mat-form-field>
+                }
+              </div>
+            </div>
+          }
+        </section>
+      </form>
+    } @else if (result(); as result) {
+      <div class="stack">
+        <h3>{{result.roundsWon}} – {{result.roundsLost}}</h3>
+        <p>Parciales:
+          @for (half of halfNames; track half.key) {
+            <span>{{half.label}} · {{result.roundHalves?.[half.key]?.won ?? '—'}}–{{result.roundHalves?.[half.key]?.lost ?? '—'}} </span>
+          }
+        </p>
+        <ew-all-grid label="Estadísticas del partido" [headers]="headers" [rows]="result.players" [cells]="cells" />
+      </div>
+    } @else if (loading()) { <p role="status">Cargando resultado…</p> }
+    @if (error()) { <p class="error" role="alert">{{error()}}</p> }
+  </ng-container>
+  <ng-container dialog-actions>
+    <ew-action-button icon="close" label="Volver" text="Volver" [disabled]="busy()" (activate)="close()" />
+    <ew-action-button icon="check" label="Guardar resultado" text="Guardar resultado" appearance="filled" type="submit"
+      formId="match-result-form" [disabled]="busy() || form()?.invalid === true" />
+  </ng-container>
+</ew-dialog>
+<ng-template #cells let-player>
+  <td>{{player.displayName || player.userId}}</td><td>{{player.frags}}</td><td>{{player.deaths}}</td>
+  <td>{{player.frags - player.deaths}}</td>
+  <td>{{player.deaths ? (player.frags / player.deaths | number:'1.2-2') : player.frags ? '∞' : '—'}}</td>
+  <td>{{player.firstFrags ?? '—'}} / {{player.firstDeaths ?? '—'}}</td><td>{{player.secondFrags ?? '—'}} / {{player.secondDeaths ?? '—'}}</td>
+</ng-template>

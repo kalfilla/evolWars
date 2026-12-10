@@ -7,7 +7,7 @@ namespace App\Entity;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
-#[ORM\Table(name: 'squads')]
+#[ORM\Table(name: 'ew_group_squads')]
 class Squad
 {
     #[ORM\Column(type: 'json')]

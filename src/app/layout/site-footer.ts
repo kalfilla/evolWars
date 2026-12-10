@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { Api } from '../api';
-import type { Changelog } from './changelog-dialog';
+import { Api } from '../core/api';
+import type { Changelog } from '../features/changelog/changelog-dialog';
 
 @Component({
   selector: 'ew-site-footer',
@@ -18,7 +18,7 @@ export class SiteFooter {
   protected openChangelog(event: MouseEvent) {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    const open = (changelog: Changelog) => import('./changelog-dialog').then(({ ChangelogDialog }) => {
+    const open = (changelog: Changelog) => import('../features/changelog/changelog-dialog').then(({ ChangelogDialog }) => {
       this.changelog.set(changelog);
       this.dialog.open(ChangelogDialog, { data: changelog, width: '48rem' });
     });

@@ -16,7 +16,7 @@ final class Visibility
         $subquery = 'SELECT m.id FROM '.Membership::class." m WHERE m.user = :viewer AND m.state = 'active'";
         $scope = "m.team = $alias.id";
         if ($resource === 'announcements') {
-            $query->andWhere("($alias.team IS NULL OR EXISTS ($subquery AND (m.team = IDENTITY($alias.team) OR EXISTS (SELECT child.id FROM App\Entity\Squad child WHERE child.id = IDENTITY(m.squad) AND child.team = IDENTITY($alias.team)))))")
+            $query->andWhere("(($alias.team IS NULL AND $alias.squad IS NULL) OR EXISTS ($subquery AND (m.team = IDENTITY($alias.team) OR EXISTS (SELECT child.id FROM App\Entity\Squad child WHERE child.id = IDENTITY(m.squad) AND child.team = IDENTITY($alias.team)) OR m.squad = IDENTITY($alias.squad) OR (m.role IN ('admin', 'owner') AND EXISTS (SELECT scoped.id FROM App\Entity\Squad scoped WHERE scoped.id = IDENTITY($alias.squad) AND scoped.team = IDENTITY(m.team))))))")
                 ->setParameter('viewer', $user->id);
             return;
         }

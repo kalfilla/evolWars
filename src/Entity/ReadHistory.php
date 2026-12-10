@@ -7,7 +7,7 @@ namespace App\Entity;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
-#[ORM\Table(name: 'read_history')]
+#[ORM\Table(name: 'ew_announcement_read_history')]
 #[ORM\Index(columns: ['announcement_id', 'occurred_at'])]
 class ReadHistory
 {

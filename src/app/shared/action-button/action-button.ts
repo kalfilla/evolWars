@@ -5,7 +5,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import type { MatMenuPanel } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialogRef } from '@angular/material/dialog';
-import { Icon, IconName } from '../../icon';
+import { Icon, IconName } from '../icon/icon';
 
 @Component({
   selector: 'ew-action-button',
@@ -22,6 +22,7 @@ export class ActionButton {
   readonly appearance = input<'filled' | 'outlined' | 'text'>('text');
   readonly tone = input<'default' | 'success' | 'danger' | 'warning'>('default');
   readonly type = input<'button' | 'submit'>('button');
+  readonly formId = input<string | null>(null);
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly dialogClose = input(false, { transform: booleanAttribute });
   readonly pressed = input<boolean | null>(null);

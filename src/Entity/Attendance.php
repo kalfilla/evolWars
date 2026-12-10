@@ -7,7 +7,7 @@ namespace App\Entity;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
-#[ORM\Table(name: 'attendance')]
+#[ORM\Table(name: 'ew_event_attendance')]
 #[ORM\UniqueConstraint(columns: ['event_id', 'user_id'])]
 class Attendance
 {

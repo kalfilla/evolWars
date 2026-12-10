@@ -25,6 +25,9 @@ final class Representation
             $resource instanceof Announcement => [
                 'id' => $resource->id, 'title' => $resource->title, 'body' => $resource->body,
                 'teamId' => $resource->team?->id, 'priority' => $resource->priority, 'authorId' => $resource->author?->id,
+                'squadId' => $resource->squad?->id, 'scopeType' => $resource->squad ? 'squad' : ($resource->team ? 'team' : 'global'),
+                'priorityId' => $resource->priorityEntry?->id, 'contentType' => $resource->contentType,
+                'bodyFormat' => $resource->bodyFormat, 'emailRequested' => $resource->emailRequested,
                 'createdAt' => self::date($resource->createdAt), 'expiresAt' => self::date($resource->expiresAt),
             ],
             $resource instanceof Event => [

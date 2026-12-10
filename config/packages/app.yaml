@@ -4,6 +4,8 @@ framework:
     test: false
     session: false
     handle_all_throwables: true
+    mailer:
+        dsn: '%env(MAILER_DSN)%'
 
 doctrine:
     dbal:
@@ -13,6 +15,9 @@ doctrine:
             datetime_immutable: App\Domain\UtcDateTimeType
     orm:
         naming_strategy: doctrine.orm.naming_strategy.underscore_number_aware
+        dql:
+            string_functions:
+                unaccent: App\Doctrine\UnaccentFunction
         mappings:
             App:
                 type: attribute
@@ -23,6 +28,9 @@ doctrine_migrations:
     migrations_paths:
         'DoctrineMigrations': '%kernel.project_dir%/migrations'
     transactional: true
+    storage:
+        table_storage:
+            table_name: ew_system_migration_versions
 
 lexik_jwt_authentication:
     secret_key: '%env(resolve:JWT_SECRET_KEY)%'
@@ -45,7 +53,7 @@ security:
             user_checker: App\Security\ActiveUser
             jwt: ~
     access_control:
-        - {path: '^/api/(?:auth/(?:login|google|refresh|logout)|doc(?:\.json|/(?:init\.js|swagger-ui\.css|swagger-ui-bundle\.js))?|changelog|calendar/feed/[a-f0-9]{64}\.ics)$', roles: PUBLIC_ACCESS}
+        - {path: '^/api/(?:auth/(?:login|google|refresh|logout|password-reset|password-reset/confirm)|doc(?:\.json|/(?:init\.js|swagger-ui\.css|swagger-ui-bundle\.js))?|changelog|calendar/feed/[a-f0-9]{64}\.ics)$', roles: PUBLIC_ACCESS}
         - {path: '^/api(?:/|$)', roles: ROLE_USER}
 
 when@test:

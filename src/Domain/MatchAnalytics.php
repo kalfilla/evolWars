@@ -116,11 +116,11 @@ final class MatchAnalytics
         return $this->withRatios($outcomes) + [
             'minimumMatches' => $minimum, 'playersWithStats' => count(array_filter($ranking, static fn ($row) => $row['appearances'] > 0)),
             'ranking' => $rankingOutput, 'matches' => array_reverse($history), 'teamEvolution' => $series,
-            'evolution' => $trends[$subject] ?? [], 'comparisonEvolution' => $trends[$comparison] ?? [],
+            'evolution' => $subject === null ? [] : ($trends[$subject] ?? []), 'comparisonEvolution' => $comparison === null ? [] : ($trends[$comparison] ?? []),
             'comparisonPlayers' => array_values($companions),
             'maps' => array_values(array_map($this->withRatios(...), $mapGroups)),
             'rivals' => array_values(array_map($this->withRatios(...), $rivals)),
-            'synergies' => $this->synergies($combos), 'halves' => $halves, 'sides' => $sides, 'awards' => $this->awards($ranked),
+            'synergies' => $this->synergies($combos), 'halves' => (object) $halves, 'sides' => (object) $sides, 'awards' => (object) $this->awards($ranked),
         ];
     }
 

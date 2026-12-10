@@ -69,12 +69,12 @@ final class TeamConversionController extends AbstractController
                 $this->em->persist($membership);
             }
             $this->em->getConnection()->executeStatement(
-                'UPDATE events SET team_id = NULL, squad_id = ? WHERE team_id = ?',
+                'UPDATE ew_event_events SET team_id = NULL, squad_id = ? WHERE team_id = ?',
                 [$squad->id, $source->id]
             );
             $this->em->flush();
             if ($source !== $target) {
-                $this->em->getConnection()->executeStatement('UPDATE announcements SET team_id = ? WHERE team_id = ?', [$target->id, $source->id]);
+                $this->em->getConnection()->executeStatement('UPDATE ew_announcement_notices SET team_id = ? WHERE team_id = ?', [$target->id, $source->id]);
                 $this->em->remove($source);
             }
             return $this->json(Representation::of($squad), 201);
@@ -120,6 +120,10 @@ final class TeamConversionController extends AbstractController
                 }
             }
             foreach ($members->findBy(['squad' => $squad]) as $membership) {
+                // Team scope has no war-arranger role, so retain its management capability as admin.
+                if ($membership->role === 'war-arranger') {
+                    $membership->role = 'admin';
+                }
                 $existing = $transferred[$membership->user->id] ?? null;
                 if ($existing) {
                     if ($membership->state === 'active' && ScopeVoter::RANK[$membership->role] > ScopeVoter::RANK[$existing->role]) {
@@ -146,7 +150,7 @@ final class TeamConversionController extends AbstractController
             }
             $this->em->flush();
             $this->em->getConnection()->executeStatement(
-                'UPDATE events SET squad_id = NULL, team_id = ? WHERE squad_id = ?',
+                'UPDATE ew_event_events SET squad_id = NULL, team_id = ? WHERE squad_id = ?',
                 [$team->id, $squad->id]
             );
             $this->em->remove($squad);

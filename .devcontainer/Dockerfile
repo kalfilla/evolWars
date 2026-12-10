@@ -3,6 +3,12 @@ FROM php:8.6-cli-bookworm
 # Evitar preguntas interactivas durante la instalación
 ENV DEBIAN_FRONTEND=noninteractive
 
+# 0. Instalar Node.js para servir y construir la SPA en el Dev Container.
+RUN curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
+  && apt-get install -y --no-install-recommends nodejs \
+  && node --version \
+  && npm --version
+
 # 1. Instalar dependencias del sistema (incluyendo ca-certificates y procps para Codex/VS Code)
 RUN apt-get update && apt-get install -y --no-install-recommends \
   ca-certificates \

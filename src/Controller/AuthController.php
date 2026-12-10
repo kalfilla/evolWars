@@ -3,7 +3,7 @@
 namespace App\Controller;
 
 use App\Domain\{Dates, Input, Representation};
-use App\Entity\{Membership, RefreshToken, User};
+use App\Entity\{Membership, PasswordReset, RefreshToken, User};
 use App\Security\GoogleIdentity;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
@@ -11,6 +11,8 @@ use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\{JsonResponse, Request, Response};
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
+use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Mime\Email;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -58,6 +60,68 @@ final class AuthController extends AbstractController
         $response = $this->tokens($user, $remember);
         $this->em->flush();
         return $response;
+    }
+
+    #[Route('/api/auth/password-reset', methods: ['POST'])]
+    public function requestPasswordReset(Request $request, MailerInterface $mailer): JsonResponse
+    {
+        $data = Input::body($request);
+        Input::only($data, ['email']);
+        $email = strtolower(Input::text($data['email'] ?? null, 'email', 254));
+        if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $user = $this->em->getRepository(User::class)->findOneBy(['email' => $email, 'active' => true]);
+            if ($user && $user->password !== null) {
+                foreach ($this->em->getRepository(PasswordReset::class)->findBy(['user' => $user]) as $old) {
+                    $this->em->remove($old);
+                }
+                $plain = bin2hex(random_bytes(32));
+                $reset = new PasswordReset();
+                $reset->user = $user;
+                $reset->tokenDigest = hash('sha256', $plain);
+                $reset->createdAt = Dates::now();
+                $reset->expiresAt = Dates::now()->modify('+30 minutes');
+                $this->em->persist($reset);
+                $this->em->flush();
+
+                $base = rtrim((string) ($_ENV['APP_PUBLIC_URL'] ?? 'http://localhost:8080'), '/');
+                $link = $base.'/reset-password?token='.rawurlencode($plain);
+                $mailer->send((new Email())
+                    ->from((string) ($_ENV['MAILER_FROM'] ?? 'no-reply@evolwars.invalid'))
+                    ->to($user->email)
+                    ->subject('Restablecer contraseña de evolWars')
+                    ->text("Se ha solicitado restablecer la contraseña de tu cuenta. Abre este enlace antes de 30 minutos:\n\n$link\n\nSi no lo solicitaste, ignora este mensaje."));
+            }
+        }
+
+        return $this->json(['message' => 'Si existe una cuenta asociada, recibirá instrucciones para restablecer la contraseña.'], 202, ['Cache-Control' => 'no-store']);
+    }
+
+    #[Route('/api/auth/password-reset/confirm', methods: ['POST'])]
+    public function confirmPasswordReset(Request $request): JsonResponse
+    {
+        $data = Input::body($request);
+        Input::only($data, ['token', 'password']);
+        $token = Input::text($data['token'] ?? null, 'token', 64, 64);
+        $password = Input::text($data['password'] ?? null, 'password', 72, 12);
+        if (strlen($password) > 72) {
+            throw new \Symfony\Component\HttpKernel\Exception\BadRequestHttpException('The password cannot exceed 72 bytes.');
+        }
+        return $this->em->wrapInTransaction(function () use ($token, $password): JsonResponse {
+            $reset = $this->em->getRepository(PasswordReset::class)->findOneBy(['tokenDigest' => hash('sha256', $token)]);
+            if (!$reset || $reset->expiresAt <= Dates::now() || !$reset->user->active) {
+                throw new UnauthorizedHttpException('Bearer', 'The password reset link is invalid or has expired.');
+            }
+            $user = $reset->user;
+            $user->password = $this->hasher->hashPassword($user, $password);
+            foreach ($this->em->getRepository(PasswordReset::class)->findBy(['user' => $user]) as $old) {
+                $this->em->remove($old);
+            }
+            foreach ($this->em->getRepository(RefreshToken::class)->findBy(['user' => $user]) as $refresh) {
+                $this->em->remove($refresh);
+            }
+            $this->em->flush();
+            return $this->json(['message' => 'La contraseña se ha restablecido.'], 200, ['Cache-Control' => 'no-store']);
+        });
     }
 
     #[Route('/api/auth/refresh', methods: ['POST'])]

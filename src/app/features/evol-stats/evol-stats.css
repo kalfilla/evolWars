@@ -1,0 +1,4 @@
+.stat-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-3); }
+.stat-box { padding: var(--space-3); border: var(--border-width) solid var(--line); border-radius: var(--radius-md); }
+.stat-box h3 { color: var(--accent); }
+meter { width: 100%; accent-color: var(--accent); }

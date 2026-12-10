@@ -1,0 +1,36 @@
+@if (plot(); as plot) {
+  <figure>
+    <figcaption>{{label()}}</figcaption>
+    <svg viewBox="0 0 640 174" aria-hidden="true">
+      @for (tick of plot.ticks; track tick.value) {
+        <line class="axis guide" x1="52" x2="616" [attr.y1]="tick.y" [attr.y2]="tick.y" />
+        <text class="tick" x="46" [attr.y]="tick.y + 4">{{tick.value | number:'1.0-2'}}</text>
+      }
+      <path class="axis" [attr.d]="'M 52 ' + plot.zero + ' H 616'" />
+      @for (line of plot.lines; track $index; let i = $index) {
+        <g [class.alternate]="i % 2 !== 0">
+          @for (segment of line.segments; track $index) { <polyline [attr.points]="segment" /> }
+          @for (point of line.markers; track $index) {
+            @if (point.infinite) { <text [attr.x]="point.x" [attr.y]="point.y">∞</text> }
+            @else if (point.value !== null) { <circle [attr.cx]="point.x" [attr.cy]="point.y" r="3" /> }
+          }
+        </g>
+      }
+    </svg>
+    <div class="row spread muted"><span>{{plot.start | date:'shortDate'}}</span><span>{{plot.stop | date:'shortDate'}}</span></div>
+    <ul class="row legend">
+      @for (line of plot.lines; track $index; let i = $index) { <li [class.alternate]="i % 2 !== 0">{{line.label}}</li> }
+    </ul>
+  </figure>
+  <details>
+    <summary>Datos de la gráfica</summary>
+    @for (line of plot.lines; track $index) {
+      <p><strong>{{line.label}}</strong></p>
+      <ew-all-grid [label]="line.label" [headers]="['Fecha', 'Valor']" [rows]="line.markers" [cells]="values" />
+    }
+  </details>
+} @else { <p class="muted">Sin datos para esta gráfica.</p> }
+
+<ng-template #values let-point>
+  <td>{{point.date | date:'short'}}</td><td>{{point.infinite ? '∞' : point.value === null ? 'Sin datos' : (point.value | number:'1.0-2')}}</td>
+</ng-template>

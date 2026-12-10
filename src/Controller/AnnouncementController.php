@@ -72,6 +72,24 @@ final class AnnouncementController extends AbstractController
         });
     }
 
+    #[Route('/reads/reset', methods: ['PUT'])]
+    public function resetAll(int $id): JsonResponse
+    {
+        $announcement = $this->resources->find(Announcement::class, $id);
+        $this->denyAccessUnlessGranted('gestionar', $announcement);
+        $actor = $this->getUser();
+        return $this->em->wrapInTransaction(function () use ($announcement, $actor): JsonResponse {
+            $this->em->lock($announcement, LockMode::PESSIMISTIC_WRITE);
+            $receipts = $this->em->getRepository(ReadReceipt::class)->findBy(['announcement' => $announcement]);
+            foreach ($receipts as $receipt) {
+                $this->record($announcement, $receipt->user, $actor, 'reset');
+                $this->em->remove($receipt);
+            }
+            $this->em->flush();
+            return $this->json(['reset' => count($receipts)]);
+        });
+    }
+
     #[Route('/reads', methods: ['GET'])]
     public function reads(int $id, Request $request): JsonResponse
     {

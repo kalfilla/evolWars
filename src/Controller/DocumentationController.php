@@ -23,7 +23,7 @@ final class DocumentationController
         $bool = self::BOOL;
         $date = self::DATE;
         $role = $this->enum(['member', 'war-arranger', 'admin', 'owner']);
-        $attendance = $this->enum(['confirmed', 'declined', 'tentative']);
+        $attendance = $this->enum(['confirmed', 'declined']);
         $type = $this->enum(['war', 'training', 'other']);
         $status = $this->enum(['draft', 'published', 'cancelled']);
         $recurrence = $this->object([
@@ -49,9 +49,14 @@ final class DocumentationController
             'id' => $int, 'userId' => $int, 'teamId' => $nullableInt, 'squadId' => $nullableInt,
             'role' => $role, 'state' => $this->enum(['invited', 'active']), 'username' => $text,
         ]);
-        $notice = ['title' => $text, 'teamId' => $nullableInt, 'body' => $text, 'priority' => $int + ['minimum' => 0, 'maximum' => 2], 'expiresAt' => $nullableDate];
+        $notice = ['title' => $text, 'teamId' => $nullableInt, 'squadId' => $nullableInt, 'body' => $text,
+            'priority' => $int + ['minimum' => 0, 'maximum' => 2], 'priorityId' => $nullableInt,
+            'contentType' => $this->enum(['simple', 'rich']), 'bodyFormat' => $this->enum(['markdown', 'html']),
+            'emailRequested' => $bool, 'expiresAt' => $nullableDate];
         $event = [
             'gameId' => $nullableInt, 'eventTypeId' => $nullableInt, 'mapId' => $nullableInt, 'serverId' => $nullableInt,
+            'startingSide' => ['type' => ['string', 'null'], 'enum' => ['CT', 'TT', null]],
+            'matchMode' => ['type' => ['string', 'null'], 'enum' => ['official', 'pcw', null]],
             'difficultyId' => $nullableInt, 'difficulty' => $text,
             'title' => $text, 'type' => $type, 'startsAt' => $date, 'endsAt' => $date,
             'description' => $text, 'comments' => $text, 'opponent' => $text, 'server' => $text, 'map' => $text,
@@ -72,7 +77,7 @@ final class DocumentationController
                 'post' => $this->op('Create catalog entry', $entry, $this->object($catalog, ['kind', 'name']), 201),
             ],
             '/catalog/{id}' => [
-                'patch' => $this->op('Update catalog entry', $entry, $this->object($catalog)),
+                'patch' => $this->op('Update changed catalog fields', $entry, $this->object(['name' => $text, 'code' => $text])),
                 'delete' => $this->op('Delete catalog entry', code: 204),
             ],
         ];
@@ -83,7 +88,7 @@ final class DocumentationController
                 'password' => $text + ['writeOnly' => true], 'currentPassword' => $text + ['writeOnly' => true], 'googleSubject' => ['type' => ['string', 'null']],
             ], ['username', 'email']],
             'teams' => [$this->object(['id' => $int, 'name' => $text, 'standalone' => $bool, 'hasEvents' => $bool, 'hasOrganizers' => $bool] + $teamSettings), ['name' => $text] + $teamSettings, ['name']],
-            'squads' => [$this->object(['id' => $int, 'name' => $text, 'teamId' => $int] + $servers), ['name' => $text, 'teamId' => $int] + $servers, ['name', 'teamId']],
+            'squads' => [$this->object(['id' => $int, 'name' => $text, 'teamId' => $int, 'teamName' => $text] + $servers), ['name' => $text, 'teamId' => $int] + $servers, ['name', 'teamId']],
             'announcements' => [$this->object($notice + [
                 'id' => $int, 'authorId' => $nullableInt, 'createdAt' => $date, 'seenAt' => $nullableDate, 'readAt' => $nullableDate,
                 'hiddenAt' => $nullableDate, 'active' => $bool,
@@ -97,9 +102,12 @@ final class DocumentationController
                 'teamName' => $text, 'squadName' => ['type' => ['string', 'null']], 'gameName' => ['type' => ['string', 'null']], 'eventTypeName' => ['type' => ['string', 'null']], 'result' => ['type' => ['object', 'null']],
             ]), $event + ['squadId' => $int, 'teamId' => $int], ['title', 'type', 'startsAt', 'endsAt']],
         ];
+        $paths['/catalog/batch']['post'] = $this->op('Create catalog entries in one transaction', $this->array($entry),
+            $this->object(['entries' => $this->array($this->object($catalog, ['kind', 'name'])) + ['minItems' => 1, 'maxItems' => 100]], ['entries']), 201);
         $dates = ['start' => $date, 'end' => $date];
         foreach ($shapes as $name => [$output, $input, $required]) {
-            $filter = ['sort' => $this->enum(['id', ...Resources::SORT[$name]]), 'order' => $this->enum(['asc', 'desc'])];
+            $filter = ['sort' => $this->enum(['id', ...Resources::SORT[$name]]), 'order' => $this->enum(['asc', 'desc']),
+                'ciai' => $bool + ['default' => false, 'description' => 'Case- and accent-insensitive text matching.']];
             foreach (Resources::FILTERS[$name] as $field => $kind) {
                 $filter[$field] = match ($kind) {
                     'id', 'int' => $int, 'bool' => $bool, default => $text,
@@ -115,8 +123,8 @@ final class DocumentationController
             ];
             $paths["/$name/{id}"] = [
                 'get' => $this->op('Read '.$name, $output),
-                'patch' => $this->op('Update '.$name, $output, $this->object($input)),
-                'put' => $this->op('Replace '.$name, $output, $this->object($input)),
+                'patch' => $this->op('Update changed fields of '.$name, $output, $this->object($input)),
+                'put' => $this->op('Update changed fields of '.$name.' (compatibility alias)', $output, $this->object($input)),
                 'delete' => $this->op('Delete '.$name, code: 204),
             ];
         }
@@ -130,6 +138,7 @@ final class DocumentationController
             ]);
             $paths["/$scope/{id}/memberships/{userId}"] = [
                 'put' => $this->op('Assign a role or invite a member', $membership, $this->object(['role' => $role, 'invite' => $bool], ['role'])),
+                'patch' => $this->op('Update a membership role', $membership, $this->object(['role' => $role])),
                 'delete' => $this->op('Remove a membership', code: 204),
             ];
             $invitation = $this->op('Accept or reject an invitation', $membership, $this->object([
@@ -143,6 +152,10 @@ final class DocumentationController
         $paths['/auth/login']['post'] = $this->op('Log in', $tokens, $this->object([
             'username' => $text, 'password' => $text + ['writeOnly' => true], 'remember' => $bool,
         ], ['username', 'password']), public: true);
+        $paths['/auth/password-reset']['post'] = $this->op('Request a password reset; always returns the same response whether the account exists or not',
+            $this->object(['message' => $text]), $this->object(['email' => $text + ['format' => 'email']], ['email']), 202, public: true);
+        $paths['/auth/password-reset/confirm']['post'] = $this->op('Set a new password with a one-time reset token',
+            $this->object(['message' => $text]), $this->object(['token' => $text, 'password' => $text + ['writeOnly' => true, 'minLength' => 12, 'maxLength' => 72]], ['token', 'password']), public: true);
         $paths['/auth/google']['post'] = $this->op('Authenticate with the Google OIDC identity linked to this account', $tokens, $this->object([
             'idToken' => $text + ['writeOnly' => true], 'remember' => $bool,
         ], ['idToken']), public: true);
@@ -152,31 +165,42 @@ final class DocumentationController
         $paths['/auth/logout']['post'] = $this->op('Revoke the refresh token', input: $this->object(['refreshToken' => $text]), code: 204, public: true);
         $paths['/auth/me']['get'] = $this->op('Read my account and memberships', $profile);
         $paths['/announcements/{id}/read']['put'] = $this->op('Mark an announcement as read', $this->object(['seenAt' => $date, 'readAt' => $date]));
-        $paths['/announcements/{id}/dismiss']['put'] = $this->op('Hide a read announcement', $this->object(['hiddenAt' => $date]));
+        $paths['/announcements/{id}/dismiss']['put'] = $this->op('Dismiss a read announcement for the current user', $this->object(['hiddenAt' => $date]));
         $paths['/announcements/{id}/reads']['get'] = $this->op('List current read receipts', $this->page($this->object([
             'username' => $text, 'userId' => $int, 'seenAt' => $date, 'readAt' => $date, 'hiddenAt' => $nullableDate,
         ])), query: $this->pagination());
         $paths['/announcements/{id}/reads/{userId}']['delete'] = $this->op('Reset an individual read receipt', code: 204);
+        $paths['/announcements/{id}/reads/reset']['put'] = $this->op('Reset all read receipts within the announcement scope',
+            $this->object(['reset' => $int]));
         $paths['/announcements/{id}/read-history']['get'] = $this->op('Read announcement history', $this->page($this->object([
-            'userId' => $nullableInt, 'actorId' => $nullableInt, 'username' => $text, 'actor' => $text, 'action' => $this->enum(['seen', 'reset']), 'occurredAt' => $date,
+            'userId' => $nullableInt, 'actorId' => $nullableInt, 'username' => $text, 'actor' => $text, 'action' => $this->enum(['seen', 'reset', 'dismissed']), 'occurredAt' => $date,
         ])), query: $this->pagination() + $dates + ['userId' => $int, 'username' => $text, 'action' => $text, 'order' => $text]);
         $paths['/events/{id}/attendance'] = [
             'get' => $this->op('List attendance and the published lineup', $this->page($this->object([
-                'userId' => $int, 'status' => ['anyOf' => [$attendance, ['type' => 'null']]], 'selected' => $bool, 'updatedAt' => $date,
+                'userId' => $int, 'displayName' => $text, 'status' => ['anyOf' => [$attendance, ['type' => 'null']]], 'selected' => $bool, 'updatedAt' => $date,
             ])), query: $this->pagination() + ['status' => $attendance]),
             'put' => $this->op('Respond to an event', $this->object(['status' => $attendance, 'updatedAt' => $date]), $this->object(['status' => $attendance], ['status'])),
         ];
         $paths['/events/{id}/publish']['post'] = $this->op('Publish the event lineup', $shapes['events'][0], $this->object([
             'lineup' => $this->array($int), 'series' => $bool,
         ]));
-        $player = $this->object([
+        $player = [
             'userId' => $int, 'frags' => $int, 'deaths' => $int, 'firstFrags' => $nullableInt,
             'firstDeaths' => $nullableInt, 'secondFrags' => $nullableInt, 'secondDeaths' => $nullableInt,
-        ], ['userId', 'frags', 'deaths']);
-        $result = $this->object(['roundsWon' => $int, 'roundsLost' => $int, 'players' => $this->array($player)], ['roundsWon', 'roundsLost']);
+        ];
+        $half = $this->object(['won' => $int, 'lost' => $int], ['won', 'lost']);
+        $nullableHalf = ['anyOf' => [$half, ['type' => 'null']]];
+        $halves = ['anyOf' => [$this->object(['first' => $nullableHalf, 'second' => $nullableHalf]), ['type' => 'null']]];
+        $score = ['roundsWon' => $int, 'roundsLost' => $int, 'roundHalves' => $halves];
+        $result = $this->object($score + ['players' => $this->array($this->object($player + ['displayName' => $text]))]);
+        $halfDelta = ['anyOf' => [$this->object(['won' => $int, 'lost' => $int]), ['type' => 'null']]];
+        $deltaHalves = ['anyOf' => [$this->object(['first' => $halfDelta, 'second' => $halfDelta]), ['type' => 'null']]];
+        $resultDelta = $this->object(['roundHalves' => $deltaHalves] + $score + ['players' => $this->array($this->object($player, ['userId'])),
+            'removePlayerIds' => $this->array($int)]) + ['description' => 'Send changed fields only. The first save requires both score fields. For new players provide frags and deaths. Remove an existing player explicitly.'];
         $paths['/events/{id}/result'] = [
             'get' => $this->op('Read an event result', $result),
-            'put' => $this->op('Create or replace an event result', $result, $result),
+            'patch' => $this->op('Save changed result fields', $result, $resultDelta),
+            'put' => $this->op('Save changed result fields (compatibility alias)', $result, $resultDelta),
         ];
         $paths['/calendar/token'] = [
             'post' => $this->op('Generate or rotate a calendar subscription URL', $this->object(['url' => $text]), code: 201),
@@ -184,15 +208,36 @@ final class DocumentationController
         ];
         $paths['/calendar/feed/{userToken}.ics']['get'] = $this->op('Subscribe to the personal calendar', $text, public: true, mime: 'text/calendar');
         $paths['/events/{id}/ics']['get'] = $this->op('Download an event as iCalendar', $text, mime: 'text/calendar');
+        $number = ['type' => ['number', 'null']];
+        $balance = array_fill_keys(['played', 'wins', 'losses', 'draws', 'roundsWon', 'roundsLost', 'roundDifference'], $int)
+            + ['winRatio' => $number, 'roundWinRatio' => $number];
+        $leader = $this->object(['userId' => $int, 'name' => $text, 'value' => $number, 'infinite' => $bool, 'sample' => $int]);
+        $point = ['eventId' => $int, 'date' => $date, 'title' => $text, 'roundsWon' => $int, 'roundsLost' => $int,
+            'frags' => $int, 'deaths' => $int, 'ratio' => $number, 'ratioInfinite' => $bool];
+        $group = ['key' => $text, 'name' => $text] + $balance;
+        $partial = $this->object($balance + array_fill_keys(['frags', 'deaths', 'playerSamples', 'fragSamples', 'deathSamples'], $int));
         foreach (['users', 'squads', 'teams'] as $scope) {
-            $counts = array_fill_keys(['played', 'wins', 'losses', 'draws', 'eligibleEvents', 'responses', 'confirmed', 'declined', 'appearances', 'calledSlots', 'playedSlots', 'frags', 'deaths', 'fragDifference'], $int);
-            $ratios = array_fill_keys(['confirmationRatio', 'participationRatio', 'winRatio', 'fragDeathRatio'], ['type' => ['number', 'null']]);
-            $paths["/stats/$scope/{id}"]['get'] = $this->op('Read aggregate statistics', $this->object($counts + $ratios + [
+            $counts = array_fill_keys(['eligibleEvents', 'responses', 'confirmed', 'declined', 'appearances', 'calledSlots', 'playedSlots', 'frags',
+                'deaths', 'fragDifference', 'minimumMatches', 'playersWithStats'], $int);
+            $ratios = array_fill_keys(['confirmationRatio', 'participationRatio', 'fragDeathRatio'], $number);
+            $paths["/stats/$scope/{id}"]['get'] = $this->op('Read aggregate statistics for finished matches', $this->object($counts + $ratios + $balance + [
                 'scope' => $text, 'id' => $int,
-                'ranking' => $this->array($this->object(['userId' => $int, 'username' => $text, 'frags' => $int, 'deaths' => $int, 'difference' => $int, 'ratio' => ['type' => 'number'], 'appearances' => $int])),
-                'matches' => $this->array($this->object(['eventId' => $int, 'title' => $text, 'date' => $date, 'type' => $type, 'roundsWon' => $int, 'roundsLost' => $int])),
-                'evolution' => $this->array($this->object(['eventId' => $int, 'date' => $date, 'title' => $text, 'roundsWon' => $nullableInt, 'roundsLost' => $nullableInt, 'frags' => $int, 'deaths' => $int])),
-            ]), query: $dates + ['type' => $type, 'squadId' => $int, 'teamId' => $int]);
+                'ranking' => $this->array($this->object(['userId' => $int, 'username' => $text, 'frags' => $int, 'deaths' => $int, 'difference' => $int,
+                    'ratio' => $number, 'ratioInfinite' => $bool, 'appearances' => $int, 'mvps' => $int, 'rounds' => $int, 'kpr' => $number, 'dpr' => $number])),
+                'matches' => $this->array($this->object(['eventId' => $int, 'title' => $text, 'date' => $date, 'type' => $type, 'roundsWon' => $int,
+                    'roundsLost' => $int, 'opponent' => $text, 'rivalKey' => $text, 'map' => $text, 'teamName' => $nullableText, 'squadName' => $nullableText, 'mvp' => $nullableText])),
+                'evolution' => $this->array($this->object($point)),
+                'comparisonEvolution' => $this->array($this->object($point)),
+                'comparisonPlayers' => $this->array($this->object(['userId' => $int, 'name' => $text])),
+                'teamEvolution' => $this->array($this->object(['eventId' => $int, 'date' => $date, 'winRatio' => $number, 'roundDifference' => $int])),
+                'maps' => $this->array($this->object($group + ['game' => $nullableText, 'king' => ['anyOf' => [$leader, ['type' => 'null']]]])),
+                'rivals' => $this->array($this->object($group)),
+                'synergies' => $this->array($this->object($balance + ['key' => $text, 'size' => $int, 'names' => $this->array($text)])),
+                'halves' => $this->object(['first' => $partial, 'second' => $partial]),
+                'sides' => $this->object(['CT' => $partial, 'TT' => $partial]),
+                'awards' => $this->object(array_fill_keys(['first', 'kenny', 'maxKd', 'minKd', 'comeback', 'survivor', 'loyal', 'streak', 'rollerCoaster'], $leader)),
+            ]), query: $dates + ['type' => $type, 'squadId' => $int, 'teamId' => $int, 'gameId' => $int, 'mode' => $this->enum(['official', 'pcw', 'all']),
+                'minimumPercent' => $int + ['minimum' => 0, 'maximum' => 100, 'default' => 30], 'compareUserId' => $int]);
         }
         foreach ($paths as $path => &$methods) {
             preg_match_all('/\{(\w+)\}/', $path, $matches);

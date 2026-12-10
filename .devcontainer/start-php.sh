@@ -23,6 +23,12 @@ declare -A roots=(
     [8083]="$workspace/api-public"
 )
 
+if [[ ! -x "$workspace/node_modules/.bin/ng" ]]; then
+    runuser -u vscode -- npm ci --prefix "$workspace"
+fi
+runuser -u vscode -- npm run start --prefix "$workspace" -- --host 0.0.0.0 --port 8080 &
+pids+=("$!")
+
 for port in 8081 8082 8083; do
     (
         cd "${roots[$port]}"

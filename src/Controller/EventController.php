@@ -3,7 +3,7 @@
 namespace App\Controller;
 
 use App\Domain\{Dates, Input, Representation, Resources};
-use App\Entity\{Attendance, Event, PlayerResult, User};
+use App\Entity\{Announcement, Attendance, CatalogEntry, Event, PlayerResult, User};
 use App\Security\ScopeVoter;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
@@ -97,16 +97,39 @@ final class EventController extends AbstractController
                 if ($lineup !== null) {
                     $this->selectLineup($target, $lineup, $scope);
                 }
+                $this->ensureEventNotice($target);
             }
 
             return $this->json(Representation::of($event));
         });
     }
 
+    private function ensureEventNotice(Event $event): void
+    {
+        $existing = $this->em->getRepository(Announcement::class)->findOneBy(['generatedEvent' => $event]);
+        if ($existing) {
+            return;
+        }
+        $notice = new Announcement();
+        $notice->generatedEvent = $event;
+        $notice->team = $event->team;
+        $notice->squad = $event->squad;
+        $notice->author = $this->getUser();
+        $notice->title = 'Nueva convocatoria: '.$event->title;
+        $notice->body = sprintf('%s · %s · %s', $event->game?->name ?? 'Evento', $event->startsAt->format('d/m/Y H:i'), $event->opponent ?: 'sin rival indicado');
+        $notice->priority = 2;
+        $notice->priorityEntry = $this->em->getRepository(CatalogEntry::class)->findOneBy(['kind' => 'priority', 'code' => '2']);
+        $notice->contentType = 'simple';
+        $notice->bodyFormat = 'markdown';
+        $notice->createdAt = Dates::now();
+        $this->em->persist($notice);
+    }
+
     #[Route('/result', methods: ['PUT', 'PATCH'])]
     public function result(int $id, Request $request, ScopeVoter $scope): JsonResponse
     {
         $event = $this->resources->find(Event::class, $id);
+        $this->denyAccessUnlessGranted('organizar', $event);
         $data = Input::body($request);
         Input::only($data, ['roundsWon', 'roundsLost', 'roundHalves', 'players', 'removePlayerIds']);
         $players = $this->list($data['players'] ?? [], 'players');
@@ -124,7 +147,17 @@ final class EventController extends AbstractController
                 }
             }
             if (array_key_exists('roundHalves', $data)) {
-                $event->roundHalves = $this->roundHalves($data['roundHalves']);
+                $halves = $data['roundHalves'];
+                if (is_array($halves) && !array_is_list($halves)) {
+                    $previous = $event->roundHalves ?? [];
+                    foreach ($halves as $key => $half) {
+                        if (is_array($half) && !array_is_list($half) && isset($previous[$key])) {
+                            $halves[$key] = $half + $previous[$key];
+                        }
+                    }
+                    $halves += $previous;
+                }
+                $event->roundHalves = $this->roundHalves($halves);
             }
             $halves = $event->roundHalves ?? [];
             if (array_sum(array_column($halves, 'won')) > $event->roundsWon

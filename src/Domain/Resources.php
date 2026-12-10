@@ -46,7 +46,8 @@ final class Resources
             default => null,
         };
         $filters = self::FILTERS[$resource];
-        Input::only($params, ['page', 'limit', 'sort', 'order', ...array_keys($filters), ...($dateField ? ['start', 'end'] : [])]);
+        Input::only($params, ['page', 'limit', 'sort', 'order', 'ciai', ...array_keys($filters), ...($dateField ? ['start', 'end'] : [])]);
+        $ciai = Input::choice($params['ciai'] ?? 'false', 'ciai', ['true', 'false']) === 'true';
         $page = Input::queryInt($params['page'] ?? '1', 'page', 1000000);
         $limit = Input::queryInt($params['limit'] ?? '25', 'limit', 100);
         $sort = Input::text($params['sort'] ?? ($dateField ?? 'id'), 'sort', 30);
@@ -86,8 +87,10 @@ final class Resources
                 default => 'r.'.$field,
             };
             if ($field === 'search') {
-                $needle = '%'.strtr(mb_strtolower($value), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
-                $query->andWhere("(LOWER(r.username) LIKE :search ESCAPE '!' OR LOWER(r.displayName) LIKE :search ESCAPE '!')")
+                $needle = '%'.strtr($ciai ? mb_strtolower($value) : $value, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+                $username = $ciai ? 'UNACCENT(LOWER(r.username))' : 'r.username';
+                $displayName = $ciai ? 'UNACCENT(LOWER(r.displayName))' : 'r.displayName';
+                $query->andWhere("($username LIKE :search ESCAPE '!' OR $displayName LIKE :search ESCAPE '!')")
                     ->andWhere('r.active = true')->setParameter('search', $needle);
                 continue;
             }
@@ -99,7 +102,11 @@ final class Resources
             if ($field === 'teamId' && $resource === 'events') {
                 $query->leftJoin('r.squad', 'filterSquad');
             }
-            $query->andWhere("$expression = :$field")->setParameter($field, $value);
+            if ($type === 'text' && $ciai) {
+                $query->andWhere("UNACCENT(LOWER($expression)) = UNACCENT(LOWER(:$field))")->setParameter($field, $value);
+            } else {
+                $query->andWhere("$expression = :$field")->setParameter($field, $value);
+            }
         }
         self::range($query, $params, 'r.'.$dateField, $resource === 'events' ? 'r.endsAt' : null);
 

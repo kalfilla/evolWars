@@ -1,0 +1,2 @@
+:host, form { display: block; }
+form { min-width: min(28rem, calc(100vw - 3rem)); }

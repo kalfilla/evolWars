@@ -11,6 +11,8 @@ use Symfony\Component\HttpFoundation\{JsonResponse, Request, Response};
 use Symfony\Component\HttpKernel\Exception\{BadRequestHttpException, ConflictHttpException, NotFoundHttpException};
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 final class ResourceController extends AbstractController
 {
@@ -342,16 +344,34 @@ final class ResourceController extends AbstractController
 
     private function announcement(Announcement $notice, array $data, bool $creating): void
     {
-        Input::only($data, ['title', 'body', 'priority', 'expiresAt', 'teamId']);
-        if ($creating || array_key_exists('teamId', $data)) {
+        Input::only($data, ['title', 'body', 'priority', 'priorityId', 'expiresAt', 'teamId', 'squadId', 'contentType', 'bodyFormat', 'emailRequested']);
+        if ($creating || array_intersect(['teamId', 'squadId'], array_keys($data))) {
+            if (isset($data['teamId']) && isset($data['squadId'])) {
+                throw new BadRequestHttpException('Choose a Team, a Squad, or global scope.');
+            }
             $team = isset($data['teamId']) ? $this->resources->find(Team::class, Input::number($data['teamId'], 'teamId', min: 1)) : null;
-            $this->denyAccessUnlessGranted('poseer', $team);
+            $squad = isset($data['squadId']) ? $this->resources->find(Squad::class, Input::number($data['squadId'], 'squadId', min: 1)) : null;
+            $this->denyAccessUnlessGranted('gestionar', $squad ?? $team);
             $notice->team = $team;
+            $notice->squad = $squad;
         }
         foreach (['title' => 200, 'body' => 20000] as $field => $limit) {
             if ($creating || array_key_exists($field, $data)) {
-                $notice->$field = Input::text($data[$field] ?? null, $field, $limit);
+                $notice->$field = Input::text($data[$field] ?? null, $field, $limit, $field === 'body' ? 0 : 1);
             }
+        }
+        if (array_key_exists('contentType', $data)) {
+            $notice->contentType = Input::choice($data['contentType'], 'contentType', ['simple', 'rich']);
+        }
+        if (array_key_exists('bodyFormat', $data)) {
+            $notice->bodyFormat = Input::choice($data['bodyFormat'], 'bodyFormat', ['markdown', 'html']);
+        }
+        if ($notice->bodyFormat === 'html') {
+            $config = (new HtmlSanitizerConfig())->allowSafeElements()->allowStaticElements();
+            $notice->body = (new HtmlSanitizer($config))->sanitize($notice->body);
+        }
+        if (array_key_exists('emailRequested', $data)) {
+            $notice->emailRequested = Input::boolean($data['emailRequested'], 'emailRequested');
         }
         if ($creating) {
             $notice->author = $this->getUser();
@@ -359,6 +379,12 @@ final class ResourceController extends AbstractController
         }
         if (array_key_exists('priority', $data)) {
             $notice->priority = Input::number($data['priority'], 'priority', 2);
+        }
+        if (array_key_exists('priorityId', $data)) {
+            $notice->priorityEntry = $data['priorityId'] === null ? null : $this->catalog->entry($data['priorityId'], 'priority');
+            if ($notice->priorityEntry) {
+                $notice->priority = match ($notice->priorityEntry->code) { '0' => 0, '1' => 1, default => 2 };
+            }
         }
         if (array_key_exists('expiresAt', $data)) {
             $notice->expiresAt = $data['expiresAt'] === null ? null : Dates::utc(Dates::parse($data['expiresAt']));

@@ -9,7 +9,7 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 final class Catalog
 {
-    public const KINDS = ['game-type', 'game', 'map', 'event-type', 'server', 'difficulty'];
+    public const KINDS = ['game-type', 'game', 'map', 'event-type', 'server', 'difficulty', 'priority'];
 
     public function __construct(private EntityManagerInterface $em) {}
 
@@ -69,12 +69,17 @@ final class Catalog
         if ($server && !in_array($server->id, $serverIds, true)) {
             throw new BadRequestHttpException('The server is not assigned to this team or squad.');
         }
+        $gameChanged = $event->game !== $game;
         $event->game = $game;
         $event->eventType = $type;
         $event->gameMap = $map;
         $event->venue = $server;
         $event->type = $type->code;
-        $event->map = $map?->name ?? '';
-        $event->server = $server?->name ?? '';
+        if ($map || $gameChanged || array_key_exists('mapId', $data)) {
+            $event->map = $map?->name ?? '';
+        }
+        if ($server || array_key_exists('serverId', $data)) {
+            $event->server = $server?->name ?? '';
+        }
     }
 }

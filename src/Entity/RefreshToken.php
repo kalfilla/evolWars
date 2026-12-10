@@ -7,7 +7,7 @@ namespace App\Entity;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
-#[ORM\Table(name: 'refresh_tokens')]
+#[ORM\Table(name: 'ew_auth_refresh_tokens')]
 class RefreshToken
 {
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]

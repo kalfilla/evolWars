@@ -1,0 +1,85 @@
+<section class="stack">
+  <div class="row spread"><h1>{{title}}</h1>
+    @if (canAdd()) { <ew-action-button icon="addRecord" label="Añadir" text="Añadir" appearance="filled" tooltip="Añadir" (activate)="open()" /> }
+  </div>
+  <div class="panel stack">
+    <form class="row" (ngSubmit)="apply()">
+      @if (resource !== 'announcements') {
+        <mat-form-field><mat-label>{{resource === 'users' ? 'Buscar usuario' : 'Nombre exacto'}}</mat-label><input matInput name="search" [(ngModel)]="search"></mat-form-field>
+      }
+      @if (resource === 'squads' && !teamId) {
+        <mat-form-field><mat-label>Team</mat-label><mat-select name="team" [(ngModel)]="team">
+          <mat-option value="">Todos</mat-option>
+          @for (team of teamChoices(); track team.id) { <mat-option [value]="'' + team.id">{{itemTitle(team)}}</mat-option> }
+        </mat-select></mat-form-field>
+      }
+      @if (resource === 'announcements') {
+        <mat-form-field><mat-label>Estado</mat-label><mat-select name="active" [(ngModel)]="active">
+          <mat-option value="">Todos</mat-option><mat-option value="true">Activos</mat-option><mat-option value="false">Inactivos</mat-option>
+        </mat-select></mat-form-field>
+        @if (canAdd()) {
+          <mat-form-field><mat-label>Borrado personal</mat-label>
+            <mat-select name="includeDismissed" [(ngModel)]="includeDismissed">
+              <mat-option value="">Vista personal</mat-option>
+              <mat-option value="true">Incluir mis avisos borrados</mat-option>
+            </mat-select>
+          </mat-form-field>
+        }
+      }
+      <ew-action-button icon="search" label="Filtrar" tooltip="Filtrar" type="submit" />
+    </form>
+    @if (result(); as result) {
+      <ew-all-grid [label]="title" [rows]="result.items" [headers]="headers" [cells]="cells" [actions]="actions"
+        [identify]="identify" (activate)="open($event)" />
+      @if (result.total > limit) {
+        <div class="row">
+          <ew-action-button icon="left" label="Anterior" tooltip="Anterior" [disabled]="page() <= 1" (activate)="move(-1)" />
+          <span>Página {{page()}}</span>
+          <ew-action-button icon="right" label="Siguiente" tooltip="Siguiente" [disabled]="page() * limit >= result.total" (activate)="move(1)" />
+        </div>
+      }
+    } @else if (error()) { <p class="error" role="alert">{{error()}}</p><ew-action-button icon="reset" label="Reintentar" text="Reintentar" (activate)="apply()" /> }
+    @else { <p role="status">Cargando registros…</p> }
+  </div>
+</section>
+
+<ng-template #cells let-item>
+  <td>{{item.id}}</td>
+  @for (field of columns; track field.key) {
+    @if (resource === 'announcements' && field.key === 'title') {
+      <td class="notice-cell">
+        <div class="notice-tone notice-preview" [attr.data-priority]="item['priority']">
+          <div class="notice-title">
+            <strong>{{item['title']}}</strong>
+            @if (item['priority'] === 0) { <ew-icon name="alertCritical" /> }
+            @else if (item['priority'] === 1) { <ew-icon name="alertImportant" /> }
+          </div>
+          <p>{{item['body']}}</p>
+        </div>
+      </td>
+    } @else if (resource === 'announcements' && field.key === 'priorityId') {
+      <td><span class="notice-tone notice-priority" [attr.data-priority]="item['priority']">{{priorities[item['priority']]}}</span></td>
+    } @else { <td>{{display(resource === 'squads' && field.key === 'teamId' ? item['teamName'] : item[field.key])}}</td> }
+  }
+</ng-template>
+<ng-template #actions let-item>
+  <ew-action-button [icon]="group && manage(item) ? 'edit' : 'view'" [label]="'Ver ' + itemTitle(item)"
+    [tooltip]="group && manage(item) ? 'Editar propiedades' : 'Ver detalle'" (activate)="open(item)" />
+  @if (group) {
+    <ew-action-button icon="users" label="Asignar jugadores" tooltip="Asignar jugadores y gestionar invitaciones" (activate)="members(item)" />
+    @if (resource === 'teams') {
+      <ew-action-button icon="squads" label="Ver squads" tooltip="Ver squads" [routerLink]="['/teams', item.id, 'squads']" />
+      @if (manage(item) && !item['hasEvents'] && !item['hasOrganizers']) {
+        <ew-action-button icon="addRecord" label="Añadir squad" tooltip="Añadir squad" (activate)="addSquad(item)" />
+      }
+    }
+    @if (manage(item, true)) {
+      @if (resource === 'squads' || item['standalone']) {
+        <ew-action-button icon="convert" [label]="resource === 'teams' ? 'Convertir en squad' : 'Convertir en team'"
+        [tooltip]="resource === 'teams' ? 'Convertir en squad' : 'Convertir en team independiente'"
+        (activate)="act(item, resource === 'teams' ? 'demote' : 'promote')" />
+      }
+      <ew-action-button icon="delete" label="Eliminar" tooltip="Eliminar" (activate)="act(item, 'delete')" />
+    }
+  }
+</ng-template>

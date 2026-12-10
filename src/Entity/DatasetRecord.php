@@ -5,7 +5,7 @@ namespace App\Entity;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
-#[ORM\Table(name: 'dataset_records')]
+#[ORM\Table(name: 'ew_import_dataset_records')]
 class DatasetRecord
 {
     #[ORM\Id, ORM\Column(length: 32)]

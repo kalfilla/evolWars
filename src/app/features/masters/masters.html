@@ -1,0 +1,91 @@
+<section class="stack">
+  <h1>Maestros</h1>
+  <div class="panel stack">
+    <div class="row spread">
+      <mat-form-field><mat-label>Maestro</mat-label>
+        <mat-select [value]="kind()" (selectionChange)="select($event.value)">
+          @for (kind of kinds; track kind) { <mat-option [value]="kind">{{labels[kind]}}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <ew-action-button icon="addRecord" label="Añadir" text="Añadir" appearance="filled" tooltip="Añadir" (activate)="open()" />
+    </div>
+    <nav class="row" aria-label="Relaciones entre maestros">
+      @if (parentKind(); as parent) {
+        <ew-action-button icon="left" [label]="labels[parent]" [text]="labels[parent]" (activate)="navigate(parent, null, relatedParent())" />
+      }
+      @if (parentFilter() !== null || entryFilter() !== null) {
+        <ew-action-button icon="close" label="Quitar filtro" [text]="parentLabel(parentFilter() || entryFilter())" (activate)="select(kind())" />
+      }
+      @for (child of childKinds(); track child) {
+        <ew-action-button icon="right" [label]="labels[child]" [text]="labels[child]" (activate)="navigate(child, entryFilter())" />
+      }
+    </nav>
+    @if (drafts().length) {
+      <form class="stack" (ngSubmit)="saveBatch()">
+        <h2>Nuevos registros</h2>
+        @for (row of drafts(); track row; let n = $index) {
+          <div class="fields">
+            <mat-form-field><mat-label>Nombre</mat-label><input matInput [name]="'name' + n" maxlength="160" [(ngModel)]="row.name" (ngModelChange)="draftChanged()"></mat-form-field>
+            <mat-form-field><mat-label>Código</mat-label><input matInput [name]="'code' + n" maxlength="80" [(ngModel)]="row.code" (ngModelChange)="draftChanged()"></mat-form-field>
+            @if (parentKind(); as parent) {
+              <mat-form-field><mat-label>{{labels[parent]}}</mat-label><mat-select [name]="'parent' + n" [(ngModel)]="row.parentId" (selectionChange)="draftChanged()">
+                @for (entry of parents(); track entry.id) { <mat-option [value]="entry.id">{{entry.name}}</mat-option> }
+              </mat-select></mat-form-field>
+            }
+          </div>
+        }
+        <div class="row form-actions master-actions">
+          <ew-action-button icon="check" label="Guardar" text="Guardar" appearance="filled" type="submit" [disabled]="busy() || !canSaveBatch()" />
+          <ew-action-button icon="close" label="Cancelar" text="Cancelar" (activate)="drafts.set([])" />
+        </div>
+      </form>
+    }
+    @if (editing(); as entry) {
+      <form class="stack" (ngSubmit)="save(entry)" #form="ngForm">
+        <section class="form-section" aria-labelledby="master-fields-heading">
+        <h2 id="master-fields-heading">{{editing()?.id ? 'Editar maestro' : 'Nuevo maestro'}}</h2>
+        <div class="fields">
+          <mat-form-field><mat-label>Nombre</mat-label><input matInput name="name" [(ngModel)]="entry.name" maxlength="160" required></mat-form-field>
+          <mat-form-field><mat-label>Código</mat-label><input matInput name="code" [(ngModel)]="entry.code" maxlength="80" [required]="['game', 'game-type', 'event-type', 'priority'].includes(kind())"></mat-form-field>
+          @if (parentKind()) {
+            <mat-form-field><mat-label>Relacionado con</mat-label>
+              <mat-select name="parent" [(ngModel)]="entry.parentId" required>
+                @for (parent of parents(); track parent.id) { <mat-option [value]="parent.id">{{parent.name}}</mat-option> }
+              </mat-select>
+            </mat-form-field>
+          }
+        </div>
+        </section>
+        <div class="row form-actions master-actions">
+          <ew-action-button icon="check" label="Guardar" text="Guardar" appearance="filled" tone="success" type="submit" [disabled]="form.invalid || busy()" />
+          <ew-action-button icon="close" label="Cancelar" text="Cancelar" type="button" (activate)="editing.set(null)" />
+        </div>
+      </form>
+      <hr class="master-separator">
+    }
+    @if (deleting(); as entry) {
+      <div class="row"><p>¿Eliminar {{entry.name}}?</p>
+        <ew-action-button icon="delete" label="Confirmar eliminación" text="Confirmar" appearance="filled" tone="danger" [disabled]="busy()" (activate)="remove(entry)" />
+        <ew-action-button icon="close" label="Cancelar" text="Cancelar" (activate)="deleting.set(null)" />
+      </div>
+    }
+    <ew-all-grid label="Maestros" [rows]="entries()" [headers]="headers" [cells]="cells" [actions]="actions"
+      [identify]="identify" emptyText="No hay registros." (activate)="open($event)" />
+    @if (error()) { <p class="error" role="alert">{{error()}}</p> }
+  </div>
+</section>
+
+<ng-template #cells let-entry>
+  <td>{{entry.name}}</td><td>{{entry.code || '—'}}</td><td>
+    @if (parentKind(); as parent) {
+      <ew-action-button icon="left" [label]="labels[parent]" [text]="parentLabel(entry.parentId)" (activate)="$event.stopPropagation(); navigate(parent, null, entry.parentId)" />
+    }
+  </td>
+</ng-template>
+<ng-template #actions let-entry>
+  @for (child of childKinds(); track child) {
+    <ew-action-button icon="right" [label]="labels[child]" [tooltip]="labels[child]" (activate)="navigate(child, entry.id)" />
+  }
+  <ew-action-button icon="edit" label="Editar" tooltip="Editar" (activate)="open(entry)" />
+  <ew-action-button icon="delete" label="Eliminar" tooltip="Eliminar" (activate)="editing.set(null); deleting.set(entry)" />
+</ng-template>

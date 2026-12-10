@@ -9,7 +9,7 @@
     <tbody>
       @for (entry of displayRows(); track entry.key) {
         @if (entry.type === 'group') {
-          <tr class="grid-group-heading"><th scope="rowgroup" [attr.colspan]="columnCount()">{{entry.label}}</th></tr>
+          <tr class="grid-group-heading" [attr.data-depth]="entry.depth"><th scope="rowgroup" [attr.colspan]="columnCount()">{{entry.label}}</th></tr>
         } @else {
           <tr [class.interactive]="!!actions()" (click)="actions() && activate.emit(entry.value)">
             <ng-container [ngTemplateOutlet]="cells()" [ngTemplateOutletContext]="{ $implicit: entry.value, index: $index }" />

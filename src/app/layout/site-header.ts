@@ -2,9 +2,9 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
-import { Role, Session } from '../api';
-import { Preferences } from '../preferences';
-import { Icon, IconName } from '../icon';
+import { Role, Session } from '../core/api';
+import { Preferences } from '../core/preferences';
+import { Icon, IconName } from '../shared/icon/icon';
 import { ActionButton } from '../shared/action-button/action-button';
 
 @Component({

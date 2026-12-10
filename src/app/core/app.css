@@ -1,0 +1,2 @@
+:host { display: flex; min-height: 100vh; min-height: 100dvh; flex-direction: column; }
+main { flex: 1 0 auto; padding-block: var(--space-8) var(--space-12); }

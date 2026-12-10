@@ -53,11 +53,15 @@ final class ScopeVoter extends Voter
 
         return match (true) {
             $subject instanceof User => $attribute === 'ver' || ($attribute === 'gestionar' && $user === $subject),
-            $subject instanceof Announcement => $subject->team === null
+            $subject instanceof Announcement => $subject->team === null && $subject->squad === null
                 ? $attribute === 'ver'
-                : ($attribute === 'ver'
-                    ? $this->voteOnAttribute('ver', $subject->team, $token, $vote)
-                    : $this->rank($user, $subject->team) >= self::RANK['owner']),
+                : ($subject->squad !== null
+                    ? ($attribute === 'ver'
+                        ? $this->voteOnAttribute('ver', $subject->squad, $token, $vote)
+                        : $this->rank($user, $subject->squad) >= self::RANK['war-arranger'])
+                    : ($attribute === 'ver'
+                        ? $this->voteOnAttribute('ver', $subject->team, $token, $vote)
+                        : $this->rank($user, $subject->team) >= self::RANK['admin'])),
             $subject instanceof Event => $this->rank($user, $subject->scope()) >= self::REQUIRED[$attribute]
                 && ($attribute !== 'ver' || $subject->status !== 'draft' || $this->rank($user, $subject->scope()) >= 2),
             $subject instanceof Team && $attribute === 'ver' => $this->rank($user, $subject) > 0

@@ -1,5 +1,5 @@
 import { delta } from '../../shared/data/delta';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -9,7 +9,6 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { OptionsTokens, OwlDateTimeModule } from '@danielmoncada/angular-datetime-picker';
 import { finalize, forkJoin } from 'rxjs';
 import { Api, Id, Session, apiError } from '../../core/api';
 import { CatalogEntry } from '../masters/catalog';
@@ -17,7 +16,10 @@ import { localInstant, parseInstant, utcInstant } from '../../shared/date-time/d
 import { ActionButton } from '../../shared/action-button/action-button';
 import { Dialog } from '../../shared/dialog/dialog';
 import { Encounter, eventPath, mayUseSquad, scopeLabel, weekdays } from './event';
+import { entityUrl } from '../../shared/routing/deep-link';
+import { GroupOption, GroupSelector } from '../../shared/group-selector/group-selector';
 
+/** Team and Squad choices used to validate an event's scheduling scope. */
 interface TeamChoice { id: Id; name: string; standalone: boolean; gameIds: number[]; serverIds: number[] }
 interface SquadChoice { id: Id; name: string; teamId: Id; serverIds: number[] }
 interface ScopeChoice {
@@ -31,12 +33,11 @@ interface ScopeChoice {
 
 @Component({
   imports: [FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatDialogModule, MatRadioModule,
-    MatCheckboxModule, MatTooltipModule, OwlDateTimeModule, ActionButton, Dialog],
-  // La vista anual se crea dinámicamente y necesita este token de opciones en el inyector del editor.
-  providers: [{ provide: OptionsTokens.multiYear, useValue: { yearRows: 7, yearsPerRow: 3 } }],
+    MatCheckboxModule, MatTooltipModule, ActionButton, Dialog, GroupSelector],
   templateUrl: './event-editor.html',
   styleUrl: './event-editor.css',
 })
+/** Edits an event while keeping team, squad, recurrence, and match data consistent. */
 export class EventEditor {
   private readonly data = inject<{ event?: Encounter; clone?: boolean }>(MAT_DIALOG_DATA);
   private readonly api = inject(Api);
@@ -44,10 +45,12 @@ export class EventEditor {
   private readonly session = inject(Session);
   private readonly source = this.data.event;
   readonly event = this.data.clone ? undefined : this.source;
+  readonly shareUrl = this.source && !this.data.clone ? entityUrl('events', this.source.id, this.source.title, 'edit') : null;
   readonly busy = signal(true);
   readonly error = signal('');
   protected readonly catalog = signal<CatalogEntry[]>([]);
   protected readonly scopes = signal<ScopeChoice[]>([]);
+  protected readonly scopeOptions = computed<GroupOption[]>(() => this.scopes().map(scope => ({ value: scope.key, label: scope.label })));
   protected readonly weekdays = weekdays;
   protected readonly currentScope = this.source ? scopeLabel(this.source) : '';
   protected scopeKey = this.source ? (this.source.squadId == null ? 'teamId:' + this.source.teamId : 'squadId:' + this.source.squadId) : '';
@@ -109,6 +112,8 @@ export class EventEditor {
   }
 
   protected get scope() { return this.scopes().find(option => option.key === this.scopeKey); }
+  protected get startValue() { return this.toLocalInput(this.startDate); }
+  protected get untilValue() { return this.until ? this.toLocalInput(this.until) : ''; }
   protected get games() { return this.catalog().filter(item => item.kind === 'game' && this.scope?.gameIds.includes(item.id)); }
   protected get eventTypes() {
     const parentId = this.catalog().find(item => item.id === this.gameId)?.parentId;
@@ -122,6 +127,24 @@ export class EventEditor {
     this.scopeKey = key;
     this.chooseGame(null);
     this.serverId = null;
+  }
+
+  protected updateStart(value: string) {
+    const parsed = new Date(value);
+    if (!Number.isNaN(+parsed)) {
+      this.startDate = parsed;
+      this.updateEndDate();
+    }
+  }
+
+  protected updateUntil(value: string) {
+    const parsed = value ? new Date(value) : null;
+    this.until = parsed && !Number.isNaN(+parsed) ? parsed : null;
+  }
+
+  private toLocalInput(date: Date) {
+    const pad = (part: number) => String(part).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
   }
 
   protected chooseGame(id: number | null) {

@@ -2,3 +2,10 @@
 .stat-box { padding: var(--space-3); border: var(--border-width) solid var(--line); border-radius: var(--radius-md); }
 .stat-box h3 { color: var(--accent); }
 meter { width: 100%; accent-color: var(--accent); }
+.stats-title { align-items: end; }
+.scope-picker { align-items: center; }
+.award-overview { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+.award-card { display: grid; justify-items: center; align-content: start; gap: var(--space-1); text-align: center; }
+.award-card h3 { margin: 0; color: var(--heading); }
+.award-card img { width: 4.5rem; height: 4.5rem; object-fit: contain; }
+@media (max-width: 46rem) { .stats-title, .scope-picker { align-items: stretch; flex-direction: column; } .scope-picker mat-form-field { width: 100% !important; } }

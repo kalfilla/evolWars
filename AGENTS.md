@@ -10,7 +10,9 @@
 ## Planning and execution
 
 - Read the whole request and inspect the relevant code before editing.
-- For multi-part requests, form one plan covering dependencies, shared components, affected areas, and validation. Summarize the plan once, then implement related work in grouped batches; do not handle each sentence as a separate task or stop for approval unless approval is genuinely required.
+- For multi-part requests, do not execute tasks sequentially or in isolation. Form one global plan covering dependencies (e.g., Entities/Migrations -> Repositories/Services -> Controllers/DTOs -> Frontend/Docs/Tests), shared components, affected areas, and validation.
+- Seek a unified, reusable architecture that solves the whole requirement cleanly rather than applying isolated per-task patches.
+- Summarize the plan once, then implement related work in grouped batches; do not handle each sentence as a separate task or stop for approval unless approval is genuinely required.
 - Prefer a shared design or component solution over repeated screen-specific patches. Validate after a coherent batch, then iterate on concrete failures.
 - Keep progress updates concise and tied to meaningful milestones.
 
@@ -27,13 +29,69 @@
 - Enforce scoped permissions: `war-arranger` is assigned only to squads; team admins and owners inherit management permissions for their squads; global administrators manage every scope.
 - Use parameterized Doctrine queries. Add schema changes as new reversible migrations and never rewrite migrations that may already have run.
 
+## Symfony backend standards and conventions
+
+### Backend module layout and endpoint discovery
+
+- Keep backend code organized by responsibility under `src/Core` and `src/Feature`, following the same core/shared/feature separation used by the Angular SPA.
+- `src/Core` contains cross-feature infrastructure only: HTTP/API primitives and generic CRUD, date-time normalization, Doctrine extensions, and authorization helpers. Do not place event, Team, announcement, or other business workflows here.
+- Each `src/Feature/<Name>` owns its controllers, application services, entities, and infrastructure adapters. Use the subfolders that fit the feature; avoid empty boilerplate folders.
+- Put an endpoint in the feature that owns its behavior. Collection endpoints with domain-specific behavior must have an explicit feature controller and route. For example, `GET /api/events` is `src/Feature/Events/Controller/EventCollectionController.php`; recurring-series expansion is delegated to the Calendar application service. Do not hide discoverable domain endpoints inside a generic resource switch or repository helper.
+- Keep generic `users`, `teams`, `squads`, and `announcements` CRUD in the Core API resource controller only while the behavior remains genuinely generic. Move feature-specific validation, workflows, and authorization into the owning feature as they grow.
+- Keep Doctrine entities in each feature's `Entity` folder, and register each entity namespace explicitly in `config/packages/app.yaml`. Keep migrations in `migrations/`; never move schema history into a feature folder.
+- Route imports are centralized in `config/routes.yaml`; dependency wiring is centralized in `config/services.yaml`. When moving code, update namespaces, entity relations, test imports, Doctrine mappings, security providers, and service configuration as one change.
+- Document the source path and responsibility of each feature in [Backend Architecture](docs/backend-architecture.md). Add concise English PHPDoc to controllers, non-obvious application workflows, and public APIs. Comments should explain intent, invariants, or decisions rather than restating the next line.
+- Keep controllers thin: parse and validate HTTP input, enforce endpoint access, call an application service, and shape the response. Put query composition and business rules in feature services; keep shared API serialization in Core only when multiple features use it.
+- Preserve stable route paths, response shapes, OpenAPI operation grouping, and database table names when reorganizing PHP files. Physical moves alone must not create schema migrations.
+
+Follow **Symfony Coding Standards** (PSR-12 / PSR-4) and **Symfony Best Practices**:
+
+### PHP typing and syntax
+
+- Add `declare(strict_types=1);` on the first line of every new PHP file.
+- Declare explicit types on all arguments, properties, and return values.
+- Use strict comparisons (`===`, `!==`) and **Yoda conditions** when comparing against literals or `null` (e.g., `if (null === $event)` or `if ('published' === $status)`).
+- Always include a trailing comma in multiline arrays, parameters, and argument lists.
+
+### Naming conventions
+
+- **Classes, Interfaces, Traits, and Enums:** `UpperCamelCase` (`EventController`, `EventVoter`, `EventStatus`).
+- **Required suffixes and prefixes:** `*Interface`, `*Trait`, `*Exception`, `*Controller`, `*Repository`, `*Voter`, `*Command`, and `Abstract*` for abstract classes.
+- **Methods and variables:** `camelCase` (`$currentUser`, `publishEvent()`).
+- **Route names and configuration parameters:** `snake_case` (`api_events_publish`).
+- **Constants:** `SCREAMING_SNAKE_CASE` (`STATUS_PUBLISHED`).
+- **Enum cases:** `UpperCamelCase` (`EventStatus::Published`).
+
+### Class structure and architecture
+
+- **Member order inside classes:** Constants -> Properties -> `__construct()` -> `public` methods -> `protected` methods -> `private` methods.
+- **Dependency injection:** Always use constructor promotion (`private readonly EntityManagerInterface $em`) instead of accessing the container directly.
+- **PHP attributes:** Use native attributes (`#[Route]`, `#[ORM\Entity]`, `#[IsGranted]`, `#[MapRequestPayload]`) instead of YAML/XML configuration.
+- **Thin controllers:** Keep controllers focused on validating input, delegating business logic to services/entities, and returning HTTP responses (`JsonResponse`).
+- **Security:** Handle complex authorization rules using Symfony Voters (`Security\Voter`) and `#[IsGranted]` attributes.
+
 ## Frontend architecture and design
+
+### Angular standards and conventions
+
+- **Standalone architecture:** Use standalone components, directives, and pipes by default (without `NgModule`). Import dependencies directly in the component's `imports` array.
+- **Modern Angular APIs:** Use `inject()` instead of constructor injection, `input()` / `output()` functions instead of `@Input()` / `@Output()` decorators, and Signals (`signal()`, `computed()`, `effect()`) for reactive local state.
+- **Control flow:** Use built-in template control flow (`@if`, `@for` with explicit `track`, `@switch`) instead of structural directives (`*ngIf`, `*ngFor`).
+- **Naming conventions:** Match `kebab-case` file names to `UpperCamelCase` class names without redundant `.component` or `.service` suffixes on new files (e.g., `war-detail.ts` -> `export class WarDetail`, `wars-api.ts` -> `export class WarsApi`). Maintain consistency with existing files when editing legacy v3 folders. Use the `ew-` prefix for component selectors (`ew-war-detail`).
+- **Class member order:** Injected dependencies -> Inputs/Outputs -> Signals and state (`readonly` / `protected` / `private`) -> Lifecycle hooks -> Action/event methods (named after the action, e.g., `saveWar()`, not `onButtonClick()`).
+- **Strict TypeScript:** Avoid `any`; define explicit interfaces/types under `models/` for all API payloads and view models.
+
+### Structure, UI components, and domain rules
 
 - Build reusable Angular components under `src/app/shared` and reuse them across screens instead of duplicating markup, behavior, or styles.
 - Organize code by responsibility: `core` for application-wide state and API infrastructure, `layout` for the shell, `shared` for reusable UI and utilities, and `features/<domain>` for user-facing capabilities. Put changelog under `features/changelog`.
 - When creating or materially refactoring an application component, put its template and styles in separate external `.html` and `.css` (or `.scss`) files. Avoid inline component templates and styles.
 - Keep component-specific styles beside their component. Limit `styles.scss` to theme tokens, browser resets, Material/CDK overlay overrides, and library styles that must cross Angular component boundaries.
 - Use the shared `ew-action-button`, `ew-all-grid`, and `ew-dialog` components as the standard controls. `ew-dialog` owns the shared header, content area, and optional footer/action slot; feature dialogs should project their content and actions into it instead of recreating dialog structure.
+- Use the shared searchable `ew-group-selector` for Team/Squad selection and filtering; normalize search by case and accents. Never expose numeric foreign keys as user-facing choices.
+- Persistent record dialogs use readable deep links (`/:resource/:id/:slug/:view|edit`). Keep route state synchronized with dialog state and expose the shared copy-link action.
+- `ew-all-grid` owns client/server pagination: default 10 rows and supported sizes 10/20/50/100. API list responses return `page`, `limit`, `total`, and `pages`; list endpoints reject other page sizes. Pagination changes scroll to the grid heading.
+- API text filters are case- and accent-insensitive by default (`ciai=true`). Clients should omit `ciai`; only API consumers may opt out with `ciai=false`.
 - Use `ew-action-button` for icon-only and icon-plus-text actions. Keep icons centered and provide a clear, consistent gap between icon and label. Tooltips must be readable, opaque, and positioned so they do not obscure nearby controls.
 - Keep dialog close controls in the shared header. Ask for confirmation before closing or cancelling a dirty form. Put dialog-specific actions in the shared header or footer slots, not in ad hoc chrome.
 - Organize long forms with horizontal separators and clearly colored section headings; avoid heavy boxed panels for every section. Use green, gold/yellow, or accessible derivatives with sufficient contrast.
@@ -43,23 +101,5 @@
 - Use horizontal separators and green, gold, or accessible contrasting headings to organize forms. Profile forms begin with the avatar, then nickname/email, name, personal details, description, and any privileged-only level controls.
 - Event forms keep title optional, require an opponent for official matches, and use one description/comments field. Recurrence is opt-in. Preserve event history, attendance, and results when changing event or team/squad scope.
 - Announcement priority colors apply to the whole notice. Preserve per-user read receipts with timestamps, audit history, reset actions, and a way to collapse/minimize long notice lists.
-- Announcements may target global, Team, or Squad audiences; scoped admins, owners, and Squad war-arrangers manage their scope. Rich notices support safe HTML or Markdown and modal reading. Persist the future email-request flag without sending announcement email in this delivery. Publishing an event creates one associated notice and must remain idempotent.
-- Password recovery uses one-time expiring tokens, a non-enumerating response, and Symfony Mailer configured through `MAILER_DSN`; tests use the null mail transport.
-- Use `ew-all-grid` for reusable tabular views. Keep table actions aligned and use the shared action button for row actions.
-- Persist cross-browser user preferences in the signed-in user's settings JSON. Keep state in browser storage only when it is intentionally device-specific.
-- Keep the changelog in Markdown and load it from the API only when the user opens it.
-- Prefix every v3 changelog entry with an uppercase tag in square brackets before the message. Use `[ADD]` for additions, `[FIX]` for applied corrections, `[BUG]` for known unresolved defects, `[SECURITY]` for security changes, `[PERF]` for performance improvements, `[REFACTOR]` for internal changes that preserve behavior, `[DOCS]` for documentation, `[TEST]` for tests, `[BREAKING]` for incompatible changes, `[REMOVE]` for removals, and `[DEPRECATE]` for announced removals. Preserve historical tags and capitalization.
-
-## Legacy validation boundary
-
-- This file's validation workflow applies to v3 at the repository root. Do not run v2 counter-validation, regression checks, health checks, or validation scripts during v3 work.
-- Validate `evolWars_v2` only when a request explicitly targets v2. Do not modify either historical version as part of routine v3 validation.
-
-## Validation
-
-- After frontend changes, run `npm run build`.
-- After backend changes, run PHPUnit and relevant focused tests against a disposable PostgreSQL database whose name ends in `_test`. Run `php -l` for each changed PHP file; after entity or migration changes, validate Doctrine mappings and the migrated test schema.
-- When the full schema is intentionally consolidated, verify that a clean `_test` database migrates up, rolls back, and migrates up again before running fixtures and the API suite. Keep migration history in the configured `ew_system_migration_versions` table.
-- For UI changes, use `http://localhost:8080` and Playwright at desktop and mobile sizes when available. Check both color themes when changing shared theme or calendar styles.
-- Do not put credentials in logs, screenshots, or source files. Report checks that could not run and the concrete reason.
-- Run `git diff --check` before completing code changes.
+- Home notice, upcoming-event, and played-event sections use the shared collapsible section heading with the collapse control before the title.
+- Branding images are stored outside PostgreSQL on `EVOLWARS_CONTENT_DIR` and served from the configured static content origin. Store only asset metadata in Doctrine; make the upload directory writable by the PHP and static-content processes.

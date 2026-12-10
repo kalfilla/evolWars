@@ -1,4 +1,4 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, inject, input, output, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { Api, Id, apiError } from '../../core/api';
@@ -6,10 +6,9 @@ import { DateLabel } from '../../shared/date-time/date-utils';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Icon } from '../../shared/icon/icon';
 import { ActionButton } from '../../shared/action-button/action-button';
-import { MatDialog } from '@angular/material/dialog';
-import { RecordDetail } from '../administration/record-detail';
 
-interface Announcement { id: Id; title: string; body: string; priority: number; createdAt?: string; seenAt?: string; contentType?: string; bodyFormat?: string; teamId?: Id | null; squadId?: Id | null }
+/** Notice data displayed on the home page and passed to the linked detail dialog. */
+export interface Announcement { id: Id; title: string; body: string; priority: number; createdAt?: string; seenAt?: string; contentType?: string; bodyFormat?: string; teamId?: Id | null; squadId?: Id | null }
 
 @Component({
   selector: 'ew-notices',
@@ -17,9 +16,10 @@ interface Announcement { id: Id; title: string; body: string; priority: number; 
   templateUrl: './notices.html',
   styleUrl: './notices.css',
 })
+/** Loads audience-visible notices and coordinates read receipts and personal dismissal. */
 export class Notices {
   private readonly api = inject(Api);
-  private readonly dialog = inject(MatDialog);
+  readonly openRecord = output<Announcement>();
   readonly items = signal<Announcement[] | null>(null);
   readonly collapsed = input(false);
   readonly error = signal('');
@@ -71,7 +71,6 @@ export class Notices {
       this.read(notice.id);
       return;
     }
-    this.dialog.open(RecordDetail, { data: { resource: 'announcements', item: notice }, width: '860px', disableClose: true })
-      .afterClosed().subscribe(changed => { if (changed) this.load(); });
+    this.openRecord.emit(notice);
   }
 }

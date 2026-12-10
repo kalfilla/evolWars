@@ -9,7 +9,6 @@ import { CanActivateFn, Router, Routes, provideRouter, withInMemoryScrolling } f
 import { map } from 'rxjs';
 import { App } from './app/core/app';
 import { Session, bearer } from './app/core/api';
-import { eventPickerProviders } from './app/shared/date-time/date-time-picker.providers';
 import { MondayDateAdapter } from './app/shared/date-time/date-utils';
 
 registerLocaleData(localeEs);
@@ -27,6 +26,14 @@ const superadmin: CanActivateFn = (_route, state) => {
     return session.isSuperadmin() || router.createUrlTree(['/']);
   }));
 };
+const globalAdmin: CanActivateFn = (_route, state) => {
+  const session = inject(Session);
+  const router = inject(Router);
+  return session.restore().pipe(map(valid => {
+    if (!valid) return router.createUrlTree(['/login'], { queryParams: { volver: state.url } });
+    return session.canManageGlobal() || router.createUrlTree(['/']);
+  }));
+};
 const management = (path: string, title: string, resource: string) => ({
   path, data: { title, resource }, canActivate: [loggedIn],
   loadComponent: () => import('./app/features/administration/management').then(module => module.Management),
@@ -39,14 +46,21 @@ const routes: Routes = [
   { path: 'reset-password', loadComponent: () => import('./app/features/auth/password-reset').then(module => module.PasswordResetPage) },
   { path: '', pathMatch: 'full', canActivate: [loggedIn], data: { home: true }, loadComponent: dashboard },
   { path: 'events', canActivate: [loggedIn], loadComponent: dashboard },
+  { path: 'events/:id/:slug/:mode', canActivate: [loggedIn], loadComponent: dashboard },
   management('users', 'Usuarios', 'users'),
+  management('users/:id/:slug/:mode', 'Usuarios', 'users'),
   management('teams', 'Teams', 'teams'),
+  management('teams/:id/:slug/:mode', 'Teams', 'teams'),
   { ...management('squads', 'Squads', 'squads'), canActivate: [superadmin] },
+  { ...management('squads/:id/:slug/:mode', 'Squads', 'squads'), canActivate: [superadmin] },
   management('announcements', 'Avisos', 'announcements'),
+  management('announcements/:id/:slug/:mode', 'Avisos', 'announcements'),
   { path: 'masters', canActivate: [superadmin], loadComponent: () => import('./app/features/masters/masters').then(module => module.Masters) },
   { path: 'stats', canActivate: [loggedIn], loadComponent: () => import('./app/features/evol-stats/evol-stats').then(module => module.Stats) },
   { path: 'profile', canActivate: [loggedIn], loadComponent: () => import('./app/features/profile/profile').then(module => module.Profile) },
+  { path: 'appearance', canActivate: [globalAdmin], loadComponent: () => import('./app/features/appearance/appearance-admin').then(module => module.AppearanceAdmin) },
   { ...management('teams/:teamId/squads', 'Squads', 'squads'), canActivate: [loggedIn] },
+  { ...management('teams/:teamId/squads/:id/:slug/:mode', 'Squads', 'squads'), canActivate: [loggedIn] },
   { path: 'eventos', redirectTo: 'events' },
   { path: 'usuarios', redirectTo: 'users' },
   { path: 'equipos', redirectTo: 'teams' },
@@ -60,9 +74,9 @@ const routes: Routes = [
 
 bootstrapApplication(App, {
   providers: [
-    ...eventPickerProviders,
     provideHttpClient(withInterceptors([bearer])),
-    provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' })),
+    // Keep the viewport steady for dialog query-param changes; list pagination owns its own scroll behavior.
+    provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'disabled', anchorScrolling: 'enabled' })),
     { provide: LOCALE_ID, useValue: 'es-ES' },
     { provide: MAT_DATE_LOCALE, useValue: 'es-ES' },
     provideNativeDateAdapter(),

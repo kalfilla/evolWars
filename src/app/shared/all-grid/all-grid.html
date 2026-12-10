@@ -1,4 +1,4 @@
-<div class="grid-scroll" tabindex="0" role="region" [attr.aria-label]="label()">
+<div class="grid-scroll" tabindex="0" role="region" [attr.aria-label]="label()" [id]="'ew-grid-' + label().replaceAll(' ', '-').toLowerCase()">
   <table>
     <thead>
       <tr>
@@ -35,3 +35,5 @@
     </tbody>
   </table>
 </div>
+<ew-grid-paginator [page]="activePage()" [limit]="activeLimit()" [total]="rowTotal()" [pages]="pageCount()"
+  (pageChange)="setPage($event)" (limitChange)="setLimit($event)" />

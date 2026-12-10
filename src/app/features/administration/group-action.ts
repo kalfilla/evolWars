@@ -13,6 +13,7 @@ import { Api, Session, apiError } from '../../core/api';
   templateUrl: './group-action.html',
   styleUrl: './group-action.css',
 })
+/** Confirms and submits Team or Squad conversion and deletion actions. */
 export class GroupAction {
   private readonly api = inject(Api);
   private readonly session = inject(Session);

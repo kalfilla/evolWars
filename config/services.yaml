@@ -8,11 +8,11 @@ services:
         autoconfigure: true
     App\:
         resource: '../src/'
-        exclude: ['../src/Entity/', '../src/Kernel.php']
+        exclude: ['../src/Feature/*/Entity/', '../src/Kernel.php']
     Google\AccessToken\Verify: ~
-    App\Security\GoogleIdentity:
+    App\Feature\Auth\Application\GoogleIdentity:
         arguments:
             $clientId: '%env(GOOGLE_CLIENT_ID)%'
-    App\Domain\Calendar:
+    App\Feature\Calendar\Application\Calendar:
         arguments:
             $uidDomain: '%env(CALENDAR_UID_DOMAIN)%'

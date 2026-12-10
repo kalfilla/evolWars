@@ -1,5 +1,5 @@
 services:
-    App\Security\GoogleIdentity:
+    App\Feature\Auth\Application\GoogleIdentity:
         public: true
         autowire: true
         arguments:

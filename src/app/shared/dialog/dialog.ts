@@ -10,9 +10,11 @@ import { DialogHeader } from '../dialog-header/dialog-header';
   templateUrl: './dialog.html',
   styleUrl: './dialog.css',
 })
+/** Shared dialog component and behavior used across the SPA. */
 export class Dialog {
   readonly title = input.required<string>();
   readonly variant = input('');
+  readonly shareUrl = input<string | null>(null);
   readonly contentClass = input('stack');
   readonly contentLabel = input('');
   readonly showFooter = input(false, { transform: booleanAttribute });

@@ -1,4 +1,5 @@
 <section class="panel login">
+  <img class="auth-logo" [src]="logoUrl()" alt="evolWars">
   <h1>Iniciar sesión</h1>
   <form class="stack" (ngSubmit)="login()">
     <mat-form-field><mat-label>Usuario</mat-label><input matInput name="username" [(ngModel)]="username" autocomplete="username" required></mat-form-field>

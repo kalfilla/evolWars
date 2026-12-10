@@ -1,5 +1,17 @@
 ## [3.0.0]
 
+- [REFACTOR] Backend Symfony organizado por Core y features, con `GET /api/events` visible en su controlador de Events y arquitectura documentada.
+- [ADD] Overview inicial de evolStats con selección múltiple filtrable de Teams y Squads, totales accesibles y premios ilustrados con recursos históricos o SVGs del proyecto.
+- [ADD] Selector Team/Squad compartido con búsqueda sin distinguir mayúsculas ni acentos, usado en eventos, administración, avisos y estadísticas.
+- [ADD] Enlaces profundos para abrir registros y eventos en vista o edición, con acción compartida para copiar el enlace.
+- [ADD] Paginación común en grids y API con opciones 10, 20, 50 y 100, total de registros, páginas y navegación al encabezado.
+- [ADD] Secciones plegables de avisos, próximos encuentros y partidos jugados en Inicio.
+- [ADD] Administración de fondos y logos con ficheros fuera de la base de datos, servidos desde una ruta configurable; selector de fondo por usuario.
+- [FIX] El filtrado CIAI se aplica por defecto en la API; la SPA omite el parámetro y no ofrece configuración.
+- [FIX] Edición de usuarios limitada estrictamente a usuarios de nivel inferior, con protección de los campos de rol propios.
+- [REFACTOR] Eventos usan el control nativo de fecha/hora con el tema global; eliminado `@danielmoncada/angular-datetime-picker`.
+- [DOCS] Documentadas rutas profundas, paginación, selector común, filtros CIAI y almacenamiento externo de recursos de marca.
+
 - [ADD] Avisos con alcance global, Team o Squad y permisos administrativos en su ámbito; las convocatorias publicadas generan un aviso asociado sin duplicarlo.
 - [ADD] Avisos simples y enriquecidos con editor visual HTML o Markdown, prioridad de maestro, solicitud de email preparada y auditoría de lectura con restablecimiento individual o masivo.
 - [SECURITY] Recuperación de contraseña mediante enlace de un solo uso, caducidad, respuesta no enumerable y Symfony Mailer configurado por `MAILER_DSN`.

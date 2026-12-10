@@ -3,6 +3,7 @@ import { delta } from '../shared/data/delta';
 import { Api, Session, User, UserSettings } from './api';
 
 @Injectable({ providedIn: 'root' })
+/** Applies display preferences globally and persists changes to the signed-in profile. */
 export class Preferences {
   private readonly api = inject(Api);
   private readonly session = inject(Session);
@@ -10,6 +11,7 @@ export class Preferences {
   readonly error = signal('');
   readonly theme = computed(() => this.session.user()?.settings?.theme ?? this.local().theme ?? 'dark');
   readonly density = computed(() => this.session.user()?.settings?.density ?? 'standard');
+  readonly headerTextColor = computed(() => this.session.user()?.settings?.headerTextColor ?? 'yellow');
 
   constructor() {
     effect(() => {
@@ -17,6 +19,8 @@ export class Preferences {
       document.documentElement.classList.toggle('evol-dark-theme', theme === 'dark');
       document.documentElement.classList.toggle('evol-light-theme', theme === 'light');
       document.documentElement.dataset['density'] = this.density();
+      const headerColors = { green: '#8be755', yellow: '#edab00', black: '#111111' };
+      document.documentElement.style.setProperty('--header-text-color', headerColors[this.headerTextColor()]);
       localStorage.setItem('ew.theme', theme);
     });
   }

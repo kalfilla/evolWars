@@ -8,6 +8,7 @@ services:
     command: ["bash", "/workspaces/evolWars/.devcontainer/start-php.sh"]
     volumes:
       - ..:/workspaces/evolWars:cached
+      - vscode-server-data:/home/vscode/.vscode-server
     depends_on:
       migrations:
         condition: service_completed_successfully
@@ -45,3 +46,4 @@ services:
 
 volumes:
   postgres-data:
+  vscode-server-data:

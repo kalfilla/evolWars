@@ -1,3 +1,7 @@
 controllers:
-    resource: ../src/Controller/
+    resource: ../src/Feature/
+    type: attribute
+
+core_api_controllers:
+    resource: ../src/Core/Api/Controller/
     type: attribute

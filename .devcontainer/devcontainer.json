@@ -17,7 +17,6 @@
   "mounts": [
     "source=${localEnv:HOME}/.codex,target=/home/vscode/.codex,type=bind",
     "source=/usr/local/share/ca-certificates,target=/tmp/host-ca-certificates,type=bind,readonly",
-    "source=vscode-server-data,target=/home/vscode/.vscode-server,type=volume"
   ], 
   "forwardPorts": [
     1455,

@@ -8,6 +8,7 @@ import type { Changelog } from '../features/changelog/changelog-dialog';
   templateUrl: './site-footer.html',
   styleUrl: './site-footer.css',
 })
+/** Loads release metadata and opens the changelog from the shared footer. */
 export class SiteFooter {
   private readonly api = inject(Api);
   private readonly dialog = inject(MatDialog);

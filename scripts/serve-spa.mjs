@@ -8,11 +8,12 @@ const root = resolve(fileURLToPath(new URL('../dist/evolwars/browser', import.me
 const upstream = new URL(process.env.EVOLWARS_API_ORIGIN || 'http://127.0.0.1:8083');
 if (!['http:', 'https:'].includes(upstream.protocol)) throw new Error('Origen API no válido.');
 const index = resolve(root, 'index.html');
+const contentRoot = resolve(process.env.EVOLWARS_CONTENT_DIR || fileURLToPath(new URL('../var/content', import.meta.url)));
 if (!statSync(index).isFile()) throw new Error('Compila la SPA antes de servirla.');
 const mime = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
-  '.svg': 'image/svg+xml', '.gif': 'image/gif', '.png': 'image/png',
+  '.svg': 'image/svg+xml', '.gif': 'image/gif', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
 };
 
 createServer((req, res) => {
@@ -40,6 +41,19 @@ createServer((req, res) => {
     });
     res.on('close', () => proxy.destroy());
     req.pipe(proxy);
+    return;
+  }
+
+  if (pathname.startsWith('/content/')) {
+    const file = resolve(contentRoot, '.' + pathname.slice('/content'.length));
+    if (!file.startsWith(contentRoot + sep) || !statSync(file, { throwIfNoEntry: false })?.isFile()) {
+      res.writeHead(404).end();
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': mime[extname(file)] ?? 'application/octet-stream',
+      'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+    if (req.method === 'HEAD') res.end();
+    else createReadStream(file).on('error', () => res.destroy()).pipe(res);
     return;
   }
 

@@ -1,13 +1,42 @@
 <div class="stack">
-  <h1>evolStats</h1>
+  <div class="row spread stats-title"><h1>evolStats</h1>
+    <div class="row scope-picker">
+      <ew-group-selector label="Teams y Squads" [options]="scopeOptions()" [multiple]="true" [value]="selectedScopes()"
+        (selectionChange)="selectScopes($any($event))" />
+    </div>
+  </div>
   <section class="panel stack">
+    @if (overview(); as totals) {
+      <section class="form-section overview-section">
+        <h2>Totales</h2>
+        <ew-all-grid label="Totales de evolStats" [rows]="totalRows()" [headers]="totalHeaders" [cells]="overviewCells" />
+        <div class="stat-panels award-overview">
+          @for (award of awardLabels; track award.key) {
+            @if (totals.awards[award.key]; as winner) {
+              <article class="stat-box award-card">
+                <h3>{{award.name}}</h3>
+                <img [src]="award.image" [alt]="'Premio ' + award.name" loading="lazy">
+                <strong>{{winner.name}}</strong>
+                <span>{{winner.infinite ? '∞' : (winner.value | number:'1.0-2')}}</span>
+              </article>
+            }
+          }
+        </div>
+      </section>
+    }
     <form class="row" #filters="ngForm" (ngSubmit)="load()">
       <mat-form-field><mat-label>Ámbito</mat-label><mat-select name="group" [value]="scope()" (selectionChange)="scope.set($event.value)">
         <mat-option value="users">Jugador</mat-option><mat-option value="squads">Squad</mat-option><mat-option value="teams">Team</mat-option>
       </mat-select></mat-form-field>
-      <mat-form-field><mat-label>{{scope() === 'teams' ? 'Team' : scope() === 'squads' ? 'Squad' : 'Jugador'}}</mat-label><mat-select name="subject" [(ngModel)]="subject" required>
-        @for (item of subjects(); track item.id) { <mat-option [value]="item.id">{{item.name || item.displayName || item.username}}</mat-option> }
-      </mat-select></mat-form-field>
+      @if (scope() === 'users') {
+        <mat-form-field><mat-label>Jugador</mat-label><mat-select name="subject" [(ngModel)]="subject" required>
+          @for (item of subjects(); track item.id) { <mat-option [value]="item.id">{{item.name || item.displayName || item.username}}</mat-option> }
+        </mat-select></mat-form-field>
+      } @else {
+        <ew-group-selector [label]="scope() === 'teams' ? 'Team' : 'Squad'" [options]="subjectOptions()"
+          [value]="subjectSelection" [searchable]="true" [required]="true"
+          (selectionChange)="selectSubject($any($event))" />
+      }
       <mat-form-field><mat-label>Desde</mat-label><input matInput type="date" name="start" [(ngModel)]="start"></mat-form-field>
       <mat-form-field><mat-label>Hasta</mat-label><input matInput type="date" name="end" [(ngModel)]="end"></mat-form-field>
       <mat-form-field><mat-label>Juego</mat-label><mat-select name="game" [(ngModel)]="gameId">
@@ -103,6 +132,10 @@
   <td>{{result.roundsWon}}</td><td>{{result.roundsLost}}</td><td>{{result.roundDifference}}</td>
   <td>{{percent(result.roundWinRatio)}}</td><td>{{percent(result.roundWinRatio == null ? null : 1 - result.roundWinRatio)}}</td>
   <td>{{percent(result.winRatio)}}</td><td>{{percent(result.confirmationRatio)}}</td><td>{{percent(result.participationRatio)}}</td>
+</ng-template>
+<ng-template #overviewCells let-row>
+  <td>{{row.players}}</td><td>{{row.played}}</td><td>{{row.wins}}</td><td>{{row.draws}}</td><td>{{row.losses}}</td>
+  <td>{{row.rounds}}</td><td>{{row.roundsWon}}</td><td>{{row.roundsLost}}</td><td>{{row.difference}}</td>
 </ng-template>
 <ng-template #rankingCells let-row let-index="index">
   <td>{{index + 1}}</td><td>{{row.username}}</td><td>{{row.frags}}</td><td>{{row.deaths}}</td><td>{{row.difference}}</td>

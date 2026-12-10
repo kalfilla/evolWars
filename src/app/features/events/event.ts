@@ -10,6 +10,7 @@ export const attendanceLabels: Record<Attendance, string> = {
 export const frequencies = { weekly: 'Semanal', biweekly: 'Quincenal', monthly: 'Mensual', yearly: 'Anual' } as const;
 export type Frequency = keyof typeof frequencies;
 export const weekdays = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+/** Recurrence input accepted by the event editor and calendar API. */
 export interface Recurrence { frequency: Frequency; days: number[]; until: string }
 export interface Encounter {
   id: Id;

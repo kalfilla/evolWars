@@ -1,6 +1,6 @@
 @let item = event();
 <ew-dialog [title]="item.title + (item.title.toLowerCase().includes((item.eventTypeName || labels[item.type]).toLowerCase()) ? '' : ' · ' + (item.eventTypeName || labels[item.type])) + ' · ' + (item.startsAt | ewDate) + ' – ' + (item.endsAt | ewDate)" [variant]="'detail-title ' + item.type + (past() ? ' past-event-heading' : '')"
-  [contentClass]="'detail-content stack ' + (past() ? 'past-event' : '')" contentLabel="Detalles del evento"
+  [shareUrl]="shareUrl()" [contentClass]="'detail-content stack ' + (past() ? 'past-event' : '')" contentLabel="Detalles del evento"
   [showFooter]="true" (close)="dismiss()">
 <ng-container dialog-content>
   <div class="event-detail-columns">
@@ -20,12 +20,21 @@
   </section>
   <section class="event-section stack" aria-label="Convocatoria">
     <h3>Asistencia</h3>
+    @if (organizer() && candidates().length) {
+      <div class="row">
+        <mat-form-field><mat-label>Añadir participante</mat-label><mat-select [value]="newAttendee()" (selectionChange)="newAttendee.set($event.value)">
+          @for (candidate of candidates(); track candidate.userId) { <mat-option [value]="candidate.userId">{{candidate.displayName || candidate.username}}</mat-option> }
+        </mat-select></mat-form-field>
+        <ew-action-button icon="addRecord" label="Añadir participante" tooltip="Añadir participante a la asistencia" [disabled]="busy() || newAttendee() == null" (activate)="addAttendee()" />
+      </div>
+    }
     @if (item.attendance) { <p>Tu respuesta: {{statuses[item.attendance]}}</p> }
     @if (responses().length) {
       <div class="stack">
         @for (attendee of responses(); track attendee.userId) {
           <div class="row">
             <mat-checkbox [checked]="lineup().has(attendee.userId)" [disabled]="busy()" (change)="selectPlayer(attendee.userId, $event.checked)">{{attendee.displayName || attendee.userId}} · {{attendee.status ? statuses[attendee.status] : 'Sin respuesta'}}</mat-checkbox>
+            @if (organizer() && item.roundsWon == null) { <ew-action-button icon="delete" [label]="'Quitar ' + attendee.displayName + ' de la asistencia'" tooltip="Quitar de la asistencia" [disabled]="busy()" (activate)="removeAttendee(attendee.userId)" /> }
           </div>
         }
       </div>

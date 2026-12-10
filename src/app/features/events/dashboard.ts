@@ -1,10 +1,11 @@
 import { Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ActionButton } from '../../shared/action-button/action-button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { FullCalendarComponent, FullCalendarModule, CalendarOptions, EventInput, EventSourceFuncInfo } from '@fullcalendar/angular';
@@ -22,32 +23,45 @@ import { EventEditor } from './event-editor';
 import { EventTable } from './event-table';
 import { downloadIcs } from './download-ics';
 import { Notices } from '../announcements/notices';
+import { Announcement } from '../announcements/notices';
+import { RecordDetail } from '../administration/record-detail';
+import { RecordItem } from '../administration/managed-record';
 import { Invitations } from '../invitations/invitations';
+import { SectionHeading } from '../../shared/section-heading/section-heading';
+import { entityQuery, entityUrl } from '../../shared/routing/deep-link';
+import { combineLatest } from 'rxjs';
 
 @Component({
-  imports: [ActionButton, MatTooltipModule, MatButtonModule, MatFormFieldModule, MatSelectModule, RouterLink, FullCalendarModule, EventTable, Notices, Invitations],
+  imports: [ActionButton, SectionHeading, MatTooltipModule, MatButtonModule, MatFormFieldModule, MatSelectModule, RouterLink, FullCalendarModule, EventTable, Notices, Invitations, NgTemplateOutlet],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
+/** Event list and calendar page; a selected event is represented by query parameters. */
 export class Dashboard {
   private readonly api = inject(Api);
   private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly destroy = inject(DestroyRef);
   private readonly calendar = viewChild(FullCalendarComponent);
+  private readonly notices = viewChild(Notices);
+  private linkedDialog?: MatDialogRef<EventDetail> | MatDialogRef<EventEditor> | MatDialogRef<RecordDetail>;
+  private linkedKey = '';
   readonly session = inject(Session);
   readonly home = inject(ActivatedRoute).snapshot.data['home'] === true;
   readonly view = signal<'list' | 'calendar'>(this.session.user()?.settings?.eventsView ?? 'list');
   readonly upcoming = signal<Page<Encounter> | null>(null);
   readonly history = signal<Page<Encounter> | null>(null);
-  readonly historyOpen = signal(false);
   readonly noticesExpanded = signal(true);
+  readonly upcomingExpanded = signal(true);
+  readonly historyExpanded = signal(false);
   readonly groupBy = signal<('day' | 'game' | 'team' | 'squad')[]>([]);
   readonly error = signal('');
   readonly historyError = signal('');
   readonly calendarError = signal('');
   readonly page = signal(1);
   readonly pastPage = signal(1);
-  readonly limit = 20;
+  readonly limit = signal(10);
   readonly previous = (page: number) => page - 1;
   readonly next = (page: number) => page + 1;
   readonly selected = signal<Encounter | null>(null);
@@ -86,6 +100,38 @@ export class Dashboard {
   };
 
   constructor() {
+    combineLatest([this.route.paramMap, this.route.queryParamMap]).subscribe(([path, query]) => {
+      const pathId = path.get('id');
+      const id = query.get('registro') ?? pathId;
+      if (!id) {
+        this.linkedKey = '';
+        this.linkedDialog?.close('url-change');
+        return;
+      }
+      const mode = query.get('modo') ?? path.get('mode') ?? 'view';
+      const resource = query.get('recurso') ?? 'events';
+      if (pathId && !query.has('registro')) {
+        void this.router.navigateByUrl(entityUrl('events', id, path.get('slug') ?? 'detalle', mode === 'edit' ? 'edit' : 'view'), { replaceUrl: true });
+        return;
+      }
+      const key = `${resource}:${id}:${mode}`;
+      if (this.linkedKey === key && this.linkedDialog) return;
+      if (this.linkedDialog && this.linkedKey !== key) {
+        this.linkedDialog.close('url-change');
+      }
+      this.linkedKey = key;
+      if (resource === 'announcements') {
+        this.api.get<RecordItem>('announcements/' + encodeURIComponent(id)).subscribe({
+          next: item => this.openLinkedNotice(item, mode === 'edit'),
+          error: error => this.calendarError.set(apiError(error)),
+        });
+        return;
+      }
+      this.api.get<Encounter>('events/' + encodeURIComponent(id)).subscribe({
+        next: event => this.openLinkedEvent(event, mode === 'edit'),
+        error: error => this.calendarError.set(apiError(error)),
+      });
+    });
     effect(onCleanup => {
       if (this.view() !== 'list') return;
       const page = this.page();
@@ -93,18 +139,18 @@ export class Dashboard {
       this.error.set('');
       this.upcoming.set(null);
       const request = this.api.list<Encounter>('events', {
-        start: utcInstant(new Date()), sort: 'startsAt', page, limit: this.limit,
+        start: utcInstant(new Date()), sort: 'startsAt', page, limit: this.limit(),
       }).subscribe({ next: data => this.upcoming.set({ ...data, items: data.items.filter(event => event.status !== 'cancelled') }), error: error => this.error.set(apiError(error)) });
       onCleanup(() => request.unsubscribe());
     });
     effect(onCleanup => {
-      if (!this.historyOpen() || this.view() !== 'list') return;
+      if (!this.historyExpanded() || this.view() !== 'list') return;
       const page = this.pastPage();
       this.reloadList();
       this.historyError.set('');
       this.history.set(null);
       const request = this.api.list<Encounter>('events', {
-        end: utcInstant(new Date()), sort: 'startsAt', order: 'desc', page, limit: this.limit,
+        end: utcInstant(new Date()), sort: 'startsAt', order: 'desc', page, limit: this.limit(),
       }).subscribe({ next: data => this.history.set(data), error: error => this.historyError.set(apiError(error)) });
       onCleanup(() => request.unsubscribe());
     });
@@ -123,12 +169,75 @@ export class Dashboard {
     });
   }
 
-  toggleHistory(event: Event) { this.historyOpen.set((event.target as HTMLDetailsElement).open); }
+  setUpcomingPage(page: number) { this.page.set(page); }
+  setHistoryPage(page: number) { this.pastPage.set(page); }
+  setLimit(limit: number) { this.limit.set(limit); this.page.set(1); this.pastPage.set(1); }
 
   detail(event: Encounter) {
+    void this.router.navigateByUrl(entityUrl('events', event.id, event.title));
+  }
+
+  openNotice(notice: Announcement) {
+    const user = this.session.user();
+    const editable = this.session.canManageGlobal() || !!user?.memberships?.some(membership =>
+      ['admin', 'owner'].includes(membership.role) && (
+        notice.squadId != null && String(membership.squadId) === String(notice.squadId)
+        || notice.teamId != null && String(membership.teamId) === String(notice.teamId)
+      ));
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { ...entityQuery(notice.id, notice.title, editable ? 'edit' : 'view'), recurso: 'announcements' },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  private openLinkedNotice(item: RecordItem, edit: boolean) {
+    const ref = this.dialog.open(RecordDetail, {
+      data: { resource: 'announcements', item, readOnly: !edit },
+      width: '860px',
+      disableClose: true,
+    });
+    this.linkedDialog = ref;
+    ref.afterClosed().subscribe(changed => {
+      if (this.linkedDialog === ref) this.linkedDialog = undefined;
+      if (changed === 'url-change' || changed === 'edit') return;
+      if (changed) this.notices()?.load();
+      this.clearLinkedUrl();
+    });
+  }
+
+  private openLinkedEvent(event: Encounter, edit: boolean) {
+    if (edit) {
+      const ref = this.dialog.open(EventEditor, { data: { event }, width: '800px', disableClose: true });
+      this.linkedDialog = ref;
+      ref.afterClosed().subscribe(changed => {
+        if (this.linkedDialog === ref) this.linkedDialog = undefined;
+        if (changed === 'url-change') return;
+        if (changed) this.reload();
+        this.clearLinkedUrl();
+      });
+      return;
+    }
     this.selected.set(event);
-    this.dialog.open(EventDetail, { data: event, width: '760px', disableClose: true })
-      .afterClosed().subscribe(changed => { if (changed) this.reload(); });
+    const ref = this.dialog.open(EventDetail, { data: { event, deepLinked: true }, width: '760px', disableClose: true });
+    this.linkedDialog = ref;
+    ref.afterClosed().subscribe(changed => {
+        if (this.linkedDialog === ref) this.linkedDialog = undefined;
+        if (changed === 'url-change') return;
+        if (changed === 'edit') return;
+        if (changed) this.reload();
+        if (this.route.snapshot.queryParamMap.has('registro')) this.clearLinkedUrl();
+      });
+  }
+
+  private clearLinkedUrl() {
+    if (!this.route.snapshot.queryParamMap.has('registro')) return;
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { registro: null, slug: null, modo: null, recurso: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   create() {

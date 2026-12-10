@@ -10,6 +10,7 @@ import { ActionButton } from '../../shared/action-button/action-button';
 import { AllGrid } from '../../shared/all-grid/all-grid';
 import { Dialog } from '../../shared/dialog/dialog';
 
+/** Per-player score and participation values for a finished match. */
 interface Player {
   userId: Id; displayName?: string; frags: number; deaths: number;
   firstFrags?: number | null; firstDeaths?: number | null; secondFrags?: number | null; secondDeaths?: number | null;
@@ -29,6 +30,7 @@ export interface MatchResultDialogData {
   templateUrl: './match-result.html',
   styleUrl: './match-result.css',
 })
+/** Displays or edits a match score and its player-level statistics. */
 export class MatchResult {
   private readonly ref = inject(MatDialogRef<MatchResult>);
   private readonly api = inject(Api);

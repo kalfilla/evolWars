@@ -1,5 +1,6 @@
-export type CatalogKind = 'game-type' | 'game' | 'map' | 'event-type' | 'server' | 'difficulty' | 'priority';
+export type CatalogKind = 'game-type' | 'game' | 'map' | 'event-type' | 'server' | 'difficulty' | 'priority' | 'country' | 'province' | 'locality';
 
+/** Catalog value returned by the master data API. */
 export interface CatalogEntry {
   id: number;
   kind: CatalogKind;
@@ -16,4 +17,7 @@ export const catalogLabels: Record<CatalogKind, string> = {
   server: 'Servers',
   difficulty: 'Dificultades',
   priority: 'Prioridades de avisos',
+  country: 'Países',
+  province: 'Provincias',
+  locality: 'Localidades',
 };

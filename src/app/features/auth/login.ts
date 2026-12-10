@@ -10,7 +10,9 @@ import { MatInputModule } from '@angular/material/input';
 import { HttpClient } from '@angular/common/http';
 import { finalize } from 'rxjs';
 import { Session, apiError } from '../../core/api';
+import { Appearance } from '../../core/appearance';
 
+/** Shape returned by the Google Identity sign-in button. */
 interface GoogleIdentity {
   initialize(options: { client_id: string; callback: (data: { credential: string }) => void }): void;
   renderButton(element: HTMLElement, options: { text: string; locale: string }): void;
@@ -21,13 +23,16 @@ interface GoogleIdentity {
   templateUrl: './login.html',
   styleUrl: './login.css',
 })
+/** Owns password and Google sign-in flows, including restoration of a requested destination. */
 export class Login implements OnInit {
   private readonly session = inject(Session);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly http = inject(HttpClient);
+  private readonly appearance = inject(Appearance);
   private readonly googleButton = viewChild<ElementRef<HTMLElement>>('googleButton');
   readonly busy = signal(false);
+  readonly logoUrl = signal('/assets/branding/logo_portada.png');
   readonly error = signal('');
   readonly googleStatus = signal('');
   username = '';
@@ -35,6 +40,7 @@ export class Login implements OnInit {
   remember = false;
 
   ngOnInit() {
+    this.appearance.logo().subscribe({ next: logo => this.logoUrl.set(logo.url) });
     this.http.get<{ googleClientId: string }>('/config.json').subscribe({
       next: config => {
         if (!config.googleClientId) {

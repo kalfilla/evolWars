@@ -2,6 +2,7 @@ import type { Id } from '../../core/api';
 
 export type Resource = 'users' | 'teams' | 'squads' | 'announcements';
 export type Value = string | number | boolean | number[] | null;
+/** Shared resource and field types used by the generic management screens. */
 export interface RecordItem { id: Id; [key: string]: Value | undefined }
 interface Field { key: string; label: string; required?: boolean; type?: 'text' | 'email' | 'long' | 'boolean' | 'number' | 'password' | 'date' | 'datetime-local' | 'role' | 'priority' | 'notice-type' | 'body-format' }
 const name: Field = { key: 'name', label: 'Nombre', required: true };

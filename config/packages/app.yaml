@@ -12,17 +12,45 @@ doctrine:
         url: '%env(resolve:DATABASE_URL)%'
         server_version: '17'
         types:
-            datetime_immutable: App\Domain\UtcDateTimeType
+            datetime_immutable: App\Core\Doctrine\UtcDateTimeType
     orm:
         naming_strategy: doctrine.orm.naming_strategy.underscore_number_aware
         dql:
             string_functions:
-                unaccent: App\Doctrine\UnaccentFunction
+                unaccent: App\Core\Doctrine\UnaccentFunction
         mappings:
-            App:
+            Announcements:
                 type: attribute
-                dir: '%kernel.project_dir%/src/Entity'
-                prefix: App\Entity
+                dir: '%kernel.project_dir%/src/Feature/Announcements/Entity'
+                prefix: App\Feature\Announcements\Entity
+            Appearance:
+                type: attribute
+                dir: '%kernel.project_dir%/src/Feature/Appearance/Entity'
+                prefix: App\Feature\Appearance\Entity
+            Auth:
+                type: attribute
+                dir: '%kernel.project_dir%/src/Feature/Auth/Entity'
+                prefix: App\Feature\Auth\Entity
+            Catalog:
+                type: attribute
+                dir: '%kernel.project_dir%/src/Feature/Catalog/Entity'
+                prefix: App\Feature\Catalog\Entity
+            DataImport:
+                type: attribute
+                dir: '%kernel.project_dir%/src/Feature/DataImport/Entity'
+                prefix: App\Feature\DataImport\Entity
+            Events:
+                type: attribute
+                dir: '%kernel.project_dir%/src/Feature/Events/Entity'
+                prefix: App\Feature\Events\Entity
+            Teams:
+                type: attribute
+                dir: '%kernel.project_dir%/src/Feature/Teams/Entity'
+                prefix: App\Feature\Teams\Entity
+            Users:
+                type: attribute
+                dir: '%kernel.project_dir%/src/Feature/Users/Entity'
+                prefix: App\Feature\Users\Entity
 
 doctrine_migrations:
     migrations_paths:
@@ -41,19 +69,19 @@ lexik_jwt_authentication:
 
 security:
     password_hashers:
-        App\Entity\User: auto
+        App\Feature\Users\Entity\User: auto
     providers:
         users:
-            entity: {class: App\Entity\User, property: id}
+            entity: {class: App\Feature\Users\Entity\User, property: id}
     firewalls:
         api:
             pattern: ^/api(?:/|$)
             stateless: true
             provider: users
-            user_checker: App\Security\ActiveUser
+            user_checker: App\Core\Security\ActiveUser
             jwt: ~
     access_control:
-        - {path: '^/api/(?:auth/(?:login|google|refresh|logout|password-reset|password-reset/confirm)|doc(?:\.json|/(?:init\.js|swagger-ui\.css|swagger-ui-bundle\.js))?|changelog|calendar/feed/[a-f0-9]{64}\.ics)$', roles: PUBLIC_ACCESS}
+        - {path: '^/api/(?:auth/(?:login|google|refresh|logout|password-reset|password-reset/confirm)|doc(?:\.json|/(?:init\.js|swagger-ui\.css|swagger-ui-bundle\.js))?|changelog|appearance/logo|calendar/feed/[a-f0-9]{64}\.ics)$', roles: PUBLIC_ACCESS}
         - {path: '^/api(?:/|$)', roles: ROLE_USER}
 
 when@test:

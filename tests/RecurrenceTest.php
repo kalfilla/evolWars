@@ -2,7 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domain\{Dates, Recurrence};
+use App\Core\DateTime\Dates;
+use App\Feature\Events\Application\Recurrence;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 

@@ -17,18 +17,24 @@ import { EventEditor } from './event-editor';
 import { CalendarSubscription } from './calendar-subscription';
 import { MatchResult, MatchResultData } from '../wars/match-result';
 import { downloadIcs } from './download-ics';
+import { Router } from '@angular/router';
+import { entityUrl } from '../../shared/routing/deep-link';
 
 @Component({
   imports: [ActionButton, Dialog, MatTooltipModule, FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatDialogModule, DateLabel, MatCheckboxModule],
   templateUrl: './event-detail.html',
   styleUrl: './event-detail.css',
 })
+/** Presents an event and coordinates its attendance, result, edit, and export actions. */
 export class EventDetail {
   private readonly ref = inject(MatDialogRef<EventDetail>);
   private readonly api = inject(Api);
   private readonly dialog = inject(MatDialog);
   private readonly session = inject(Session);
-  readonly event = signal(inject<Encounter>(MAT_DIALOG_DATA));
+  private readonly router = inject(Router);
+  private readonly data = inject<{ event: Encounter; deepLinked?: boolean }>(MAT_DIALOG_DATA);
+  readonly event = signal(this.data.event);
+  readonly shareUrl = computed(() => entityUrl('events', this.event().id, this.event().title));
   readonly past = computed(() => +parseInstant(this.event().endsAt) < Date.now());
   readonly organizer = computed(() => this.session.canOrganize(this.event().squadId, this.event().teamId));
   readonly editable = computed(() => this.session.canManageGlobal() || this.session.ownsScope(this.event().squadId, this.event().teamId) || (!this.past() && this.organizer()));
@@ -41,6 +47,8 @@ export class EventDetail {
   readonly management = signal<'delete' | null>(null);
   scope: 'series' | 'occurrence' = 'occurrence';
   readonly responses = signal<{ userId: Id; displayName: string; status: Attendance | null; selected: boolean }[]>([]);
+  readonly candidates = signal<{ userId: Id; username: string; displayName: string }[]>([]);
+  readonly newAttendee = signal<Id | null>(null);
   readonly result = signal<MatchResultData | null>(null);
   readonly canRespond = computed(() => this.event().status === 'published' && +parseInstant(this.event().startsAt) > Date.now());
   readonly canResult = computed(() => (this.event().type === 'war' || this.event().matchMode === 'pcw')
@@ -65,6 +73,35 @@ export class EventDetail {
       this.responses.set(responses);
       this.result.set(result);
       this.lineup.set(new Set(responses.filter(row => row.selected).map(row => row.userId)));
+      if (this.session.canOrganize(event.squadId, event.teamId)) this.loadCandidates(event);
+    });
+  }
+
+  private loadCandidates(event: Encounter) {
+    const group = event.squadId ? `squads/${event.squadId}` : `teams/${event.teamId}`;
+    this.api.all<{ userId: Id; username: string; displayName: string }>(group + '/memberships', { state: 'active' }).subscribe({
+      next: rows => {
+        const present = new Set(this.responses().map(row => String(row.userId)));
+        this.candidates.set(rows.filter(row => !present.has(String(row.userId))));
+      },
+      error: error => this.error.set(apiError(error)),
+    });
+  }
+
+  addAttendee() {
+    const id = this.newAttendee();
+    if (id == null) return;
+    this.run(this.api.send('PUT', eventPath(this.event()) + '/attendance/' + encodeURIComponent(id), {}), () => {
+      this.changed = true;
+      this.newAttendee.set(null);
+      this.refresh();
+    });
+  }
+
+  removeAttendee(id: Id) {
+    this.run(this.api.send('DELETE', eventPath(this.event()) + '/attendance/' + encodeURIComponent(id)), () => {
+      this.changed = true;
+      this.refresh();
     });
   }
 
@@ -99,9 +136,8 @@ export class EventDetail {
   }
 
   edit() {
-    this.dialog.open(EventEditor, {
-      data: { event: this.event() }, width: '800px',
-    }).afterClosed().subscribe(saved => { if (saved) this.ref.close(true); });
+    this.ref.close('edit');
+    void this.router.navigateByUrl(entityUrl('events', this.event().id, this.event().title, 'edit'), { replaceUrl: true });
   }
 
   clone() {

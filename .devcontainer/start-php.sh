@@ -26,7 +26,8 @@ declare -A roots=(
 if [[ ! -x "$workspace/node_modules/.bin/ng" ]]; then
     runuser -u vscode -- npm ci --prefix "$workspace"
 fi
-runuser -u vscode -- npm run start --prefix "$workspace" -- --host 0.0.0.0 --port 8080 &
+EVOLWARS_API_ORIGIN="http://127.0.0.1:8083" \
+  runuser -u vscode -- npm run start --prefix "$workspace" -- --host 0.0.0.0 --port 8080 &
 pids+=("$!")
 
 for port in 8081 8082 8083; do
@@ -45,6 +46,10 @@ for port in 8081 8082 8083; do
     ) &
     pids+=("$!")
 done
+
+EVOLWARS_CONTENT_DIR="${EVOLWARS_CONTENT_DIR:-$workspace/var/content}" \
+  runuser -u vscode -- node "$workspace/scripts/serve-content.mjs" &
+pids+=("$!")
 
 # Stop the container if either server exits; never leave a silently broken port.
 set +e

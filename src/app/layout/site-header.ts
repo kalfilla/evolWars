@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
@@ -6,6 +6,8 @@ import { Role, Session } from '../core/api';
 import { Preferences } from '../core/preferences';
 import { Icon, IconName } from '../shared/icon/icon';
 import { ActionButton } from '../shared/action-button/action-button';
+import { Appearance } from '../core/appearance';
+import { AppearanceAsset } from '../core/api';
 
 @Component({
   selector: 'ew-site-header',
@@ -13,9 +15,18 @@ import { ActionButton } from '../shared/action-button/action-button';
   templateUrl: './site-header.html',
   styleUrl: './site-header.css',
 })
+/** Renders navigation and applies the signed-in user's header and theme controls. */
 export class SiteHeader {
   readonly session = inject(Session);
   private readonly preferences = inject(Preferences);
+  private readonly appearance = inject(Appearance);
+  readonly backgrounds = signal<AppearanceAsset[]>([]);
+  private loadedBackgrounds = false;
+  readonly backgroundImage = computed(() => {
+    const id = this.session.user()?.settings?.headerBackgroundId;
+    const url = this.backgrounds().find(asset => asset.id === id)?.url;
+    return url ? `url("${url}")` : null;
+  });
   readonly roleLabel = computed(() => {
     const user = this.session.user();
     const labels: Record<Role, string> = {
@@ -38,6 +49,14 @@ export class SiteHeader {
   ];
   readonly theme = this.preferences.theme;
   readonly themeLabel = computed(() => this.theme() === 'dark' ? 'Activar tema claro' : 'Activar tema oscuro');
+
+  constructor() {
+    effect(() => {
+      if (!this.session.user() || this.loadedBackgrounds) return;
+      this.loadedBackgrounds = true;
+      this.appearance.assets('background').subscribe({ next: assets => this.backgrounds.set(assets) });
+    });
+  }
 
   toggleTheme() {
     this.preferences.update({ theme: this.theme() === 'dark' ? 'light' : 'dark' });

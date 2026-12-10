@@ -1,0 +1,12 @@
+<div class="group-selector">
+  @if (searchable()) {
+    <mat-form-field class="group-search"><mat-label>Buscar {{label()}}</mat-label>
+      <input matInput [value]="search()" (input)="search.set($any($event.target).value)">
+    </mat-form-field>
+  }
+  <mat-form-field class="group-value"><mat-label>{{label()}}</mat-label>
+    <mat-select [multiple]="multiple()" [value]="value()" [disabled]="disabled()" [required]="required()" (selectionChange)="select($event.value)">
+      @for (option of filtered(); track option.value) { <mat-option [value]="option.value">{{option.label}}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+</div>

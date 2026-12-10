@@ -12,10 +12,17 @@ import { Encounter, eventKey, eventLabels, scopeLabel } from './event';
   templateUrl: './event-table.html',
   styleUrl: './event-table.css',
 })
+/** Adapts upcoming or finished events into the shared sortable and pageable grid. */
 export class EventTable {
   readonly items = input.required<Encounter[]>();
   readonly upcoming = input(true);
   readonly groupBy = input<('day' | 'game' | 'team' | 'squad')[]>([]);
+  readonly page = input<number | null>(null);
+  readonly limit = input(10);
+  readonly total = input<number | null>(null);
+  readonly anchorId = input<string | null>(null);
+  readonly pageChange = output<number>();
+  readonly limitChange = output<number>();
   readonly select = output<Encounter>();
   private readonly headers = ['Tipo', 'Juego', 'Fecha', 'Rival / descripción', 'Servidor', 'Mapa', 'Team', 'Squad'];
   readonly upcomingHeaders = [...this.headers, 'Comentarios'];

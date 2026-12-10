@@ -2,13 +2,14 @@
 
 namespace App\Command;
 
-use App\Domain\Datasets\LegacyV1Import;
+use App\Feature\DataImport\Application\LegacyV1Import;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\{InputInterface, InputOption};
 use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(name: 'evolwars:import:v1', description: 'Importa una instantánea del histórico v1 a la base v3.')]
+/** Runs the one-time import of preserved historical v1 records. */
 final class ImportV1 extends Command
 {
     public function __construct(private LegacyV1Import $import)

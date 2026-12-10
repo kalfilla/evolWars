@@ -1,4 +1,3 @@
-@use '@danielmoncada/angular-datetime-picker/assets/style/picker.min.css';
 @use "fullcalendar/skeleton.css";
 @use "fullcalendar/themes/classic/theme.css";
 @use "fullcalendar/themes/classic/palette.css";
@@ -55,8 +54,6 @@ html {
   --login-max-width: 26.25rem;
   --profile-max-width: 48rem;
   --field-min-width: calc(13.125rem * var(--density-scale));
-  --datepicker-calendar-height: calc(23rem * var(--density-scale));
-  --datepicker-timer-height: calc(6.5rem * var(--density-scale));
   --header-min-height: calc(5.125rem * var(--density-scale));
   --dialog-header-height: calc(3.75rem * var(--density-scale));
   --crop-preview-size: calc(16rem * var(--density-scale));
@@ -84,6 +81,7 @@ html {
   --ink-on-success: #111;
   --ink-on-danger: #fff;
   --header-ink: #fff;
+  --header-text-color: #edab00;
   --warning: #d99024;
   --danger: #a31616;
   --danger-action: #b3261e;
@@ -169,8 +167,8 @@ html {
 body { margin: 0; background: var(--bg); color: var(--ink); font: var(--font-base)/var(--app-line-height) system-ui, sans-serif; }
 ew-app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 ew-site-header { position: sticky; top: 0; z-index: 20; }
-ew-site-header .header-actions button.mat-mdc-icon-button { color: var(--gold); }
-ew-site-header .header-actions ew-icon { color: var(--gold); }
+ew-site-header .header-actions button.mat-mdc-icon-button { color: var(--header-text-color); }
+ew-site-header .header-actions ew-icon { color: var(--header-text-color); }
 ew-site-footer { margin-top: auto; }
 a { color: var(--accent); }
 a:focus-visible, button:focus-visible { outline: var(--border-width-strong) solid var(--gold); outline-offset: var(--space-1); }
@@ -355,142 +353,12 @@ html:is([data-density="comfortable"], [data-density="compact"]) {
   .mat-mdc-text-field-wrapper.mdc-text-field--filled { padding-inline: density-space(1rem); }
   .mat-mdc-dialog-title::before { height: density-space(28px); }
   .mat-mdc-dialog-actions { min-height: density-space(52px); }
-  .owl-dt-container { font-size: inherit; }
   .calendar-toolbar { row-gap: density-space(.5rem); }
   .calendar-title { font-size: var(--font-calendar-title); }
   .calendar-toolbar button {
     font: inherit;
     padding: density-space(.5rem) density-space(.75rem);
   }
-}
-
-.owl-dt-container, .owl-dialog-container .owl-dt-container {
-  background: var(--surface);
-  color: var(--ink);
-  border: var(--border-width) solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-popup);
-  overflow: hidden;
-  font-family: inherit;
-}
-.owl-dt-container *, .owl-dialog-container .owl-dt-container * { font-family: inherit; }
-.owl-dt-popup-container {
-  width: min(calc(20rem * var(--density-scale)), calc(100vw - var(--space-4)));
-  height: auto;
-  display: flex;
-  flex-direction: column;
-}
-.owl-dt-calendar-control {
-  color: var(--green);
-  background: var(--header);
-  border-bottom: var(--border-width) solid var(--line);
-  font-weight: 650;
-  min-height: calc(2.75rem * var(--density-scale));
-}
-.owl-dt-calendar-control .owl-dt-calendar-control-content .owl-dt-calendar-control-button:hover,
-.owl-dt-container .owl-dt-control-button:hover > .owl-dt-control-button-content {
-  background: color-mix(in srgb, var(--ink) 12%, transparent);
-}
-.owl-dt-calendar {
-  flex: none;
-  height: var(--datepicker-calendar-height) !important;
-  padding: var(--space-1) var(--space-1-5) var(--space-2);
-}
-.owl-dt-calendar-multi-year-view {
-  flex: 1 1 auto;
-  min-height: 0;
-  align-items: stretch;
-}
-.owl-dt-calendar-multi-year-view .owl-dt-calendar-table {
-  height: 100%;
-  table-layout: fixed;
-}
-.owl-dt-calendar-multi-year-view .owl-dt-calendar-cell {
-  height: var(--control-height);
-  line-height: normal;
-  padding-block: 0 !important;
-}
-.owl-dt-calendar-multi-year-view .owl-dt-calendar-cell-content {
-  position: relative;
-  inset: auto;
-  width: min(calc(2.5rem * var(--density-scale)), 90%);
-  height: calc(2rem * var(--density-scale));
-  margin: 0 auto;
-  font-size: var(--font-calendar-cell);
-  line-height: 1;
-}
-.owl-dt-container .owl-dt-calendar-multi-year-view .owl-dt-calendar-cell-selected {
-  background: color-mix(in srgb, var(--line) 55%, var(--surface));
-  color: var(--ink);
-  font-weight: 650;
-}
-.owl-dt-calendar-table :is(th, td) { border-bottom: 0; }
-.owl-dt-calendar-table .owl-dt-calendar-cell { border-bottom: var(--border-width) solid color-mix(in srgb, var(--line) 48%, transparent); }
-.owl-dt-calendar-table tbody tr:last-child .owl-dt-calendar-cell { border-bottom: 0; }
-.owl-dt-calendar-table .owl-dt-calendar-header .owl-dt-weekdays th {
-  color: var(--muted);
-  padding-bottom: var(--space-2-5);
-}
-.owl-dt-calendar-table .owl-dt-calendar-cell-content { font-size: var(--font-calendar-cell); }
-.owl-dt-calendar-table .owl-dt-calendar-cell-selected {
-  background: var(--green);
-  color: var(--ink-on-success);
-  font-weight: 700;
-}
-.owl-dt-calendar-table .owl-dt-calendar-cell-in-range {
-  background: color-mix(in srgb, var(--green) 20%, transparent);
-}
-.owl-dt-timer {
-  position: relative;
-  z-index: 1;
-  flex: none;
-  height: var(--datepicker-timer-height);
-  padding: var(--space-2-5) var(--space-2) var(--space-1-5);
-  border-top: var(--border-width) solid color-mix(in srgb, var(--line) 65%, transparent);
-  background: color-mix(in srgb, var(--surface) 85%, var(--bg));
-}
-.owl-dt-timer-box {
-  min-width: calc(3.25rem * var(--density-scale));
-}
-.owl-dt-timer-content {
-  margin-block: var(--space-1);
-}
-.owl-dt-timer-content .owl-dt-timer-input {
-  border-color: var(--line);
-  border-radius: var(--radius-sm);
-  padding: var(--space-1) var(--space-1);
-  font-weight: 650;
-}
-.owl-dt-container-buttons {
-  position: relative;
-  z-index: 1;
-  flex: none;
-  height: var(--control-height);
-  border-top: var(--border-width) solid color-mix(in srgb, var(--line) 65%, transparent);
-  background: var(--header);
-  color: var(--green);
-}
-.owl-dt-container-control-button:hover .owl-dt-control-button-content {
-  background: color-mix(in srgb, var(--green) 15%, transparent);
-}
-.owl-dt-container-control-button:first-child { border-right: var(--border-width) solid var(--line); }
-.owl-dt-container .owl-dt-calendar-table .owl-dt-calendar-cell { color: var(--ink); }
-.owl-dt-container .owl-dt-calendar-table .owl-dt-calendar-header,
-.owl-dt-container .owl-dt-control-arrow-button[disabled],
-.owl-dt-container .owl-dt-calendar-table .owl-dt-calendar-cell-disabled > .owl-dt-calendar-cell-content { color: var(--muted); }
-.owl-dt-container .owl-dt-calendar-table .owl-dt-calendar-cell-today:not(.owl-dt-calendar-cell-selected) { border-color: var(--gold); }
-.owl-dt-container .owl-dt-calendar-table .owl-dt-calendar-cell-selected { background: var(--accent); color: var(--button-ink); }
-.owl-dt-container .owl-dt-calendar-table .owl-dt-calendar-header .owl-dt-calendar-table-divider::after { background: var(--line); }
-.owl-dt-container .owl-dt-container-buttons, .owl-dt-container .owl-dt-timer-hour12 { color: var(--accent); }
-.owl-dt-container .owl-dt-timer-input { color: var(--ink); background: var(--bg); border-color: var(--line); }
-.owl-dt-container .owl-dt-timer-input:focus,
-.owl-dt-container .owl-dt-timer-input:hover {
-  background: color-mix(in srgb, var(--line) 32%, var(--bg));
-  border-color: color-mix(in srgb, var(--line) 70%, var(--ink));
-}
-.owl-dt-container .owl-dt-calendar-multi-year-view .owl-dt-calendar-table .owl-dt-calendar-cell-selected {
-  background: color-mix(in srgb, var(--line) 55%, var(--surface)) !important;
-  color: var(--ink) !important;
 }
 
 .mat-mdc-tooltip .mdc-tooltip__surface {

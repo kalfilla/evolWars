@@ -1,10 +1,10 @@
-header { background: var(--header); color: var(--header-ink); border-bottom: var(--border-width) solid var(--line); color-scheme: dark; }
+header { background-color: var(--header); background-size: cover; background-position: center; background-repeat: no-repeat; color: var(--header-text-color); border-bottom: var(--border-width) solid var(--line); color-scheme: dark; }
 .header { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-3); min-height: var(--header-min-height); }
 .brand {
   display: inline-block;
   width: max-content;
   max-width: 100%;
-  color: var(--gold);
+  color: var(--header-text-color);
   font: var(--font-brand) / 1 'LVDC-Common2', system-ui, sans-serif;
   text-decoration: none;
   white-space: nowrap;
@@ -15,11 +15,11 @@ header { background: var(--header); color: var(--header-ink); border-bottom: var
 .header-actions .avatar-button .avatar { width: var(--avatar-size); height: var(--avatar-size); max-width: none; }
 nav a { display: inline-flex; align-items: center; gap: var(--space-1-5); }
 nav { display: flex; gap: var(--space-1) var(--space-3); justify-content: flex-end; flex-wrap: wrap; }
-nav a { color: var(--gold); text-decoration: none; padding: var(--space-1-5) var(--space-2); border: var(--border-width) solid transparent; border-radius: var(--radius-md); }
-nav a.current { border-color: var(--gold); color: var(--gold); background: var(--nav-selected-surface); }
+nav a { color: var(--header-text-color); text-decoration: none; padding: var(--space-1-5) var(--space-2); border: var(--border-width) solid transparent; border-radius: var(--radius-md); }
+nav a.current { border-color: var(--header-text-color); color: var(--header-text-color); background: var(--nav-selected-surface); }
 .nav-toggle { display: none !important; }
-.header-actions ew-action-button { color: var(--gold); }
-.header-actions .avatar-button .avatar { border-color: var(--gold); }
+.header-actions ew-action-button { color: var(--header-text-color); }
+.header-actions .avatar-button .avatar { border-color: var(--header-text-color); }
 .menu-user { padding: var(--space-2) var(--space-4); font-size: var(--font-sm); }
 
 @media (max-width: 1050px) {
@@ -34,4 +34,4 @@ nav a.current { border-color: var(--gold); color: var(--gold); background: var(-
   .header-actions { grid-column: 2; }
 }
 
-header button ew-icon, header nav ew-icon, [mat-menu-item] ew-icon { color: var(--gold); }
+header button ew-icon, header nav ew-icon, [mat-menu-item] ew-icon { color: var(--header-text-color); }

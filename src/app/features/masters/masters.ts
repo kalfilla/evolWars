@@ -16,6 +16,7 @@ import { CatalogEntry, CatalogKind, catalogLabels } from './catalog';
   templateUrl: './masters.html',
   styleUrl: './masters.css',
 })
+/** Maintains the game's shared map, server, and event-type catalogs. */
 export class Masters {
   readonly headers = ['Nombre', 'Código', 'Relacionado con'];
   readonly identify = (entry: CatalogEntry) => entry.id;

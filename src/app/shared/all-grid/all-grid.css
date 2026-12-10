@@ -17,3 +17,4 @@ thead th { background: var(--gold); color: var(--ink-on-gold); }
   text-align: center;
   padding: var(--space-3) var(--space-2);
 }
+:host ::ng-deep .mat-mdc-cell, :host ::ng-deep td, :host ::ng-deep th { padding-block: var(--grid-cell-padding, var(--space-2)); }

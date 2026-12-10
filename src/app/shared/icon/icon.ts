@@ -58,6 +58,7 @@ export type IconName = keyof typeof paths;
   templateUrl: './icon.html',
   styleUrl: './icon.css',
 })
+/** Shared icon component and behavior used across the SPA. */
 export class Icon {
   readonly name = input.required<IconName>();
   readonly paths = paths;

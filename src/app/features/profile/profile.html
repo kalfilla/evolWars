@@ -1,6 +1,12 @@
 <section class="stack panel profile">
   <h1>Editar perfil</h1>
+  @if (adminMode()) { <p class="admin-context">Edición de usuario · mismos datos y formulario que el perfil propio</p> }
+  <div class="profile-tabs" role="tablist" aria-label="Opciones del perfil">
+    <button type="button" role="tab" [attr.aria-selected]="profileTab() === 'profile'" (click)="profileTab.set('profile')">Perfil</button>
+    <button type="button" role="tab" [attr.aria-selected]="profileTab() === 'style'" (click)="profileTab.set('style')">Estilo</button>
+  </div>
   <form class="stack" (ngSubmit)="save()" #profile="ngForm">
+    @if (profileTab() === 'profile') {
     <section class="stack" aria-labelledby="profile-photo-heading">
       <h2 id="profile-photo-heading">Foto de perfil</h2>
       @if (!editing()) {
@@ -27,14 +33,23 @@
     <section class="stack" aria-labelledby="profile-account-heading">
       <h2 id="profile-account-heading">Cuenta y contraseña</h2>
       <div class="fields">
+        @if (adminMode()) { <mat-form-field><mat-label>Usuario de acceso</mat-label><input matInput name="username" [(ngModel)]="username" maxlength="100" required></mat-form-field> }
         <mat-form-field><mat-label>Nickname</mat-label><input matInput name="displayName" [(ngModel)]="displayName" maxlength="100" required></mat-form-field>
         <mat-form-field><mat-label>Email</mat-label><input matInput name="email" type="email" email [(ngModel)]="email" maxlength="254" required></mat-form-field>
       </div>
+      @if (!adminMode()) { <p class="email-status" role="status">{{user?.emailVerified ? 'Correo verificado' : 'Correo sin verificar. Si cambias la dirección, enviaremos un enlace de validación.'}}</p> }
+      @if (adminMode()) {
+        <div class="fields">
+          <mat-form-field><mat-label>Rol global</mat-label><mat-select name="globalRole" [(ngModel)]="globalRole"><mat-option value="member">Miembro</mat-option><mat-option value="admin">Administrador</mat-option></mat-select></mat-form-field>
+          <mat-checkbox name="active" [(ngModel)]="active">Cuenta activa</mat-checkbox>
+          <mat-checkbox name="emailVerified" [(ngModel)]="emailVerified">Correo verificado</mat-checkbox>
+        </div>
+      }
 
       <details>
         <summary>{{hasPassword() ? 'Cambiar contraseña' : 'Establecer contraseña'}}</summary>
         <div class="fields">
-          @if (hasPassword()) {
+          @if (hasPassword() && !adminMode()) {
             <mat-form-field><mat-label>Contraseña actual</mat-label>
               <input matInput name="currentPassword" type="password" autocomplete="current-password" maxlength="72"
                 [(ngModel)]="currentPassword" [required]="!!password">
@@ -55,17 +70,35 @@
       <h2 id="profile-personal-heading">Datos personales</h2>
       <div class="fields">
         <mat-form-field><mat-label>Nombre</mat-label><input matInput name="firstName" autocomplete="given-name" maxlength="100" [(ngModel)]="details.firstName"></mat-form-field>
-        <mat-form-field><mat-label>Apellidos</mat-label><input matInput name="lastName" autocomplete="family-name" maxlength="150" [(ngModel)]="details.lastName"></mat-form-field>
+        <mat-form-field><mat-label>Primer apellido</mat-label><input matInput name="lastName" autocomplete="family-name" maxlength="150" [(ngModel)]="details.lastName"></mat-form-field>
+        <mat-form-field><mat-label>Segundo apellido</mat-label><input matInput name="secondSurname" maxlength="150" [(ngModel)]="details.secondSurname"></mat-form-field>
         <mat-form-field><mat-label>Nacimiento</mat-label><input matInput name="birthDate" type="date" autocomplete="bday" [(ngModel)]="details.birthDate"></mat-form-field>
       </div>
     </section>
 
+    <section class="stack" aria-labelledby="profile-address-heading">
+      <h2 id="profile-address-heading">Dirección</h2>
+      <mat-form-field><mat-label>Dirección</mat-label><textarea matInput name="address" autocomplete="street-address" rows="2" maxlength="255" [(ngModel)]="details.address"></textarea></mat-form-field>
+      <div class="fields">
+        <mat-form-field><mat-label>País</mat-label><mat-select name="countryId" [ngModel]="details.countryId" (ngModelChange)="changeCountry($event)">
+          <mat-option [value]="null">Sin seleccionar</mat-option>
+          @for (entry of catalogs(); track entry.id) { @if (entry.kind === 'country') { <mat-option [value]="entry.id">{{entry.name}}</mat-option> } }
+        </mat-select></mat-form-field>
+        <mat-form-field><mat-label>Provincia</mat-label><mat-select name="provinceId" [ngModel]="details.provinceId" (ngModelChange)="changeProvince($event)">
+          <mat-option [value]="null">Sin seleccionar</mat-option>
+          @for (entry of provinces(); track entry.id) { <mat-option [value]="entry.id">{{entry.name}}</mat-option> }
+        </mat-select></mat-form-field>
+        <mat-form-field><mat-label>Localidad</mat-label><mat-select name="localityId" [(ngModel)]="details.localityId">
+          <mat-option [value]="null">Sin seleccionar</mat-option>
+          @for (entry of localities(); track entry.id) { <mat-option [value]="entry.id">{{entry.name}}</mat-option> }
+        </mat-select></mat-form-field>
+        <mat-form-field><mat-label>Código postal</mat-label><input matInput name="postalCode" autocomplete="postal-code" maxlength="20" [(ngModel)]="details.postalCode"></mat-form-field>
+      </div>
+      @if (details.provinceId == null && details.province) { <p>Provincia histórica: {{details.province}}</p> }
+    </section>
+
     <section class="stack" aria-labelledby="profile-contact-heading">
       <h2 id="profile-contact-heading">Contacto</h2>
-      <div class="fields">
-        <mat-form-field><mat-label>Dirección</mat-label><textarea matInput name="address" autocomplete="street-address" rows="2" maxlength="255" [(ngModel)]="details.address"></textarea></mat-form-field>
-        <mat-form-field><mat-label>Provincia</mat-label><input matInput name="province" autocomplete="address-level1" maxlength="100" [(ngModel)]="details.province"></mat-form-field>
-      </div>
       <div class="fields">
         <mat-form-field><mat-label>Teléfono</mat-label><input matInput name="phone" type="tel" autocomplete="tel" maxlength="40" [(ngModel)]="details.phone"></mat-form-field>
         <mat-form-field><mat-label>Web</mat-label><input matInput name="website" type="url" autocomplete="url" maxlength="255" [(ngModel)]="details.website"></mat-form-field>
@@ -73,41 +106,61 @@
     </section>
 
     <section class="stack" aria-labelledby="profile-player-heading">
-      <h2 id="profile-player-heading">Perfil de jugador</h2>
+      <h2 id="profile-player-heading">Cuentas de juego</h2>
+      @for (account of gameAccounts; track $index; let index = $index) {
+        <div class="game-account-row">
+          <mat-form-field><mat-label>Juego</mat-label><mat-select [name]="'gameId-' + index" [(ngModel)]="account.gameId" required>
+            @for (game of games(); track game.id) { <mat-option [value]="game.id">{{game.name}}</mat-option> }
+          </mat-select></mat-form-field>
+          <mat-form-field><mat-label>Campo 1</mat-label><input matInput [name]="'firstLabel-' + index" [(ngModel)]="account.firstLabel" maxlength="80" required></mat-form-field>
+          <mat-form-field><mat-label>Cuenta</mat-label><input matInput [name]="'firstValue-' + index" [(ngModel)]="account.firstValue" maxlength="255"></mat-form-field>
+          <mat-form-field><mat-label>Campo 2</mat-label><input matInput [name]="'secondLabel-' + index" [(ngModel)]="account.secondLabel" maxlength="80" required></mat-form-field>
+          <mat-form-field><mat-label>Identificador</mat-label><input matInput [name]="'secondValue-' + index" [(ngModel)]="account.secondValue" maxlength="255"></mat-form-field>
+          <mat-form-field><mat-label>Campo 3 (opcional)</mat-label><input matInput [name]="'thirdLabel-' + index" [(ngModel)]="account.thirdLabel" maxlength="80"></mat-form-field>
+          <mat-form-field><mat-label>Valor 3 (opcional)</mat-label><input matInput [name]="'thirdValue-' + index" [(ngModel)]="account.thirdValue" maxlength="255"></mat-form-field>
+          <ew-action-button icon="delete" [label]="'Quitar cuenta de juego ' + (index + 1)" type="button" (activate)="removeGameAccount(index)" />
+        </div>
+      }
+      <ew-action-button icon="add" label="Añadir cuenta de juego" text="Añadir juego" type="button" (activate)="addGameAccount()" />
+      @if (details.steamId) { <p>SteamID histórico: {{details.steamId}} · puedes copiarlo manualmente al campo correspondiente.</p> }
       <mat-form-field><mat-label>SteamID</mat-label><input matInput name="steamId" maxlength="100" [(ngModel)]="details.steamId"></mat-form-field>
       <mat-form-field><mat-label>Descripción</mat-label><textarea matInput name="description" rows="4" maxlength="4000" [(ngModel)]="details.description"></textarea></mat-form-field>
     </section>
 
-    @if (canEditLevel()) {
-      <section class="stack" aria-labelledby="profile-permissions-heading">
-        <h2 id="profile-permissions-heading">Permisos</h2>
-        <mat-form-field><mat-label>Nivel</mat-label>
-          <mat-select name="level" [(ngModel)]="level">
-            @for (role of roles(); track role) {
-              <mat-option [value]="role">{{role === 'member' ? 'Miembro' : role === 'admin' ? 'Administrador' : 'Superadministrador'}}</mat-option>
-            }
+
+    } @else {
+      <section class="stack" aria-labelledby="profile-style-heading">
+        <h2 id="profile-style-heading">Estilo</h2>
+        <mat-form-field><mat-label>Tema</mat-label>
+          <mat-select [value]="userSetting('theme')" (selectionChange)="setUserSetting('theme', $event.value)">
+            <mat-option value="dark">Oscuro</mat-option><mat-option value="light">Claro</mat-option>
           </mat-select>
         </mat-form-field>
+        <mat-form-field><mat-label>Densidad de la interfaz</mat-label>
+          <mat-select [value]="userSetting('density')" (selectionChange)="setUserSetting('density', $event.value)">
+            <mat-option value="compact">Compacto</mat-option><mat-option value="comfortable">Cómodo</mat-option><mat-option value="standard">Estándar</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field><mat-label>Fondo de la cabecera</mat-label>
+          <mat-select [value]="selectedBackgroundId()" (selectionChange)="setBackground($event.value)">
+            <mat-option [value]="null">Fondo predeterminado</mat-option>
+            @for (background of backgrounds(); track background.id) { <mat-option [value]="background.id">{{background.name}}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field><mat-label>Color del texto de la cabecera</mat-label>
+          <mat-select [value]="userSetting('headerTextColor')" (selectionChange)="setUserSetting('headerTextColor', $event.value)">
+            <mat-option value="green">Verde</mat-option><mat-option value="yellow">Amarillo</mat-option><mat-option value="black">Negro</mat-option>
+          </mat-select>
+        </mat-form-field>
+        @if (!adminMode() && preferences.error()) { <p class="error" role="alert">{{preferences.error()}}</p> }
       </section>
     }
-
-    <section class="stack" aria-labelledby="profile-preferences-heading">
-      <h2 id="profile-preferences-heading">Preferencias</h2>
-      <mat-form-field>
-        <mat-label>Densidad de la interfaz</mat-label>
-        <mat-select [value]="preferences.density()" (selectionChange)="preferences.update({ density: $event.value })">
-          <mat-option value="compact">Compacto</mat-option>
-          <mat-option value="comfortable">Cómodo</mat-option>
-          <mat-option value="standard">Estándar</mat-option>
-        </mat-select>
-      </mat-form-field>
-      @if (preferences.error()) { <p role="alert">{{preferences.error()}}</p> }
-    </section>
-
-    @if (message()) { <p role="status">{{message()}}</p> }
-    <div class="row form-actions">
-      <ew-action-button icon="check" label="Guardar perfil" text="Guardar" appearance="filled" tone="success" type="submit" [disabled]="busy() || loading() || profile.invalid" />
-      <ew-action-button icon="close" label="Cancelar" text="Cancelar" appearance="text" routerLink="/" />
-    </div>
+    @if (profileTab() === 'profile') {
+      @if (message()) { <p role="status">{{message()}}</p> }
+      <div class="row form-actions">
+        <ew-action-button icon="check" label="Guardar perfil" text="Guardar" appearance="filled" tone="success" type="submit" [disabled]="busy() || loading() || profile.invalid" />
+        @if (!adminMode() && userId() == null) { <ew-action-button icon="close" label="Cancelar" text="Cancelar" appearance="text" routerLink="/" /> }
+      </div>
+    }
   </form>
 </section>

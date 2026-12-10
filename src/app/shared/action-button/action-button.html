@@ -3,13 +3,13 @@
     <a [matButton]="appearance()" [href]="href()" [target]="target()" [rel]="rel()"
       [attr.aria-label]="label()" matTooltipPosition="below" [matTooltipShowDelay]="500"
       [matTooltip]="tooltip() || ''" (click)="activate.emit($event)">
-      <span class="action-content"><ew-icon [name]="icon()" /><span class="action-label">{{text()}}</span></span>
+      <span class="action-content" [class.prominent]="prominent()"><ew-icon [name]="icon()" /><span class="action-label">{{text()}}</span></span>
     </a>
   } @else if (routerLink()) {
     <a [matButton]="appearance()" [routerLink]="routerLink()" [attr.aria-label]="label()"
       matTooltipPosition="below" [matTooltipShowDelay]="500"
       [matTooltip]="tooltip() || ''" (click)="activate.emit($event)">
-      <span class="action-content"><ew-icon [name]="icon()" /><span class="action-label">{{text()}}</span></span>
+      <span class="action-content" [class.prominent]="prominent()"><ew-icon [name]="icon()" /><span class="action-label">{{text()}}</span></span>
     </a>
   } @else {
     <button [matButton]="appearance()" [type]="type()" [attr.form]="formId()" [disabled]="disabled()"

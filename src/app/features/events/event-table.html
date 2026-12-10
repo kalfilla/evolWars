@@ -1,6 +1,8 @@
 <ew-all-grid [label]="upcoming() ? 'Próximos encuentros' : 'Partidos jugados'" [rows]="items()"
   [headers]="upcoming() ? upcomingHeaders : pastHeaders" [cells]="cells" [actions]="actions" [identify]="key"
   [groupBy]="groupBy().length ? groupPath() : null" [emptyText]="upcoming() ? 'No hay próximos encuentros.' : 'No hay partidos jugados.'"
+  [page]="page()" [limit]="limit()" [total]="total()" [anchorId]="anchorId()"
+  (pageChange)="pageChange.emit($event)" (limitChange)="limitChange.emit($event)"
   (activate)="select.emit($event)">
   <div grid-empty>
     @if (upcoming()) { <img class="chicken" src="/assets/pollo.gif" width="85" height="85" alt="Pollo bailando"> }

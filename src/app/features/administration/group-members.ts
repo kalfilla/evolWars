@@ -19,6 +19,7 @@ type Member = { userId: Id; username: string; role: Role; state: 'active' | 'inv
   templateUrl: './group-members.html',
   styleUrl: './group-members.css',
 })
+/** Searches users and manages active or invited members within one Team or Squad. */
 export class GroupMembers {
   private readonly api = inject(Api);
   private readonly ref = inject(MatDialogRef<GroupMembers>);
@@ -48,7 +49,7 @@ export class GroupMembers {
       if (!term) return;
       let request: Subscription | undefined;
       const timer = setTimeout(() => {
-        request = this.api.list<User>('users', { search: term, sort: 'username', limit: 25 }).subscribe({
+        request = this.api.list<User>('users', { search: term, sort: 'username', limit: 20 }).subscribe({
           next: page => { this.results.set(page.items); this.searching.set(false); },
           error: error => { this.error.set(apiError(error)); this.searching.set(false); },
         });

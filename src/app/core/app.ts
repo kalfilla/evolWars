@@ -9,4 +9,5 @@ import { SiteHeader } from '../layout/site-header';
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
+/** Root shell keeps the shared header, active route, and footer mounted together. */
 export class App {}

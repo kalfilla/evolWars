@@ -1,7 +1,7 @@
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { AllGrid } from '../../shared/all-grid/all-grid';
 import { ActionButton } from '../../shared/action-button/action-button';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,16 +15,24 @@ import { GroupAction } from './group-action';
 import { GroupMembers } from './group-members';
 import { RecordItem, Resource, Value, fields, itemTitle, resourcePath } from './managed-record';
 import { RecordDetail } from './record-detail';
+import { entityQuery, entityUrl } from '../../shared/routing/deep-link';
+import { GroupSelector, GroupOption } from '../../shared/group-selector/group-selector';
+import { combineLatest } from 'rxjs';
+import { MatDialogRef } from '@angular/material/dialog';
 
 @Component({
-  imports: [AllGrid, ActionButton, RouterLink, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule, Icon],
+  imports: [AllGrid, ActionButton, GroupSelector, RouterLink, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule, Icon],
   templateUrl: './management.html',
   styleUrl: './management.css',
 })
+/** Lists one resource and keeps its selected record in the URL-backed detail dialog. */
 export class Management {
   private readonly api = inject(Api);
   private readonly dialog = inject(MatDialog);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private linkedDialog?: MatDialogRef<RecordDetail>;
+  private linkedKey = '';
   protected readonly session = inject(Session);
   protected readonly resource = this.route.snapshot.data['resource'] as Resource;
   protected readonly title = this.route.snapshot.data['title'];
@@ -39,20 +47,46 @@ export class Management {
   protected readonly result = signal<Page<RecordItem> | null>(null);
   protected readonly error = signal('');
   protected readonly page = signal(1);
-  protected readonly limit = 20;
+  protected readonly limit = signal(10);
   private readonly filters = signal<Record<string, string>>({});
   protected search = '';
   protected team = '';
   protected readonly teamChoices = signal<RecordItem[]>([]);
+  protected readonly teamOptions = computed<GroupOption[]>(() => [{ value: '', label: 'Todos' }, ...this.teamChoices().map(team => ({ value: String(team.id), label: String(itemTitle(team)) }))]);
   protected active = '';
   protected includeDismissed = '';
 
   constructor() {
+    // Query parameters open records over the existing list route; path parameters are accepted for old shared links.
+    combineLatest([this.route.paramMap, this.route.queryParamMap]).subscribe(([path, query]) => {
+      const pathId = path.get('id');
+      const id = query.get('registro') ?? pathId;
+      if (!id) {
+        this.linkedKey = '';
+        this.linkedDialog?.close('url-change');
+        return;
+      }
+      const mode = query.get('modo') ?? path.get('mode') ?? 'view';
+      if (pathId && !query.has('registro')) {
+        const legacyUrl = entityUrl(this.resource, id, path.get('slug') ?? 'detalle', mode === 'edit' ? 'edit' : 'view', this.teamId ?? undefined);
+        void this.router.navigateByUrl(legacyUrl, { replaceUrl: true });
+        return;
+      }
+      const key = `${id}:${mode}`;
+      if (this.linkedKey === key && this.linkedDialog) return;
+      if (this.linkedDialog && this.linkedKey !== key) {
+        this.linkedDialog.close('url-change');
+      }
+      this.linkedKey = key;
+      this.api.get<RecordItem>(resourcePath(this.resource, id)).subscribe({
+        next: item => this.showRecord(item, mode !== 'edit', true), error: error => this.error.set(apiError(error)),
+      });
+    });
     if (this.resource === 'squads' && !this.teamId) {
       this.api.all<RecordItem>('teams').subscribe({ next: teams => this.teamChoices.set(teams), error: error => this.error.set(apiError(error)) });
     }
     effect(onCleanup => {
-      const query = { ...this.filters(), ...(this.teamId ? { teamId: this.teamId } : {}), page: this.page(), limit: this.limit };
+      const query = { ...this.filters(), ...(this.teamId ? { teamId: this.teamId } : {}), page: this.page(), limit: this.limit() };
       this.result.set(null);
       this.error.set('');
       const request = this.api.list<RecordItem>(this.resource, query).subscribe({
@@ -87,7 +121,11 @@ export class Management {
   }
 
   protected manage(item: RecordItem, owner = false) {
-    if (this.session.canManageGlobal()) return true;
+    if (this.session.canManageGlobal()) {
+      if (this.resource !== 'users') return true;
+      const rank: Record<string, number> = { member: 1, admin: 2, superadmin: 3 };
+      return (rank[this.session.user()?.globalRole ?? 'member'] ?? 0) > (rank[String(item['globalRole'] ?? 'member')] ?? 0);
+    }
     return this.session.user()?.memberships?.some(m =>
       (owner ? m.role === 'owner' : ['admin', 'owner'].includes(m.role)) && (
         sameId(m.teamId, this.resource === 'teams' ? item.id : item['teamId'] as Id)
@@ -95,15 +133,49 @@ export class Management {
       ));
   }
 
-  protected move(delta: number) { this.page.update(page => page + delta); }
+  protected move(page: number) { this.page.set(page); }
+  protected changeLimit(limit: number) { this.limit.set(limit); this.page.set(1); }
 
   protected display(value?: Value) { return typeof value === 'boolean' ? (value ? 'Sí' : 'No') : value ?? '—'; }
 
   protected open(item?: RecordItem) {
-    this.dialog.open(RecordDetail, {
-      data: { resource: this.resource, item, parentId: this.teamId == null ? undefined : Number(this.teamId) },
+    if (item) {
+      const mode = this.manage(item) ? 'edit' : 'view';
+      if (this.route.snapshot.queryParamMap.get('registro') !== String(item.id)
+        || this.route.snapshot.queryParamMap.get('modo') !== mode) {
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: entityQuery(item.id, itemTitle(item), mode),
+          queryParamsHandling: 'merge',
+        });
+        return;
+      }
+      this.showRecord(item, mode === 'view', true);
+      return;
+    }
+    this.showRecord(undefined, false, false);
+  }
+
+  private showRecord(item: RecordItem | undefined, readOnly: boolean, linked: boolean) {
+    const ref = this.dialog.open(RecordDetail, {
+      data: { resource: this.resource, item, parentId: this.teamId == null ? undefined : Number(this.teamId), readOnly },
       width: '760px', disableClose: true,
-    }).afterClosed().subscribe(changed => { if (changed) this.refresh(); });
+    });
+    if (linked) this.linkedDialog = ref;
+    ref.afterClosed().subscribe(changed => {
+      if (this.linkedDialog === ref) this.linkedDialog = undefined;
+      if (changed === 'url-change') return;
+      if (changed === 'edit') return;
+      if (linked && this.route.snapshot.queryParamMap.has('registro')) {
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { registro: null, slug: null, modo: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+      }
+      if (changed) this.refresh();
+    });
   }
 
   protected addSquad(team: RecordItem) {

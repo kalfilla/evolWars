@@ -1,4 +1,4 @@
-<header id="arriba">
+<header id="arriba" [style.background-image]="backgroundImage()">
   <div class="shell header">
     <a routerLink="/" class="brand" aria-label="evolWars 3.0b">evolWars 3.0b</a>
     @if (session.user()) {
@@ -14,7 +14,7 @@
     <div class="header-actions">
       @if (session.user()) {
         <ew-action-button class="nav-toggle" icon="menu" label="Menú principal" (activate)="navOpen.set(!navOpen())" />
-        @if (session.isSuperadmin()) {
+        @if (session.canManageGlobal()) {
         <ew-action-button icon="admin" label="Superadministración" tooltip="Superadministración" [menu]="administration" />
         }
       }
@@ -27,8 +27,11 @@
       }
     </div>
     <mat-menu #administration="matMenu">
-      <a mat-menu-item routerLink="/squads"><ew-icon name="squads" /> Squads</a>
-      <a mat-menu-item routerLink="/masters"><ew-icon name="masters" /> Maestros</a>
+      @if (session.isSuperadmin()) {
+        <a mat-menu-item routerLink="/squads"><ew-icon name="squads" /> Squads</a>
+        <a mat-menu-item routerLink="/masters"><ew-icon name="masters" /> Maestros</a>
+      }
+      <a mat-menu-item routerLink="/appearance"><ew-icon name="image" /> Fondos y logos</a>
     </mat-menu>
     <mat-menu #account="matMenu">
       @if (session.user(); as user) {

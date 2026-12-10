@@ -2,7 +2,7 @@
 
 namespace App\Command;
 
-use App\Domain\Datasets\DemoData;
+use App\Feature\DataImport\Application\DemoData;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\{InputArgument, InputInterface};
@@ -12,6 +12,7 @@ use Symfony\Component\DependencyInjection\Attribute\When;
 #[When(env: 'dev')]
 #[When(env: 'test')]
 #[AsCommand(name: 'evolwars:demo', description: 'Genera o retira los datos de demostración basados en v1.')]
+/** Creates or removes the isolated development demo dataset. */
 final class ManageDemoData extends Command
 {
     public function __construct(private DemoData $demo)

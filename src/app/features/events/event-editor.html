@@ -1,16 +1,10 @@
 <form #form="ngForm" (ngSubmit)="save(form)">
   <ew-dialog [title]="data.clone ? 'Clonar evento' : event ? 'Editar evento' : 'Nuevo evento'"
-    [showFooter]="true" (close)="requestClose(form)">
+    [shareUrl]="shareUrl" [showFooter]="true" (close)="requestClose(form)">
   <ng-container dialog-content>
-    <mat-form-field>
-      <mat-label>Team o squad</mat-label>
-      @if (event) { <input matInput [value]="currentScope" readonly> }
-      @else {
-        <mat-select name="scope" [ngModel]="scopeKey" (ngModelChange)="chooseScope($event)" required>
-          @for (option of scopes(); track option.key) { <mat-option [value]="option.key">{{option.label}}</mat-option> }
-        </mat-select>
-      }
-    </mat-form-field>
+    @if (event) { <mat-form-field><mat-label>Team o squad</mat-label><input matInput [value]="currentScope" readonly></mat-form-field> }
+    @else { <ew-group-selector label="Team o squad" [options]="scopeOptions()" [value]="scopeKey" [searchable]="true"
+      (selectionChange)="chooseScope($any($event))" /> }
     @if (scope || event) {
       <section class="form-section" aria-labelledby="event-game-heading">
       <h3 id="event-game-heading">Juego y tipo de evento</h3>
@@ -88,11 +82,8 @@
       <h3 id="event-schedule-heading">Cuándo y duración</h3>
       <div class="fields">
         <mat-form-field><mat-label>Inicio</mat-label>
-          <input matInput name="startDate" [(ngModel)]="startDate" [owlDateTime]="startPicker" required
-            (ngModelChange)="updateEndDate()" (click)="startPicker.open()">
-          <ew-action-button matSuffix icon="events" label="Elegir inicio" tooltip="Elegir fecha y hora"
-            (activate)="startPicker.open()" />
-          <owl-date-time #startPicker [firstDayOfWeek]="1" />
+          <input matInput type="datetime-local" name="startDate" [ngModel]="startValue"
+            (ngModelChange)="updateStart($event)" required>
         </mat-form-field>
         <mat-form-field><mat-label>Duración</mat-label>
           <mat-select name="duration" [(ngModel)]="durationMinutes" (ngModelChange)="updateEndDate()">
@@ -121,10 +112,8 @@
             <mat-checkbox name="hasUntil" [(ngModel)]="hasUntil" (change)="!hasUntil && (until = null)">Fecha límite</mat-checkbox>
             @if (hasUntil) {
               <mat-form-field><mat-label>Repetir hasta</mat-label>
-                <input matInput name="until" [(ngModel)]="until" [owlDateTime]="untilPicker" required (click)="untilPicker.open()">
-                <ew-action-button matSuffix icon="events" label="Elegir fin de la serie"
-                  (activate)="untilPicker.open()" />
-                <owl-date-time #untilPicker pickerType="calendar" [firstDayOfWeek]="1" />
+                <input matInput type="datetime-local" name="until" [ngModel]="untilValue"
+                  (ngModelChange)="updateUntil($event)" required>
               </mat-form-field>
             }
           </div>

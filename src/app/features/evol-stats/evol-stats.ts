@@ -5,7 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { Subscription } from 'rxjs';
+import { Subscription, forkJoin } from 'rxjs';
 import { Api, Id, apiError } from '../../core/api';
 import { CatalogEntry } from '../masters/catalog';
 import { utcInstant } from '../../shared/date-time/date-utils';
@@ -14,8 +14,11 @@ import { Icon } from '../../shared/icon/icon';
 import { ActionButton } from '../../shared/action-button/action-button';
 import { AllGrid } from '../../shared/all-grid/all-grid';
 import { TrendChart } from '../../shared/trend-chart/trend-chart';
+import { GroupSelector, GroupOption } from '../../shared/group-selector/group-selector';
 
-interface Subject { id: Id; name?: string; displayName?: string; username?: string }
+/** Typed summary rows returned by the evolStats endpoints. */
+interface Subject { id: Id; name?: string; displayName?: string; username?: string; teamId?: Id }
+interface StatScope { key: string; id: Id; kind: 'team' | 'squad'; label: string }
 interface Balance { played: number; wins: number; losses: number; draws: number; roundsWon: number; roundsLost: number; roundDifference: number; winRatio: number | null; roundWinRatio: number | null }
 interface Leader { name: string; value: number | null; infinite: boolean; sample: number }
 interface Group extends Balance { key: string; name: string; game?: string; king?: Leader }
@@ -32,25 +35,27 @@ interface Summary extends Balance {
   maps: Group[]; rivals: Group[]; synergies: (Balance & { key: string; size: number; names: string[] })[];
   awards: Record<string, Leader>; halves: Record<string, Half>; sides: Record<string, Half>;
 }
-type Scope = 'users' | 'squads' | 'teams';
+type Scope = 'users' | 'squads' | 'teams' | 'overview';
 
 @Component({
-  imports: [ActionButton, AllGrid, DatePipe, DecimalPipe, NgTemplateOutlet, FormsModule, Icon, MatFormFieldModule, MatInputModule, MatSelectModule, TrendChart],
+  imports: [ActionButton, AllGrid, GroupSelector, DatePipe, DecimalPipe, NgTemplateOutlet, FormsModule, Icon, MatFormFieldModule, MatInputModule, MatSelectModule, TrendChart],
   templateUrl: './evol-stats.html',
   styleUrl: './evol-stats.css',
 })
+/** Loads and presents permission-scoped evolStats summaries, rankings, and match details. */
 export class Stats {
+  readonly totalHeaders = ['Jugadores', 'Partidos', 'Victorias', 'Empates', 'Derrotas', 'Rondas jugadas', 'Rondas ganadas', 'Rondas perdidas', 'Diferencia'];
   readonly headers = ['Jugadores con datos', 'Partidos', 'Victorias', 'Derrotas', 'Empates', 'Rondas ganadas', 'Rondas perdidas', 'Diferencia', 'Rondas ganadas (%)', 'Rondas perdidas (%)', 'Victorias (%)', 'Confirmación', 'Participación'];
   readonly rankingHeaders = ['Pos.', 'Jugador', 'Bajas', 'Muertes', 'Diferencia', 'K/D', 'KPR', 'DPR', 'Partidas', 'MVPs'];
   readonly matchHeaders = ['Fecha', 'Team / Squad', 'Rival', 'Mapa', 'Resultado', 'MVP'];
   readonly mapHeaders = ['Mapa', 'Juego', 'Partidos', 'Victorias', 'Diferencia de rondas', 'Rey del mapa'];
   readonly synergyHeaders = ['Alineación', 'Jugados', 'Ganados', 'Empatados', 'Perdidos', 'Victorias'];
   readonly awardLabels = [
-    { key: 'first', name: 'FIRST', icon: 'crosshair' }, { key: 'kenny', name: 'KENNY', icon: 'close' },
-    { key: 'maxKd', name: 'Mejor K/D', icon: 'stats' }, { key: 'minKd', name: 'Menor K/D', icon: 'stats' },
-    { key: 'comeback', name: 'Mr. Remontada', icon: 'reset' }, { key: 'survivor', name: 'El Superviviente', icon: 'teams' },
-    { key: 'loyal', name: 'El Fiel', icon: 'check' }, { key: 'streak', name: 'Racha Imparable', icon: 'flame' },
-    { key: 'rollerCoaster', name: 'La Montaña Rusa', icon: 'pulse' },
+    { key: 'first', name: 'FIRST', icon: 'crosshair', image: '/assets/awards/first.jpg' }, { key: 'kenny', name: 'KENNY', icon: 'close', image: '/assets/awards/kenny.png' },
+    { key: 'maxKd', name: 'Mejor K/D', icon: 'stats', image: '/assets/awards/max-kd.jpg' }, { key: 'minKd', name: 'Menor K/D', icon: 'stats', image: '/assets/awards/min-kd.jpg' },
+    { key: 'comeback', name: 'Mr. Remontada', icon: 'reset', image: '/assets/awards/comeback.svg' }, { key: 'survivor', name: 'El Superviviente', icon: 'teams', image: '/assets/awards/survivor.svg' },
+    { key: 'loyal', name: 'El Fiel', icon: 'check', image: '/assets/awards/loyal.svg' }, { key: 'streak', name: 'Racha Imparable', icon: 'flame', image: '/assets/awards/streak.svg' },
+    { key: 'rollerCoaster', name: 'La Montaña Rusa', icon: 'pulse', image: '/assets/awards/roller-coaster.svg' },
   ] as const;
   readonly halfFragMax = computed(() => Math.max(1, ...Object.values(this.result()?.halves ?? {}).map(half => half.frags)));
   readonly sideFragMax = computed(() => Math.max(1, ...Object.values(this.result()?.sides ?? {}).map(half => half.frags)));
@@ -61,11 +66,25 @@ export class Stats {
   private request?: Subscription;
   private loadedQuery: Record<string, string> | null = null;
   readonly result = signal<Summary | null>(null);
+  readonly overview = signal<Summary | null>(null);
+  readonly scopes = signal<StatScope[]>([]);
+  readonly selectedScopes = signal<string[]>([]);
+  readonly scopeOptions = computed<GroupOption[]>(() => this.scopes().map(scope => ({ value: scope.key, label: scope.label })));
+  readonly totalRows = computed(() => {
+    const result = this.overview();
+    return result ? [{ players: result.playersWithStats, played: result.played, wins: result.wins, draws: result.draws,
+      losses: result.losses, rounds: result.roundsWon + result.roundsLost, roundsWon: result.roundsWon,
+      roundsLost: result.roundsLost, difference: result.roundDifference }] : [];
+  });
   readonly selectedRival = signal<string | null>(null);
   readonly rival = computed(() => this.result()?.rivals.find(row => row.key === this.selectedRival()));
   readonly maps = computed(() => [...(this.result()?.maps ?? [])].sort((a, b) =>
     (b.winRatio ?? -1) - (a.winRatio ?? -1) || b.roundDifference - a.roundDifference || a.name.localeCompare(b.name)));
   readonly subjects = signal<Subject[]>([]);
+  readonly subjectOptions = computed<GroupOption[]>(() => this.subjects().map(subject => ({
+    value: String(subject.id), label: subject.displayName || subject.name || subject.username || String(subject.id),
+  })));
+  protected get subjectSelection() { return this.subject == null ? null : String(this.subject); }
   private pendingSubject: Id | null = null;
   readonly games = signal<CatalogEntry[]>([]);
   readonly scope = signal<Scope>('teams');
@@ -92,6 +111,18 @@ export class Stats {
 
   constructor() {
     this.api.get<CatalogEntry[]>('catalog').subscribe({ next: rows => this.games.set(rows.filter(row => row.kind === 'game')) });
+    forkJoin({ teams: this.api.all<Subject>('teams'), squads: this.api.all<Subject>('squads') }).subscribe({
+      next: ({ teams, squads }) => {
+        const scopes: StatScope[] = [
+          ...teams.map(team => ({ key: `team:${team.id}`, id: team.id, kind: 'team' as const, label: `Team · ${team.name || team.displayName || team.username}` })),
+          ...squads.map(squad => ({ key: `squad:${squad.id}`, id: squad.id, kind: 'squad' as const, label: `Squad · ${squad.name || squad.displayName || squad.username}` })),
+        ];
+        this.scopes.set(scopes);
+        this.selectedScopes.set(scopes.map(scope => scope.key));
+        this.loadOverview();
+      },
+      error: error => this.error.set(apiError(error)),
+    });
     effect(onCleanup => {
       const scope = this.scope();
       this.request?.unsubscribe();
@@ -112,6 +143,33 @@ export class Stats {
         error: error => this.error.set(apiError(error)),
       });
       onCleanup(() => request.unsubscribe());
+    });
+  }
+
+  selectScopes(values: string[]) {
+    this.selectedScopes.set(values);
+    this.loadOverview();
+  }
+
+  selectSubject(value: string | string[] | null) {
+    this.subject = typeof value === 'string' ? Number(value) : null;
+  }
+
+  loadOverview() {
+    const selected = this.selectedScopes();
+    const query: Record<string, string> = { mode: this.mode, minimumPercent: String(this.minimum) };
+    const teams = selected.filter(key => key.startsWith('team:')).map(key => key.slice(5));
+    const squads = selected.filter(key => key.startsWith('squad:')).map(key => key.slice(6));
+    query['teamIds'] = teams.join(',');
+    query['squadIds'] = squads.join(',');
+    if (this.gameId != null) query['gameId'] = String(this.gameId);
+    if (this.start) query['start'] = utcInstant(new Date(this.start + 'T00:00:00'));
+    if (this.end) {
+      const end = new Date(this.end + 'T00:00:00'); end.setDate(end.getDate() + 1);
+      query['end'] = utcInstant(end);
+    }
+    this.api.get<Summary>('stats/overview', query).subscribe({
+      next: result => this.overview.set(result), error: error => this.error.set(apiError(error)),
     });
   }
 

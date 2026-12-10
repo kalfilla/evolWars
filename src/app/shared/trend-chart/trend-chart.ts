@@ -2,6 +2,7 @@ import { Component, computed, input } from '@angular/core';
 import { AllGrid } from '../all-grid/all-grid';
 import { DatePipe, DecimalPipe } from '@angular/common';
 
+/** One dated metric point used by the trend chart. */
 export interface TrendPoint { date: string; value: number | null; infinite?: boolean }
 export interface TrendSeries { label: string; points: TrendPoint[] }
 

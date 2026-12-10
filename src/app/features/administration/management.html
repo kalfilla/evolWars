@@ -1,5 +1,5 @@
 <section class="stack">
-  <div class="row spread"><h1>{{title}}</h1>
+  <div class="row spread"><h1 id="management-heading">{{title}}</h1>
     @if (canAdd()) { <ew-action-button icon="addRecord" label="Añadir" text="Añadir" appearance="filled" tooltip="Añadir" (activate)="open()" /> }
   </div>
   <div class="panel stack">
@@ -8,10 +8,8 @@
         <mat-form-field><mat-label>{{resource === 'users' ? 'Buscar usuario' : 'Nombre exacto'}}</mat-label><input matInput name="search" [(ngModel)]="search"></mat-form-field>
       }
       @if (resource === 'squads' && !teamId) {
-        <mat-form-field><mat-label>Team</mat-label><mat-select name="team" [(ngModel)]="team">
-          <mat-option value="">Todos</mat-option>
-          @for (team of teamChoices(); track team.id) { <mat-option [value]="'' + team.id">{{itemTitle(team)}}</mat-option> }
-        </mat-select></mat-form-field>
+        <ew-group-selector label="Team" [options]="teamOptions()" [value]="team" [searchable]="true"
+          (selectionChange)="team = $any($event)" />
       }
       @if (resource === 'announcements') {
         <mat-form-field><mat-label>Estado</mat-label><mat-select name="active" [(ngModel)]="active">
@@ -30,14 +28,8 @@
     </form>
     @if (result(); as result) {
       <ew-all-grid [label]="title" [rows]="result.items" [headers]="headers" [cells]="cells" [actions]="actions"
-        [identify]="identify" (activate)="open($event)" />
-      @if (result.total > limit) {
-        <div class="row">
-          <ew-action-button icon="left" label="Anterior" tooltip="Anterior" [disabled]="page() <= 1" (activate)="move(-1)" />
-          <span>Página {{page()}}</span>
-          <ew-action-button icon="right" label="Siguiente" tooltip="Siguiente" [disabled]="page() * limit >= result.total" (activate)="move(1)" />
-        </div>
-      }
+        [identify]="identify" [page]="page()" [limit]="limit()" [total]="result.total" [anchorId]="'management-heading'"
+        (pageChange)="move($event)" (limitChange)="changeLimit($event)" (activate)="open($event)" />
     } @else if (error()) { <p class="error" role="alert">{{error()}}</p><ew-action-button icon="reset" label="Reintentar" text="Reintentar" (activate)="apply()" /> }
     @else { <p role="status">Cargando registros…</p> }
   </div>

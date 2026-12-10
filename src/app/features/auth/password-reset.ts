@@ -5,15 +5,19 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { ActionButton } from '../../shared/action-button/action-button';
 import { Api, apiError } from '../../core/api';
+import { Appearance } from '../../core/appearance';
 
 @Component({
   imports: [ActionButton, FormsModule, RouterLink, MatFormFieldModule, MatInputModule],
   templateUrl: './password-reset.html',
   styleUrl: './password-reset.css',
 })
+/** Handles password recovery requests and token-based password changes. */
 export class PasswordResetPage {
   private readonly api = inject(Api);
   private readonly route = inject(ActivatedRoute);
+  private readonly appearance = inject(Appearance);
+  readonly logoUrl = signal('/assets/branding/logo_portada.png');
   readonly token = this.route.snapshot.queryParamMap.get('token') ?? '';
   readonly busy = signal(false);
   readonly done = signal(false);
@@ -21,6 +25,8 @@ export class PasswordResetPage {
   email = '';
   password = '';
   confirmation = '';
+
+  constructor() { this.appearance.logo().subscribe({ next: logo => this.logoUrl.set(logo.url) }); }
 
   submit() {
     this.error.set('');

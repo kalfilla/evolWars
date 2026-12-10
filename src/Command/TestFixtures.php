@@ -2,7 +2,10 @@
 
 namespace App\Command;
 
-use App\Entity\{Membership, Squad, Team, User};
+use App\Feature\Teams\Entity\Membership;
+use App\Feature\Teams\Entity\Squad;
+use App\Feature\Teams\Entity\Team;
+use App\Feature\Users\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -14,6 +17,7 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 #[When(env: 'dev')]
 #[When(env: 'test')]
 #[AsCommand(name: 'evolwars:fixtures', description: 'Prepara las cuentas locales de prueba sin mostrar sus credenciales.')]
+/** Loads deterministic fixture records into a non-production environment. */
 final class TestFixtures extends Command
 {
     public function __construct(private EntityManagerInterface $em, private UserPasswordHasherInterface $hasher)

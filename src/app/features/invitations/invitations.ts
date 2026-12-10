@@ -3,6 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { Api, Id, Membership, Session, apiError } from '../../core/api';
 
+/** Lists the current user's invitations and submits accept or decline responses. */
 interface Invitation extends Membership { id: Id }
 
 @Component({

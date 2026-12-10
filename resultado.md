@@ -1,5 +1,23 @@
 # evolWars v3 · Implementation status
 
+## Latest implementation batch
+
+- evolStats opens with a permission-scoped Team/Squad overview and multi-select filters; the summary endpoint aggregates selected scopes once, includes totals and awards, and rejects scope IDs the caller cannot view.
+- Awards use copied legacy illustrations where they exist and local SVG artwork for the new awards. The shared `ew-all-grid` is compact and provides 10/20/50/100-row pagination with totals and page counts; API list responses enforce the same limits.
+- The shared searchable `ew-group-selector` is now used for event scope, squad Team filters/assignment, announcement recipients, and evolStats. It normalizes case and accents. SPA requests omit `ciai`; API text filters default to CIAI and allow explicit `ciai=false`.
+- Persistent event and record dialogs synchronize view/edit deep links and expose a shared copy-link action. Home notice, upcoming-event, and played-event panels have collapsible shared headings.
+- Event RSVP can be managed by authorized organizers. User administration now enforces a strict hierarchy: only actors above a target's level can edit that user, and only roles below the actor's level can be assigned. Users can still edit their own personal profile fields.
+- Profile style settings persist header background selection across browsers. Global admins can upload/select login logos and manage header backgrounds; image files live outside PostgreSQL under `EVOLWARS_CONTENT_DIR`, served through the static content route. The login and password-reset pages use the active logo endpoint.
+- Event date/time fields use native controls styled by the application's theme. The duplicate `@danielmoncada/angular-datetime-picker` dependency and its global styles/providers were removed.
+
+### Latest validation
+
+- `npm run build`: passed after the shared selector and date/time control changes.
+- PHPUnit on the disposable `evolwars_v3_test` PostgreSQL database: **17 tests, 457 assertions passed**; coverage includes overview aggregation and access checks, CIAI-default and opt-out filtering, pagination bounds/metadata, appearance assets, authentication, event results, notices, and user-level rules.
+- Doctrine mapping validation passed. Migrations were applied from a fresh `_test` schema; the branding migration was rolled down and up, and the final schema matched entity mappings.
+- `php -l` passed for each changed PHP file; `node --check` passed for both static serving scripts; `git diff --check` passed.
+- Browser/Playwright validation was unavailable in this run: the integrated browser tool returned `Unsupported dynamic tool namespace: null`, and no local Chromium/Playwright runtime was installed. Earlier Playwright evidence remains documented below.
+
 ## Architecture
 
 The active v3 application lives at the repository root. The Angular SPA is served on port 8080, with `/api/*` routed to the stateless Symfony REST API. Doctrine ORM and reversible Doctrine Migrations manage the new PostgreSQL schema. The historical v1 and v2 folders remain operational references on ports 8081 and 8082.

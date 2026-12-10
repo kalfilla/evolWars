@@ -18,4 +18,6 @@
 button[aria-pressed="true"] { box-shadow: inset 0 0 0 var(--border-width-strong) currentColor; }
 ew-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; line-height: 0; }
 .action-label { display: inline-flex; align-items: center; line-height: inherit; }
-.action-content ew-icon { margin: 0; }
+.action-content ew-icon { margin: 0; transform: translateY(1px); }
+.action-content.prominent { font-weight: 700; }
+:host(.prominent) :is(button, a) { font-weight: 700; }

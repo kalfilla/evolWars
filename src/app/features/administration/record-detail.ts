@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, NgForm } from '@angular/forms';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -16,35 +16,60 @@ import { RichContent } from '../../shared/content/rich-content';
 import { Observable, forkJoin } from 'rxjs';
 import { Api, Id, Session, apiError, sameId } from '../../core/api';
 import { delta } from '../../shared/data/delta';
+import { Router } from '@angular/router';
+import { entityQuery, entityUrl } from '../../shared/routing/deep-link';
+import { GroupOption, GroupSelector } from '../../shared/group-selector/group-selector';
 import { CatalogEntry } from '../masters/catalog';
 import { DateLabel, parseInstant, utcInstant } from '../../shared/date-time/date-utils';
 import { RecordItem, Resource, Value, fields, itemTitle, resourcePath } from './managed-record';
+import { Profile } from '../profile/profile';
 
+/** Read receipt and audit rows rendered in announcement record details. */
 interface CurrentRead { userId: Id; username: string; seenAt: string }
 interface ReadEntry { username: string; actor: string; action: string; occurredAt: string }
 
 @Component({
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDialogModule, MatCheckboxModule, MatTooltipModule, DateLabel, Icon, ActionButton, Dialog, ContentEditor, RichContent],
+  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDialogModule, MatCheckboxModule, MatTooltipModule, DateLabel, Icon, ActionButton, Dialog, ContentEditor, RichContent, GroupSelector, Profile],
   templateUrl: './record-detail.html',
   styleUrl: './record-detail.css',
 })
+/** Renders a record dialog and coordinates validation, save, permissions, and audit actions. */
 export class RecordDetail {
   private readonly api = inject(Api);
   private readonly ref = inject(MatDialogRef<RecordDetail>);
   private readonly destroy = inject(DestroyRef);
   private readonly session = inject(Session);
-  private readonly data = inject<{ resource: Resource; item?: RecordItem; parentId?: Id }>(MAT_DIALOG_DATA);
+  private readonly data = inject<{ resource: Resource; item?: RecordItem; parentId?: Id; readOnly?: boolean }>(MAT_DIALOG_DATA);
+  private readonly router = inject(Router);
   readonly resource = this.data.resource;
+  readonly readOnly = this.data.readOnly ?? false;
   readonly hasParent = this.data.parentId != null;
   readonly columns = fields[this.resource];
   readonly priorities = ['Muy importante', 'Importante', 'Aviso'];
+  readonly assignableRoles = computed(() => {
+    const rank: Record<string, number> = { member: 1, admin: 2, superadmin: 3 };
+    const actorRank = rank[this.session.user()?.globalRole ?? 'member'] ?? 0;
+    return [
+      ...(actorRank > rank.member ? [{ value: 'member', label: 'Miembro' }] : []),
+      ...(actorRank > rank.admin ? [{ value: 'admin', label: 'Administrador' }] : []),
+    ];
+  });
   readonly titleText = (item: RecordItem) => String(itemTitle(item));
   readonly item = signal(this.data.item);
   readonly itemTitle = itemTitle;
+  readonly shareUrl = computed(() => {
+    const item = this.item();
+    return item ? entityUrl(this.resource, item.id, itemTitle(item), this.readOnly ? 'view' : 'edit', item['teamId'] as Id | undefined) : null;
+  });
   readonly form = signal<Record<string, Value | undefined>>({});
   readonly catalog = signal<CatalogEntry[]>([]);
   readonly teams = signal<RecordItem[]>([]);
   readonly scopeChoices = signal<{ value: string; label: string }[]>([]);
+  readonly audienceOptions = computed<GroupOption[]>(() => [
+    ...(this.global() ? [{ value: 'global', label: 'Global · todos los usuarios' }] : []),
+    ...this.scopeChoices(),
+  ]);
+  readonly teamOptions = computed<GroupOption[]>(() => this.teams().map(team => ({ value: String(team.id), label: String(itemTitle(team)) })));
   readonly scopeSelection = signal('');
   readonly gameIds = signal<number[]>([]);
   readonly serverIds = signal<number[]>([]);
@@ -61,6 +86,7 @@ export class RecordDetail {
   protected newPassword = '';
   readonly membershipResource = this.resource === 'teams' || this.resource === 'squads';
   readonly global = this.session.canManageGlobal;
+  readonly teamSelection = computed(() => this.form()['teamId'] == null ? null : `${this.form()['teamId']}`);
   private changed = false;
   private baseline: Record<string, Value | undefined> = {};
 
@@ -128,6 +154,13 @@ export class RecordDetail {
   }
 
   canEdit() {
+    if (this.resource === 'users') {
+      const item = this.item();
+      if (!item) return this.global();
+      if (this.isSelf()) return true;
+      const rank: Record<string, number> = { member: 1, admin: 2, superadmin: 3 };
+      return this.global() && (rank[this.session.user()?.globalRole ?? 'member'] ?? 0) > (rank[String(item['globalRole'] ?? 'member')] ?? 0);
+    }
     if (this.global()) return true;
     const item = this.item();
     if (this.resource === 'announcements') {
@@ -148,6 +181,16 @@ export class RecordDetail {
     return !this.membershipResource && this.canEdit();
   }
 
+  editFromReadOnly() {
+    const item = this.item();
+    if (!item || !this.canEdit()) return;
+    const path = this.router.url.split('?')[0];
+    this.ref.close('edit');
+    const query = entityQuery(item.id, itemTitle(item), 'edit');
+    if (this.router.url.split('?')[0] === '/') query['recurso'] = this.resource;
+    void this.router.navigateByUrl(`${path}?${new URLSearchParams(query)}`, { replaceUrl: true });
+  }
+
   private ownsTeam(id: Id) {
     return this.session.user()?.memberships?.some(m => m.role === 'owner' && sameId(m.teamId, id)) ?? false;
   }
@@ -158,6 +201,10 @@ export class RecordDetail {
   setGames(value: number[]) { this.dirty.set(true); this.gameIds.set(value); }
   setServers(value: number[]) { this.dirty.set(true); this.serverIds.set(value); }
   setScope(value: string) { this.dirty.set(true); this.scopeSelection.set(value); }
+  setTeam(value: string | string[] | null) {
+    if (typeof value !== 'string' || !value) return;
+    this.setValue('teamId', Number(value));
+  }
   requestClose() {
     if (this.dirty() && !window.confirm('Hay cambios sin guardar. ¿Quieres descartarlos?')) return;
     this.close();

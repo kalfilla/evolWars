@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Entity\{PasswordReset, RefreshToken, User};
-use App\Security\GoogleIdentity;
+use App\Feature\Auth\Entity\PasswordReset;
+use App\Feature\Auth\Entity\RefreshToken;
+use App\Feature\Users\Entity\User;
+use App\Feature\Auth\Application\GoogleIdentity;
 use Doctrine\ORM\EntityManagerInterface;
 use Firebase\JWT\JWT;
 use Google\AccessToken\Verify;
@@ -162,7 +164,11 @@ final class ApiTest extends WebTestCase
 
         $key = bin2hex(random_bytes(5));
         $team2 = $this->call('POST', '/api/teams', 201, ['name' => $key], $root)['id'];
-        self::assertSame(1, $this->call('GET', "/api/teams?name=$key&sort=name&limit=1", 200, token: $root)['total']);
+        $teamPage = $this->call('GET', "/api/teams?name=$key&sort=name&limit=10", 200, token: $root);
+        self::assertSame(1, $teamPage['total']);
+        self::assertSame(1, $teamPage['pages']);
+        self::assertSame(10, $teamPage['limit']);
+        $this->call('GET', "/api/teams?name=$key&limit=1", 400, token: $root);
         $this->call('PATCH', "/api/teams/$team2", 200, ['name' => $key.'-editado'], $root);
         $squad2 = $this->call('POST', '/api/squads', 201, ['name' => $key, 'teamId' => $team2], $root)['id'];
         $this->call('PATCH', "/api/squads/$squad2", 200, ['name' => $key.'-escuadra'], $root);
@@ -204,7 +210,7 @@ final class ApiTest extends WebTestCase
         $third = $this->call('GET', '/api/events/'.$ids[2], 200, token: $root);
         self::assertSame('2027-03-29T19:30:00+00:00', $third['startsAt']);
         $this->call('POST', '/api/events/'.$ids[0].'/publish', 200, ['series' => true, 'lineup' => [$userId]], $root);
-        $query = http_build_query(['seriesId' => $event['seriesId'], 'type' => 'training', 'start' => '2027-03-24T00:00:00Z', 'limit' => 1]);
+        $query = http_build_query(['seriesId' => $event['seriesId'], 'type' => 'training', 'start' => '2027-03-24T00:00:00Z', 'limit' => 10]);
         self::assertSame(2, $this->call('GET', '/api/events?'.$query, 200, token: $member)['total']);
         $this->call('GET', '/api/events?start=2027-03-24T00:00:00', 400, token: $member);
         $ics = $this->call('GET', '/api/events/'.$ids[2].'/ics', 200, token: $member, json: false);
@@ -246,6 +252,7 @@ final class ApiTest extends WebTestCase
         $history = $this->call('GET', "$path/read-history?order=asc&userId=$userId", 200, token: $root);
         self::assertSame(['seen', 'dismissed', 'reset'], array_column($history['items'], 'action'));
         self::assertSame([$userId, $userId, $userId], array_column($history['items'], 'userId'));
+        self::assertSame(3, $this->call('GET', "$path/read-history?username=TEST_SQUAD_MEMBER", 200, token: $root)['total']);
         $this->call('DELETE', $path, 204, token: $root);
 
         $doc = $this->call('GET', '/api/doc.json', 200);
@@ -334,6 +341,8 @@ final class ApiTest extends WebTestCase
         $memberId = $this->call('GET', '/api/auth/me', 200, token: $member)['id'];
         $key = bin2hex(random_bytes(5));
         $catalog = $this->call('GET', '/api/catalog', 200, token: $owner);
+        self::assertNotEmpty($this->call('GET', '/api/appearance/assets?kind=background', 200, token: $owner));
+        self::assertStringContainsString('/assets/branding/', $this->call('GET', '/api/appearance/logo', 200)['url']);
         $game = array_values(array_filter($catalog, static fn ($row) => $row['kind'] === 'game' && $row['code'] === 'CS2'))[0];
         $wow = array_values(array_filter($catalog, static fn ($row) => $row['kind'] === 'game' && $row['code'] === 'WoW'))[0];
         $type = array_values(array_filter($catalog, static fn ($row) => $row['kind'] === 'event-type' && $row['parentId'] === $game['parentId']))[0];
@@ -388,8 +397,10 @@ final class ApiTest extends WebTestCase
         $this->call('PATCH', "/api/users/$ownerId", 200, ['settings' => ['theme' => 'light']], $owner);
         $this->call('PATCH', "/api/users/$ownerId", 200, ['settings' => ['density' => 'compact']], $owner);
         self::assertSame(['theme' => 'light', 'density' => 'compact'], $this->login('team_owner')['user']['settings']);
-        $search = $this->call('GET', '/api/users?search=TEST_SQUAD_MEMBER&ciai=true', 200, token: $owner);
+        $search = $this->call('GET', '/api/users?search=TEST_SQUAD_MEMBER', 200, token: $owner);
         self::assertContains($memberId, array_column($search['items'], 'id'));
+        $sensitiveSearch = $this->call('GET', '/api/users?search=TEST_SQUAD_MEMBER&ciai=false', 200, token: $owner);
+        self::assertNotContains($memberId, array_column($sensitiveSearch['items'], 'id'));
     }
 
     public function testProfileProtectsPersonalDataPasswordAndLevel(): void
@@ -424,7 +435,8 @@ final class ApiTest extends WebTestCase
         $this->call('POST', '/api/auth/refresh', 401, ['refreshToken' => $session['refreshToken']]);
         $newSession = $this->call('POST', '/api/auth/login', 200, ['username' => $username, 'password' => $nextPassword]);
         self::assertSame('1996-02-29', $newSession['user']['birthDate']);
-        $this->call('PATCH', $path, 200, ['globalRole' => 'admin'], $admin);
+        $this->call('PATCH', $path, 403, ['globalRole' => 'admin'], $admin);
+        $this->call('PATCH', $path, 200, ['globalRole' => 'admin'], $root);
     }
 
     public function testChangelogReturnsPublicVersionAndMarkdown(): void
@@ -503,6 +515,12 @@ final class ApiTest extends WebTestCase
         self::assertEqualsWithDelta(25 / 30, $stats['ranking'][0]['kpr'], 0.00001);
         self::assertSame(6, $stats['sides']['CT']['roundsWon']);
         self::assertSame(10, $stats['sides']['TT']['roundsWon']);
+        $overview = $this->call('GET', "/api/stats/overview?teamIds=$teamId&squadIds=&mode=pcw", 200, token: $root);
+        self::assertSame('overview', $overview['scope']);
+        self::assertSame(1, $overview['played']);
+        self::assertSame(25, $overview['frags']);
+        self::assertSame(0, $this->call('GET', '/api/stats/overview?teamIds=&squadIds=', 200, token: $root)['played']);
+        $this->call('GET', "/api/stats/overview?teamIds=$teamId&squadIds=", 403, token: $outsider);
         $this->call('GET', "/api/stats/teams/$teamId?mode=pcw", 403, token: $outsider);
         $this->call('POST', '/api/catalog/batch', 400, ['entries' => [
             ['kind' => 'server', 'name' => $key], ['kind' => 'map', 'name' => 'Invalid', 'parentId' => null],

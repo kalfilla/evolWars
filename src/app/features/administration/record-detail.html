@@ -1,18 +1,19 @@
 <ew-dialog [title]="item() ? titleText(item()!) : 'Nuevo registro'"
-  [variant]="resource === 'announcements' ? 'notice-tone notice-title' : ''" [showFooter]="true" (close)="requestClose()">
+  [variant]="resource === 'announcements' ? 'notice-tone notice-title' : ''" [shareUrl]="shareUrl()" [showFooter]="true" (close)="requestClose()">
   <ng-container dialog-header-actions>
+  @if (readOnly && canEdit()) { <ew-action-button icon="edit" label="Editar" tooltip="Editar" (activate)="editFromReadOnly()" /> }
   @if (item() && canDelete()) {
     <ew-action-button icon="delete" label="Eliminar" tooltip="Eliminar" [disabled]="busy()" (activate)="confirmDelete.set(true)" />
   }
-  @if (resource === 'users' && item() && canEdit() && !item()?.['googleSubject']) {
-    <ew-action-button icon="key" label="Cambiar contraseña" tooltip="Cambiar contraseña" (activate)="passwordOpen.update(open => !open)" />
-  }
   </ng-container>
 <ng-container dialog-content>
-  @if (canEdit()) {
+  @if (canEdit() && !readOnly) {
+    @if (resource === 'users') {
+      <ew-profile-editor [userId]="item()?.id ?? null" [adminMode]="!isSelf()" (saved)="close()" />
+    } @else {
     <form class="stack" #formRef="ngForm" (ngSubmit)="save(formRef)">
       <section class="form-section" aria-labelledby="record-fields-heading">
-        <h3 id="record-fields-heading">{{resource === 'users' ? 'Cuenta y acceso' : resource === 'announcements' ? 'Contenido del aviso' : 'Datos principales'}}</h3>
+        <h3 id="record-fields-heading">{{resource === 'announcements' ? 'Contenido del aviso' : 'Datos principales'}}</h3>
         <div class="fields">
         @for (field of columns; track field.key) {
           @if (field.key === 'body' && form()['contentType'] === 'rich') {
@@ -23,13 +24,12 @@
           } @else if (field.type === 'role') {
             <mat-form-field><mat-label>{{field.label}}</mat-label>
               <mat-select [name]="field.key" [ngModel]="form()[field.key]" (ngModelChange)="setValue(field.key, $event)">
-                <mat-option value="member">Miembro</mat-option><mat-option value="admin">Administrador</mat-option><mat-option value="superadmin">Superadministrador</mat-option>
+                @for (role of assignableRoles(); track role.value) { <mat-option [value]="role.value">{{role.label}}</mat-option> }
               </mat-select>
             </mat-form-field>
           } @else if (field.key === 'teamId') {
-            <mat-form-field><mat-label>Team</mat-label><mat-select name="teamId" [ngModel]="form()['teamId']" (ngModelChange)="setValue('teamId', $event)" [disabled]="!!item()" required>
-              @for (team of teams(); track team.id) { <mat-option [value]="team.id">{{itemTitle(team)}}</mat-option> }
-            </mat-select></mat-form-field>
+            <ew-group-selector label="Team" [options]="teamOptions()" [value]="teamSelection()"
+              [disabled]="!!item()" (selectionChange)="setTeam($event)" />
           } @else if (field.type === 'priority') {
             <mat-form-field><mat-label>{{field.label}}</mat-label><mat-select [name]="field.key" [ngModel]="form()[field.key]" (ngModelChange)="setValue(field.key, $event)" required>
               @for (entry of catalog(); track entry.id) { @if (entry.kind === 'priority') { <mat-option [value]="entry.id">{{entry.name}}</mat-option> } }
@@ -54,17 +54,6 @@
           }
         }
         </div>
-        @if (resource === 'users' && passwordOpen() && item()) {
-          <section class="form-section"><h3>Cambiar contraseña</h3>
-            <div class="fields">
-              @if (isSelf()) { <mat-form-field><mat-label>Contraseña actual</mat-label><input matInput name="currentPassword" type="password" [(ngModel)]="currentPassword" [ngModelOptions]="{standalone: true}" autocomplete="current-password"></mat-form-field> }
-              <mat-form-field><mat-label>Nueva contraseña (mínimo 12 caracteres)</mat-label><input matInput name="newPassword" type="password" [(ngModel)]="newPassword" [ngModelOptions]="{standalone: true}" autocomplete="new-password"></mat-form-field>
-            </div>
-            <div class="row"><ew-action-button icon="check" label="Guardar contraseña" text="Guardar contraseña" appearance="filled" tone="success" type="button" [disabled]="passwordBusy() || newPassword.length < 12 || (isSelf() && !currentPassword)" (activate)="changePassword()" />
-              <ew-action-button icon="close" label="Cancelar cambio de contraseña" text="Cancelar" type="button" (activate)="passwordOpen.set(false)" /></div>
-            @if (passwordError()) { <p class="error" role="alert">{{passwordError()}}</p> }
-          </section>
-        }
       </section>
       @if (resource === 'teams') {
         <section class="form-section" aria-labelledby="team-games-heading">
@@ -89,18 +78,16 @@
       @if (resource === 'announcements') {
         <section class="form-section" aria-labelledby="audience-heading">
         <h3 id="audience-heading">Destinatarios</h3>
-        <mat-form-field><mat-label>Destinatarios</mat-label>
-          <mat-select name="audience" [ngModel]="scopeSelection()" (ngModelChange)="setScope($event)" [required]="!global()">
-            @if (global()) { <mat-option value="global">Global · todos los usuarios</mat-option> }
-            @for (scope of scopeChoices(); track scope.value) { <mat-option [value]="scope.value">{{scope.label}}</mat-option> }
-          </mat-select>
-        </mat-form-field>
+        <ew-group-selector label="Destinatarios" [options]="audienceOptions()" [value]="scopeSelection()"
+          [searchable]="true"
+          (selectionChange)="setScope($any($event))" />
         </section>
       }
       <div class="row form-actions">
         <ew-action-button icon="check" label="Guardar" text="Guardar" appearance="filled" tone="success" [disabled]="busy() || formRef.invalid" type="submit" />
       </div>
     </form>
+    }
     @if (confirmDelete()) {
       <div class="row"><p>¿Eliminar este registro?</p>
         <ew-action-button icon="delete" label="Confirmar eliminación" text="Confirmar eliminación" appearance="filled" tone="danger" [disabled]="busy()" (activate)="remove()" />

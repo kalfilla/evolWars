@@ -1,0 +1,14 @@
+<nav class="grid-paginator" aria-label="Paginación">
+  <span class="grid-total">{{total()}} registros · {{pages()}} páginas</span>
+  <div class="page-controls">
+    <ew-action-button icon="left" label="Página anterior" tooltip="Página anterior" [disabled]="page() <= 1" (activate)="changePage(page() - 1)" />
+    <span class="page-label">Página {{page()}} de {{pages()}}</span>
+    <ew-action-button icon="right" label="Página siguiente" tooltip="Página siguiente" [disabled]="page() >= pages()" (activate)="changePage(page() + 1)" />
+  </div>
+  <mat-form-field subscriptSizing="dynamic" class="page-size">
+    <mat-label>Filas</mat-label>
+    <mat-select [ngModel]="limit()" (ngModelChange)="changeLimit($event)">
+      @for (size of sizes; track size) { <mat-option [value]="size">{{size}}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+</nav>

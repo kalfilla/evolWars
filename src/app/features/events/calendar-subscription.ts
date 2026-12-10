@@ -13,6 +13,7 @@ import { Api, apiError } from '../../core/api';
   templateUrl: './calendar-subscription.html',
   styleUrl: './calendar-subscription.css',
 })
+/** Shows the authenticated calendar feed URL and subscription instructions. */
 export class CalendarSubscription {
   readonly url = signal('');
   readonly error = signal('');

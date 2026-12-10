@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { marked } from 'marked';
 
+/** Renders release notes and opens the complete version history. */
 export interface Changelog {
   version: string;
   markdown: string;

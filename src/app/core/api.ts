@@ -5,25 +5,40 @@ import { Observable, catchError, finalize, map, of, shareReplay, switchMap, tap,
 
 export type Id = string | number;
 export type Role = 'member' | 'war-arranger' | 'admin' | 'owner' | 'superadmin';
+/** A user's role assignment within an optional Team or Squad scope. */
 export interface Membership { teamId?: Id | null; squadId?: Id | null; role: Role }
 export interface UserSettings {
   theme?: 'light' | 'dark';
   density?: 'compact' | 'standard' | 'comfortable';
   eventsView?: 'list' | 'calendar';
+  headerBackgroundId?: number | null;
+  headerTextColor?: 'green' | 'yellow' | 'black';
 }
+export interface AppearanceAsset { id: number; kind: 'background' | 'logo'; name: string; url: string; active: boolean }
 export interface User {
   id: Id;
   username: string;
   globalRole: Role;
+  active?: boolean;
   displayName?: string;
   email?: string;
+  emailVerified?: boolean;
   memberships?: Membership[];
   avatar?: string | null;
   firstName?: string | null;
   lastName?: string | null;
+  secondSurname?: string | null;
   birthDate?: string | null;
   address?: string | null;
   province?: string | null;
+  countryId?: number | null;
+  provinceId?: number | null;
+  localityId?: number | null;
+  postalCode?: string | null;
+  countryName?: string | null;
+  provinceName?: string | null;
+  localityName?: string | null;
+  gameAccounts?: GameAccount[];
   phone?: string | null;
   website?: string | null;
   steamId?: string | null;
@@ -31,10 +46,21 @@ export interface User {
   hasPassword?: boolean;
   settings?: UserSettings;
 }
+export interface GameAccount {
+  gameId: number;
+  gameName?: string;
+  firstLabel: string;
+  firstValue?: string | null;
+  secondLabel: string;
+  secondValue?: string | null;
+  thirdLabel?: string | null;
+  thirdValue?: string | null;
+}
 interface Credentials { accessToken: string; refreshToken?: string; user: User }
-export interface Page<T> { items: T[]; total: number }
+export interface Page<T> { items: T[]; page: number; limit: number; total: number; pages: number }
 
 @Injectable({ providedIn: 'root' })
+/** Typed HTTP client for the Symfony API, including shared pagination and download helpers. */
 export class Api {
   private readonly http = inject(HttpClient);
 
@@ -43,9 +69,11 @@ export class Api {
   }
 
   list<T>(path: string, query: Record<string, string | number> = {}) {
-    const caseInsensitive = /^(users|teams|squads|announcements|events)$/.test(path);
-    return this.get<Page<T> | T[]>(path, caseInsensitive ? { ciai: 'true', ...query } : query).pipe(
-      map(data => Array.isArray(data) ? { items: data, total: data.length } : data),
+    // The API defaults to CIAI; the SPA deliberately never sends a ciai parameter.
+    return this.get<Page<T> | T[]>(path, query).pipe(
+      map(data => Array.isArray(data) ? {
+        items: data, page: 1, limit: data.length || 10, total: data.length, pages: data.length ? 1 : 0,
+      } : data),
     );
   }
 
@@ -69,6 +97,7 @@ export class Api {
 }
 
 @Injectable({ providedIn: 'root' })
+/** Restores and maintains the current authenticated user and token lifecycle. */
 export class Session {
   private readonly api = inject(Api);
   private readonly router = inject(Router);

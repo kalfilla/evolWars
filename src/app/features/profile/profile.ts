@@ -1,5 +1,5 @@
 import { ActionButton } from '../../shared/action-button/action-button';
-import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,56 +7,147 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { Preferences } from '../../core/preferences';
 import { MatInputModule } from '@angular/material/input';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { finalize } from 'rxjs';
-import { Api, Session, User, apiError } from '../../core/api';
+import { Api, Id, Session, User, UserSettings, apiError } from '../../core/api';
 import { delta } from '../../shared/data/delta';
 import { Icon } from '../../shared/icon/icon';
+import { Appearance } from '../../core/appearance';
+import { AppearanceAsset } from '../../core/api';
+import { CatalogEntry } from '../masters/catalog';
 
 @Component({
-  imports: [ActionButton, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, RouterLink, Icon],
+  selector: 'ew-profile-editor',
+  imports: [ActionButton, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatCheckboxModule, RouterLink, Icon],
   templateUrl: './profile.html',
   styleUrl: './profile.css',
 })
+/** Edits account details, avatar, density, theme, and header appearance preferences. */
 export class Profile {
   private readonly session = inject(Session);
   private readonly api = inject(Api);
+  private readonly appearance = inject(Appearance);
   readonly preferences = inject(Preferences);
   private readonly preview = viewChild.required<ElementRef<HTMLCanvasElement>>('preview');
   private image: HTMLImageElement | null = null;
   private avatarChanged = false;
   drag: { clientX: number; clientY: number; x: number; y: number } | null = null;
-  protected readonly user = this.session.user()!;
-  protected readonly hasPassword = () => this.session.user()?.hasPassword ?? false;
-  protected readonly canEditLevel = this.session.canManageGlobal;
-  protected readonly roles = computed(() => this.session.isSuperadmin()
-    ? ['member', 'admin', 'superadmin'] as const
-    : ['member', 'admin'] as const);
-  readonly avatar = signal(this.user.avatar ?? null);
+  readonly userId = input<Id | null>(null);
+  readonly adminMode = input(false);
+  readonly saved = output<User>();
+  protected user: User | null = this.session.user();
+  protected readonly hasPassword = () => this.user?.hasPassword ?? false;
+  readonly avatar = signal(this.user?.avatar ?? null);
   readonly message = signal('');
   readonly busy = signal(false);
   readonly loading = signal(false);
   readonly editing = signal(false);
-  protected displayName = this.user.displayName ?? '';
-  protected email = this.user.email ?? '';
-  protected details = {
-    firstName: this.user.firstName ?? '',
-    lastName: this.user.lastName ?? '',
-    birthDate: this.user.birthDate ?? '',
-    address: this.user.address ?? '',
-    province: this.user.province ?? '',
-    phone: this.user.phone ?? '',
-    website: this.user.website ?? '',
-    steamId: this.user.steamId ?? '',
-    description: this.user.description ?? '',
-  };
-  private baseline = { displayName: this.displayName, email: this.email, ...this.details };
-  protected level = this.user.globalRole;
+  readonly profileTab = signal<'profile' | 'style'>('profile');
+  readonly backgrounds = signal<AppearanceAsset[]>([]);
+  readonly catalogs = signal<CatalogEntry[]>([]);
+  readonly selectedBackgroundId = signal<number | null>(this.user?.settings?.headerBackgroundId ?? null);
+  protected displayName = this.user?.displayName ?? '';
+  protected username = this.user?.username ?? '';
+  protected email = this.user?.email ?? '';
+  protected details = this.detailsFor(this.user);
+  protected gameAccounts = [...(this.user?.gameAccounts ?? [])];
+  protected globalRole = this.user?.globalRole ?? 'member';
+  protected active = true;
+  protected emailVerified = this.user?.emailVerified ?? false;
+  protected settings: UserSettings = this.user?.settings ?? {};
+  private baseline: Record<string, unknown> = this.profilePayload();
   protected currentPassword = '';
   protected password = '';
   protected passwordConfirmation = '';
   zoom = 1;
   x = .5;
   y = .5;
+
+  constructor() {
+    this.appearance.assets('background').subscribe({ next: assets => this.backgrounds.set(assets) });
+    this.api.all<CatalogEntry>('catalog').subscribe({ next: entries => this.catalogs.set(entries) });
+    if (this.adminMode() && this.userId() != null) {
+      this.api.get<User>('users/' + encodeURIComponent(this.userId()!)).subscribe({
+        next: user => this.loadUser(user),
+        error: error => this.message.set(apiError(error)),
+      });
+    } else if (this.adminMode() && this.userId() == null) {
+      this.user = null;
+      this.displayName = this.email = '';
+      this.details = this.detailsFor(null);
+      this.gameAccounts = [];
+      this.baseline = {};
+    }
+  }
+
+  private detailsFor(user: User | null) {
+    return {
+      firstName: user?.firstName ?? '', lastName: user?.lastName ?? '', secondSurname: user?.secondSurname ?? '',
+      birthDate: user?.birthDate ?? '', address: user?.address ?? '', province: user?.province ?? '',
+      countryId: user?.countryId ?? null, provinceId: user?.provinceId ?? null, localityId: user?.localityId ?? null,
+      postalCode: user?.postalCode ?? '', phone: user?.phone ?? '', website: user?.website ?? '',
+      steamId: user?.steamId ?? '', description: user?.description ?? '',
+    };
+  }
+
+  private profilePayload() {
+    return {
+      displayName: this.displayName, email: this.email, ...this.details,
+      gameAccounts: this.gameAccounts.map(({ gameId, firstLabel, firstValue, secondLabel, secondValue, thirdLabel, thirdValue }) => ({
+        gameId, firstLabel, firstValue: firstValue ?? null, secondLabel, secondValue: secondValue ?? null,
+        thirdLabel: thirdLabel ?? null, thirdValue: thirdValue ?? null,
+      })),
+      ...(this.adminMode() ? { settings: this.settings } : {}),
+      ...(this.adminMode() ? { username: this.username, globalRole: this.globalRole, active: this.active, emailVerified: this.emailVerified } : {}),
+    };
+  }
+
+  private loadUser(user: User) {
+    this.user = user;
+    this.displayName = user.displayName ?? '';
+    this.username = user.username;
+    this.email = user.email ?? '';
+    this.details = this.detailsFor(user);
+    this.gameAccounts = [...(user.gameAccounts ?? [])];
+    this.globalRole = user.globalRole;
+    this.active = user.active ?? true;
+    this.emailVerified = user.emailVerified ?? false;
+    this.avatar.set(user.avatar ?? null);
+    this.settings = user.settings ?? {};
+    this.selectedBackgroundId.set(this.settings.headerBackgroundId ?? null);
+    this.baseline = this.profilePayload();
+  }
+
+  provinces() { return this.catalogs().filter(entry => entry.kind === 'province' && entry.parentId === this.details.countryId); }
+  localities() { return this.catalogs().filter(entry => entry.kind === 'locality' && entry.parentId === this.details.provinceId); }
+  games() { return this.catalogs().filter(entry => entry.kind === 'game'); }
+  addGameAccount() { this.gameAccounts = [...this.gameAccounts, { gameId: 0, firstLabel: 'Cuenta', secondLabel: 'Identificador' }]; }
+  removeGameAccount(index: number) { this.gameAccounts = this.gameAccounts.filter((_, itemIndex) => itemIndex !== index); }
+  changeCountry(countryId: number | null) { this.details.countryId = countryId; this.details.provinceId = null; this.details.localityId = null; }
+  changeProvince(provinceId: number | null) { this.details.provinceId = provinceId; this.details.localityId = null; }
+
+  userSetting<K extends keyof UserSettings>(key: K): UserSettings[K] {
+    if (this.adminMode()) return this.settings[key];
+    const value = key === 'theme' ? this.preferences.theme()
+      : key === 'density' ? this.preferences.density()
+        : key === 'headerTextColor' ? this.preferences.headerTextColor()
+          : key === 'headerBackgroundId' ? this.selectedBackgroundId() : undefined;
+    return value as UserSettings[K];
+  }
+
+  setUserSetting<K extends keyof UserSettings>(key: K, value: UserSettings[K]) {
+    if (this.adminMode()) {
+      this.settings = { ...this.settings, [key]: value };
+      if (key === 'headerBackgroundId') this.selectedBackgroundId.set(value as number | null);
+      return;
+    }
+    this.preferences.update({ [key]: value });
+  }
+
+  setBackground(id: number | null) {
+    this.selectedBackgroundId.set(id);
+    this.setUserSetting('headerBackgroundId', id);
+  }
 
   async choose(event: Event) {
     const input = event.target as HTMLInputElement;
@@ -138,25 +229,31 @@ export class Profile {
       return;
     }
     const avatar = this.editing() ? this.preview().nativeElement.toDataURL('image/jpeg', .88) : this.avatar();
-    const update = {
-      ...delta(this.baseline, { displayName: this.displayName, email: this.email, ...this.details }),
-      ...((this.avatarChanged || this.editing()) && avatar !== (this.session.user()?.avatar ?? null) ? { avatar } : {}),
-      ...(this.password ? { password: this.password, ...(this.session.user()?.hasPassword ? { currentPassword: this.currentPassword } : {}) } : {}),
-      ...(this.canEditLevel() && this.level !== this.session.user()?.globalRole ? { globalRole: this.level } : {}),
+    const update = this.adminMode() && this.userId() == null ? this.profilePayload() : delta(this.baseline, this.profilePayload());
+    const currentAvatar = this.user?.avatar ?? null;
+    const payload = {
+      ...update,
+      ...((this.avatarChanged || this.editing()) && avatar !== currentAvatar ? { avatar } : {}),
+      ...(this.password ? { password: this.password, ...(this.user?.hasPassword && !this.adminMode() ? { currentPassword: this.currentPassword } : {}) } : {}),
     };
-    if (!Object.keys(update).length) return;
+    if (!Object.keys(payload).length) return;
     this.busy.set(true);
     this.message.set('');
-    this.api.send<User>('PATCH', 'users/' + encodeURIComponent(this.session.user()!.id), update)
+    const method = this.adminMode() && this.userId() == null ? 'POST' : 'PATCH';
+    const targetId = this.userId();
+    const path = this.adminMode() ? 'users' + (targetId == null ? '' : '/' + encodeURIComponent(targetId))
+      : 'users/' + encodeURIComponent(this.session.user()!.id);
+    this.api.send<User>(method, path, payload)
       .pipe(finalize(() => this.busy.set(false))).subscribe({
         next: user => {
-          this.session.user.update(current => ({ ...current, ...user }));
-          this.baseline = { displayName: this.displayName, email: this.email, ...this.details };
+          if (!this.adminMode()) this.session.user.update(current => ({ ...current, ...user }));
+          this.loadUser(user);
           this.avatar.set(user.avatar ?? null);
           this.avatarChanged = false;
           this.currentPassword = this.password = this.passwordConfirmation = '';
           this.editing.set(false);
           this.message.set('Perfil guardado.');
+          this.saved.emit(user);
         },
         error: error => this.message.set(apiError(error)),
       });

@@ -7,6 +7,7 @@ import { marked } from 'marked';
   templateUrl: './rich-content.html',
   styleUrl: './rich-content.css',
 })
+/** Shared rich content component and behavior used across the SPA. */
 export class RichContent {
   readonly content = input('');
   readonly format = input<'markdown' | 'html'>('markdown');

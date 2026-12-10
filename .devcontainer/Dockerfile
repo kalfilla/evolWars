@@ -51,6 +51,8 @@ COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 RUN useradd -m -s /bin/bash vscode \
   && echo 'vscode ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/vscode \
   && chmod 0440 /etc/sudoers.d/vscode \
+  && mkdir -p /home/vscode/.vscode-server \
+  && chown -R vscode:vscode /home/vscode/.vscode-server \
   && mkdir -p /workspaces/evolWars \
   && chown -R vscode:vscode /workspaces/evolWars
 

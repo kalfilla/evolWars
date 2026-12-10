@@ -2,8 +2,8 @@
 
 namespace App\Command;
 
-use App\Domain\Input;
-use App\Entity\User;
+use App\Core\Api\Input;
+use App\Feature\Users\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -13,6 +13,7 @@ use Symfony\Component\Console\Question\Question;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[AsCommand(name: 'evolwars:create-admin', description: 'Crea una cuenta de superadministración.')]
+/** Creates the initial global administrator account interactively. */
 final class CreateAdmin extends Command
 {
     public function __construct(private EntityManagerInterface $em, private UserPasswordHasherInterface $hasher)

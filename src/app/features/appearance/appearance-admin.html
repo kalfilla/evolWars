@@ -1,0 +1,18 @@
+<section class="stack">
+  <h1>Fondos y logos</h1>
+  <form class="panel row upload-form" (ngSubmit)="save()">
+    <mat-form-field><mat-label>Nombre</mat-label><input matInput name="name" [(ngModel)]="name" maxlength="120" required></mat-form-field>
+    <mat-form-field><mat-label>Tipo de recurso</mat-label><mat-select name="kind" [(ngModel)]="kind"><mat-option value="background">Fondo del header</mat-option><mat-option value="logo">Logo de portada</mat-option></mat-select></mat-form-field>
+    <label class="file-field">Imagen <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" (change)="choose($event)" required></label>
+    <ew-action-button icon="image" label="Subir recurso" text="Subir" appearance="filled" type="submit" [disabled]="busy() || !name.trim() || !file" />
+  </form>
+  @if (error()) { <p class="error" role="alert">{{error()}}</p> }
+  <ew-all-grid label="Recursos de apariencia" [rows]="assets()" [headers]="headers" [cells]="cellTemplate()" [actions]="actionTemplate()" [identify]="identify" />
+</section>
+
+<ng-template #gridCells let-asset>
+  <td><img class="asset-preview" [src]="asset.url" [alt]="asset.name"></td><td>{{asset.name}}</td><td>{{kindLabel(asset.kind)}}</td><td>{{asset.active ? 'Activo' : '—'}}</td>
+</ng-template>
+<ng-template #gridActions let-asset>
+  @if (asset.kind === 'logo') { <ew-action-button icon="check" label="Activar logo" tooltip="Activar como logo de portada" [disabled]="asset.active" (activate)="activate(asset)" /> }
+</ng-template>

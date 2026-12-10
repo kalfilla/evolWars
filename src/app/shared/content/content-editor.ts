@@ -8,6 +8,7 @@ import { ActionButton } from '../action-button/action-button';
   templateUrl: './content-editor.html',
   styleUrl: './content-editor.css',
 })
+/** Shared content editor component and behavior used across the SPA. */
 export class ContentEditor {
   readonly value = input('');
   readonly format = input<'markdown' | 'html'>('markdown');

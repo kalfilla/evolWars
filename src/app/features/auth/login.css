@@ -6,3 +6,4 @@
 .login form { margin-top: var(--space-6); gap: var(--space-2-5); }
 .google-button { margin-top: var(--space-4); }
 .login > a { color: var(--accent); }
+.auth-logo { display: block; width: min(18rem, 80%); max-height: 7rem; object-fit: contain; margin: 0 auto var(--space-3); }

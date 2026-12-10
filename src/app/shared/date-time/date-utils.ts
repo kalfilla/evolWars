@@ -3,6 +3,7 @@ import { NativeDateAdapter } from '@angular/material/core';
 
 const dateTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 
+/** Parses an ISO date-time value and normalizes it to a UTC instant. */
 export function parseInstant(value: string) {
   return dateTime.test(value) ? new Date(value) : new Date(NaN);
 }

@@ -3,59 +3,27 @@
   @if (home) {
     <ew-invitations />
     <section class="home-notices stack" aria-labelledby="home-notices">
-      <div class="row spread"><h2 id="home-notices">Avisos</h2><div class="row">
-        <ew-action-button [icon]="noticesExpanded() ? 'collapse' : 'expand'" [label]="noticesExpanded() ? 'Ocultar avisos' : 'Mostrar avisos'"
-          [tooltip]="noticesExpanded() ? 'Ocultar avisos' : 'Mostrar avisos'" [pressed]="noticesExpanded()"
-          (activate)="noticesExpanded.update(value => !value)" />
-        <ew-action-button icon="notices" label="Ver avisos" text="Ver avisos" appearance="filled" routerLink="/announcements" />
-      </div></div>
-      <ew-notices [collapsed]="!noticesExpanded()" />
+      <div class="row spread"><ew-section-heading id="home-notices" title="Avisos" [expanded]="noticesExpanded()" (toggle)="noticesExpanded.update(value => !value)" /><ew-action-button icon="notices" label="Ver avisos" text="Ver avisos" appearance="filled" routerLink="/announcements" /></div>
+      @if (noticesExpanded()) { <ew-notices (openRecord)="openNotice($event)" /> }
     </section>
   }
   <section class="stack" aria-labelledby="events-heading">
     <div class="row spread">
-      <h2 id="events-heading">{{view() === 'list' ? 'Próximos encuentros' : 'Calendario de eventos'}}</h2>
+      <ew-section-heading id="events-heading" [title]="view() === 'list' ? 'Próximos encuentros' : 'Calendario de eventos'" [expanded]="upcomingExpanded()" (toggle)="upcomingExpanded.update(value => !value)" />
       <div class="row" role="group" aria-label="Vista de eventos">
         <ew-action-button icon="list" label="Listado" tooltip="Listado" [pressed]="view() === 'list'" (activate)="changeView('list')" />
         <ew-action-button icon="events" label="Calendario" tooltip="Calendario" [pressed]="view() === 'calendar'" (activate)="changeView('calendar')" />
         @if (session.mayOrganize()) { <ew-action-button icon="addRecord" label="Nuevo evento" tooltip="Nuevo evento" text="New" appearance="filled" (activate)="create()" /> }
       </div>
     </div>
-    @if (view() === 'list') {
-      <mat-form-field class="event-group-control"><mat-label>Agrupar por</mat-label>
-        <mat-select multiple [value]="groupBy()" (selectionChange)="groupBy.set($event.value)">
-          <mat-option value="day">Día</mat-option>
-          <mat-option value="game">Juego</mat-option><mat-option value="team">Team</mat-option><mat-option value="squad">Squad</mat-option>
-        </mat-select>
-      </mat-form-field>
+    @if (upcomingExpanded() && view() === 'list') {
+      <ng-container [ngTemplateOutlet]="eventGrouping" />
       @if (upcoming(); as data) {
-        <ew-event-table [items]="data.items" [groupBy]="groupBy()" (select)="detail($event)" />
-        @if (page() > 1 || data.total > limit) {
-          <div class="row">
-            <ew-action-button icon="left" label="Anterior" tooltip="Anterior" [disabled]="page() === 1" (activate)="page.update(previous)" />
-            <span>Página {{page()}}</span>
-            <ew-action-button icon="right" label="Siguiente" tooltip="Siguiente" [disabled]="page() * limit >= data.total" (activate)="page.update(next)" />
-          </div>
-        }
+        <ew-event-table [items]="data.items" [groupBy]="groupBy()" [page]="page()" [limit]="limit()" [total]="data.total" [anchorId]="'events-heading'"
+          (pageChange)="setUpcomingPage($event)" (limitChange)="setLimit($event)" (select)="detail($event)" />
       } @else if (error()) { <p class="error" role="alert">{{error()}}</p><ew-action-button icon="reset" label="Reintentar" text="Reintentar" (activate)="reload()" /> }
       @else { <p role="status">Cargando próximos encuentros…</p> }
-      <details [open]="historyOpen()" (toggle)="toggleHistory($event)">
-        <summary>Mostrar los partidos jugados</summary>
-        @if (historyOpen()) {
-          @if (history(); as data) {
-            <ew-event-table [items]="data.items" [upcoming]="false" [groupBy]="groupBy()" (select)="detail($event)" />
-            @if (pastPage() > 1 || data.total > limit) {
-              <div class="row">
-                <ew-action-button icon="left" label="Anterior" tooltip="Anterior" [disabled]="pastPage() === 1" (activate)="pastPage.update(previous)" />
-                <span>Página {{pastPage()}}</span>
-                <ew-action-button icon="right" label="Siguiente" tooltip="Siguiente" [disabled]="pastPage() * limit >= data.total" (activate)="pastPage.update(next)" />
-              </div>
-            }
-          } @else if (historyError()) { <p class="error" role="alert">{{historyError()}}</p> }
-          @else { <p role="status">Cargando resultados…</p> }
-        }
-      </details>
-    } @else {
+    } @else if (upcomingExpanded()) {
       <div class="row" role="group" aria-label="Calendario externo">
         <ew-action-button icon="link" label="Suscribir calendario" tooltip="Suscribir calendario" (activate)="subscribe()" />
         @if (selectedLinks(); as links) {
@@ -71,4 +39,27 @@
       <full-calendar [options]="options" />
     }
   </section>
+  @if (view() === 'list') {
+    <section id="played-matches-heading" class="played-matches stack">
+      <ew-section-heading title="Partidos jugados" [expanded]="historyExpanded()" (toggle)="historyExpanded.update(value => !value)" />
+      @if (historyExpanded()) {
+        <ng-container [ngTemplateOutlet]="eventGrouping" />
+        @if (history(); as data) {
+          <ew-event-table [items]="data.items" [upcoming]="false" [groupBy]="groupBy()" [page]="pastPage()" [limit]="limit()" [total]="data.total" [anchorId]="'played-matches-heading'"
+            (pageChange)="setHistoryPage($event)" (limitChange)="setLimit($event)" (select)="detail($event)" />
+        } @else if (historyError()) { <p class="error" role="alert">{{historyError()}}</p> }
+        @else { <p role="status">Cargando resultados…</p> }
+      }
+    </section>
+  }
+  <ng-template #eventGrouping>
+    <mat-form-field class="event-group-control"><mat-label>Agrupar por</mat-label>
+      <mat-select multiple [value]="groupBy()" (selectionChange)="groupBy.set($event.value)">
+        <mat-option value="day">Día</mat-option>
+        <mat-option value="game">Juego</mat-option>
+        <mat-option value="team">Team</mat-option>
+        <mat-option value="squad">Squad</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </ng-template>
 </div>

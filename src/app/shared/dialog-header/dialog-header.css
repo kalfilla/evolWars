@@ -21,6 +21,7 @@
 .dialog-heading .mat-mdc-icon-button { color: inherit; }
 .dialog-heading ew-action-button { flex: none; }
 .dialog-heading-actions { display: flex; align-items: center; gap: var(--space-2); }
+.dialog-heading ew-action-button:last-child { font-weight: 700; }
 .dialog-heading.detail-title { background-color: var(--other); color: var(--header-ink); }
 .dialog-heading.war { background-color: var(--war); }
 .dialog-heading.training { background-color: var(--training); }

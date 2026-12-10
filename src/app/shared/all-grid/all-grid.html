@@ -36,8 +36,10 @@
     </tbody>
   </table>
 </div>
-<ew-grid-paginator [page]="activePage()" [limit]="activeLimit()" [total]="rowTotal()" [pages]="pageCount()"
-  (pageChange)="setPage($event)" (limitChange)="setLimit($event)" />
+@if (paginated()) {
+  <ew-grid-paginator [page]="activePage()" [limit]="activeLimit()" [total]="rowTotal()" [pages]="pageCount()"
+    (pageChange)="setPage($event)" (limitChange)="setLimit($event)" />
+}
 @if (loading()) {
   <div class="grid-loading" role="status" aria-live="polite" [attr.aria-label]="'Cargando ' + label()">
     <span class="grid-spinner" aria-hidden="true"></span><span>Cargando datos…</span>

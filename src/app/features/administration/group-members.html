@@ -4,7 +4,10 @@
     <div class="fields">
       <mat-form-field><mat-label>Buscar usuarios</mat-label>
         <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="Nombre o usuario">
-        <ew-icon matSuffix name="search" />
+        @if (search()) {
+          <ew-action-button matSuffix icon="close" label="Limpiar búsqueda de usuarios" tooltip="Limpiar búsqueda"
+            style="--action-size: 2rem; --action-icon-size: 1.1rem" (activate)="search.set('')" />
+        } @else { <ew-icon matSuffix name="search" /> }
       </mat-form-field>
       <mat-form-field><mat-label>Rol</mat-label>
         <mat-select [(ngModel)]="role">@for (option of roles; track option) { <mat-option [value]="option">{{option}}</mat-option> }</mat-select>
@@ -28,20 +31,36 @@
     }
   }
   <h3>Miembros e invitaciones</h3>
-  @for (member of members(); track member.userId) {
-    <div class="row">
-      <strong>{{member.username}}</strong>
-      @if (member.state === 'invited') { <span>Invitación pendiente</span> }
-      @if (mayChange(member)) {
-        <mat-form-field><mat-label>Rol de {{member.username}}</mat-label>
-          <mat-select [value]="member.role" [disabled]="busy()" (selectionChange)="change(member.userId, $event.value, member.state === 'invited')">
-            @for (role of roles; track role) { <mat-option [value]="role">{{role}}</mat-option> }
-          </mat-select>
-        </mat-form-field>
-        <ew-action-button icon="delete" label="Dar de baja" tooltip="Dar de baja" [disabled]="busy()" (activate)="change(member.userId)" />
-      } @else { <span>{{member.role}}</span> }
+  <div class="member-table" role="table" aria-label="Miembros e invitaciones">
+    <div class="member-row member-heading" role="row">
+      <span role="columnheader">Jugador</span><span role="columnheader">Estado</span>
+      <span role="columnheader">Nivel de poder</span><span role="columnheader">Acciones</span>
     </div>
-  } @empty { <p>Sin miembros ni invitaciones.</p> }
+    @for (member of members(); track member.userId) {
+      <div class="member-row" role="row">
+        <div class="member-identity" role="cell">
+          <strong>{{member.username}}</strong>
+          <span class="mobile-state">{{member.state === 'invited' ? 'Invitación pendiente' : 'Miembro activo'}}</span>
+        </div>
+        <span class="desktop-state" role="cell">{{member.state === 'invited' ? 'Invitación pendiente' : 'Miembro activo'}}</span>
+        <div class="member-power" role="cell">
+          @if (mayChange(member)) {
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-select [attr.aria-label]="'Nivel de poder de ' + member.username" [value]="member.role" [disabled]="busy()"
+                (selectionChange)="change(member.userId, $event.value, member.state === 'invited')">
+                @for (role of roles; track role) { <mat-option [value]="role">{{role}}</mat-option> }
+              </mat-select>
+            </mat-form-field>
+          } @else { <span>{{member.role}}</span> }
+        </div>
+        <div class="member-actions" role="cell">
+          @if (mayChange(member)) {
+            <ew-action-button icon="delete" label="Dar de baja" tooltip="Dar de baja" [disabled]="busy()" (activate)="change(member.userId)" />
+          } @else { <span aria-hidden="true">—</span> }
+        </div>
+      </div>
+    } @empty { <p class="member-empty">Sin miembros ni invitaciones.</p> }
+  </div>
   @if (error()) { <p class="error" role="alert">{{error()}}</p> }
 </ng-container>
 </ew-dialog>

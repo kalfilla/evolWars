@@ -1,6 +1,6 @@
 <header id="arriba" [class.compact]="compact()" [style.background-image]="backgroundImage()">
   <div class="shell header">
-    <a routerLink="/" class="brand" aria-label="evolWars 3.0b">evolWars 3.0b</a>
+    <a routerLink="/" class="brand" aria-label="evolWARS 3.0b">evolWARS 3.0b</a>
     @if (session.user()) {
       <nav id="primary-nav" aria-label="Navegación principal" [class.open]="navOpen()">
         @for (link of links; track link.path) {

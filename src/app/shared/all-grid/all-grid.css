@@ -6,8 +6,8 @@ thead th { background: var(--gold); color: var(--ink-on-gold); }
 .grid-group-heading[data-depth="1"] th { padding-inline-start: var(--space-6); }
 .grid-group-heading[data-depth="2"] th { padding-inline-start: var(--space-10); }
 .grid-group-heading[data-depth="3"] th { padding-inline-start: var(--space-12); }
-.actions-cell { width: 1%; text-align: center; vertical-align: middle; white-space: nowrap; }
-.grid-actions { justify-content: center; }
+.actions-cell { width: 1%; text-align: right; vertical-align: middle; white-space: nowrap; }
+.grid-actions { justify-content: flex-end; }
 .interactive { cursor: pointer; }
 .interactive:hover, .interactive:focus-within { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .empty-cell { padding-inline: 0; }
@@ -42,9 +42,6 @@ thead th { background: var(--gold); color: var(--ink-on-gold); }
   animation: ew-grid-spin .8s linear infinite;
 }
 @keyframes ew-grid-spin { to { transform: rotate(360deg); } }
-:host(.stats-grid) thead th { color: #fff; background: #003e66; border-color: #071b2f; }
-:host(.stats-grid) tbody td { color: #fff; background: #006a9c; border-color: #071b2f; }
-:host(.stats-grid) tbody tr:nth-child(even):not(.grid-group-heading) td { background: #075b85; }
-:host(.stats-grid) table { border-collapse: separate; border-spacing: 2px; background: #001b31; }
-:host(.stats-grid) .grid-scroll { background: #001b31; }
+:host(.compact-rows) ::ng-deep td, :host(.compact-rows) ::ng-deep th { padding-block: var(--space-1); }
+:host ::ng-deep .grid-actions ew-action-button { --action-size: 18px; --action-icon-size: 18px; }
 @media (prefers-reduced-motion: reduce) { .grid-spinner { animation-duration: 1.8s; } }

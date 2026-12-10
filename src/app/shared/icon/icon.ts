@@ -40,6 +40,7 @@ const paths = {
   left: 'm15 6-6 6 6 6',
   right: 'm9 6 6 6-6 6',
   delete: 'M3 6h18m-16 0 1 15h12l1-15M9 6V3h6v3m-5 4v7m4-7v7',
+  scanDelete: 'M3 6h18m-16 0 1 15h12l1-15M9 6V3h6v3M4 4l16 16',
   mail: 'M3 5h18v14H3zm0 1 9 7 9-7',
   search: 'm16 16 5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0z',
   image: 'M3 4h18v16H3zm0 13 5-5 4 4 3-3 6 6M16 8h1',

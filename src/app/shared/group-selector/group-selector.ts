@@ -39,16 +39,27 @@ export class GroupSelector {
     const kind = this.kindFilter();
     const items = this.options().filter(item => (kind === 'all' || item.kind === kind) &&
       (!term || item.label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es').includes(term)));
-    const teams = items.filter(item => item.kind === 'team').sort((a, b) => a.label.localeCompare(b.label, 'es', { sensitivity: 'base' }));
-    const squads = items.filter(item => item.kind === 'squad').sort((a, b) =>
-      (a.parentValue ?? '').localeCompare(b.parentValue ?? '') || a.label.localeCompare(b.label, 'es', { sensitivity: 'base' }));
+    const compareLabels = (a: GroupOption, b: GroupOption) => a.label.localeCompare(b.label, 'es', { sensitivity: 'base' });
+    const teams = items.filter(item => item.kind === 'team').sort(compareLabels);
+    const squads = items.filter(item => item.kind === 'squad').sort(compareLabels);
     const other = items.filter(item => item.kind !== 'team' && item.kind !== 'squad');
     if (!teams.length && !squads.length) return other;
     if (!teams.length) return [...squads, ...other];
-    const ordered = [...teams];
-    for (const team of teams) ordered.push(...squads.filter(squad => squad.parentValue === team.value));
-    ordered.push(...squads.filter(squad => !teams.some(team => team.value === squad.parentValue)), ...other);
+    const childrenByTeam = new Map(teams.map(team => [this.groupKey(team.value), [] as GroupOption[]]));
+    const orphans: GroupOption[] = [];
+    for (const squad of squads) {
+      const children = childrenByTeam.get(this.groupKey(squad.parentValue ?? ''));
+      if (children) children.push(squad);
+      else orphans.push(squad);
+    }
+    const ordered = teams.flatMap(team => [team, ...(childrenByTeam.get(this.groupKey(team.value)) ?? [])]);
+    ordered.push(...orphans, ...other);
     return ordered;
   });
+
+  private groupKey(value: string): string {
+    return value.replace(/^(?:team|teamId):/, '');
+  }
+
   select(value: string | string[] | null) { this.selectionChange.emit(value); }
 }

@@ -27,3 +27,4 @@
 .dialog-heading.training { background-color: var(--training); }
 .dialog-heading.other { background-color: var(--gold); color: var(--ink-on-gold); }
 .dialog-heading.past-event-heading { filter: grayscale(.72); opacity: .9; }
+:host-context(.evol-dark-theme) .dialog-heading { --accent: var(--green); }

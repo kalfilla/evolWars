@@ -1,6 +1,6 @@
 <div class="stack">
   <div class="stats-title"><h1>evolStats</h1>
-    <div class="row scope-picker">
+    <div class="scope-picker">
       <ew-group-selector label="Teams y Squads" [options]="scopeOptions()" [multiple]="true" [value]="selectedScopes()"
         (selectionChange)="selectScopes($any($event))" />
     </div>
@@ -10,10 +10,10 @@
       <section class="form-section overview-section">
         <h2>Totales</h2>
         <div class="overview-columns">
-          <ew-all-grid label="Totales de evolStats" [rows]="totalRows()" [headers]="totalHeaders" [cells]="overviewCells" variant="stats" [loading]="overviewBusy()" />
+          <ew-all-grid label="Totales de evolStats" [rows]="totalRows()" [headers]="totalHeaders" [cells]="overviewCells" [paginated]="false" [loading]="overviewBusy()" />
           <section class="overview-ranking" aria-labelledby="overview-ranking-title">
             <h3 id="overview-ranking-title">Ranking</h3>
-            <ew-all-grid label="Ranking global de evolStats" [rows]="totals.ranking" [headers]="overviewRankingHeaders" [cells]="overviewRankingCells" [actions]="rankingActions" variant="stats" [loading]="overviewBusy()" emptyText="No hay jugadores para estos filtros." />
+            <ew-all-grid label="Ranking global de evolStats" [rows]="totals.ranking" [headers]="overviewRankingHeaders" [cells]="overviewRankingCells" [actions]="rankingActions" [compactRows]="true" [loading]="overviewBusy()" emptyText="No hay jugadores para estos filtros." />
           </section>
         </div>
         <div class="stat-panels award-overview">

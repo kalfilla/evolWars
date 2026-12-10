@@ -1,4 +1,4 @@
-<ew-dialog [title]="item() ? titleText(item()!) : 'Nuevo registro'"
+<ew-dialog [title]="item() ? titleText(item()!) : resource === 'squads' ? 'Nuevo Squad' : 'Nuevo registro'"
   [variant]="resource === 'announcements' ? 'notice-tone notice-title' : ''" [shareUrl]="shareUrl()" [showFooter]="true" (close)="requestClose()">
   <ng-container dialog-header-actions>
   @if (readOnly && canEdit()) { <ew-action-button icon="edit" label="Editar" tooltip="Editar" (activate)="editFromReadOnly()" /> }

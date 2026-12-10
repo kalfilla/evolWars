@@ -9,7 +9,7 @@ type DisplayRow<T> = { type: 'group'; key: string; label: string; depth: number 
 @Component({
   selector: 'ew-all-grid',
   host: {
-    '[class.stats-grid]': 'variant() === "stats"',
+    '[class.compact-rows]': 'compactRows()',
     '[attr.aria-busy]': 'loading()',
   },
   imports: [NgTemplateOutlet, GridPaginator],
@@ -25,7 +25,8 @@ export class AllGrid<T> {
   readonly identify = input<(row: T) => unknown>(row => row);
   readonly emptyText = input('No se han encontrado registros.');
   readonly loading = input(false);
-  readonly variant = input<'default' | 'stats'>('default');
+  readonly paginated = input(true);
+  readonly compactRows = input(false);
   readonly groupBy = input<((row: T) => readonly string[]) | null>(null);
   readonly page = input<number | null>(null);
   readonly limit = input(10);
@@ -40,7 +41,7 @@ export class AllGrid<T> {
   protected readonly activeLimit = computed(() => this.page() === null ? this.localLimit() : this.limit());
   protected readonly rowTotal = computed(() => this.total() ?? this.rows().length);
   protected readonly pageCount = computed(() => Math.ceil(this.rowTotal() / this.activeLimit()));
-  protected readonly visibleRows = computed(() => this.total() !== null ? this.rows() :
+  protected readonly visibleRows = computed(() => !this.paginated() || this.total() !== null ? this.rows() :
     this.rows().slice((this.activePage() - 1) * this.activeLimit(), this.activePage() * this.activeLimit()));
   protected readonly columnCount = computed(() => this.headers().length + Number(!!this.actions()));
   protected readonly displayRows = computed<DisplayRow<T>[]>(() => {

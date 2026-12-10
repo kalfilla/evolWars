@@ -78,7 +78,7 @@ test('login visual regression across theme, density, and responsive widths', asy
 
 test('Swagger brand, server selector contrast, and both theme references', async ({ page }, testInfo) => {
   await page.goto('/api/doc');
-  const brand = page.getByText('evolWars 3.0b · API', { exact: true });
+  const brand = page.getByText('evolWARS 3.0b · API', { exact: true });
   await expect(brand).toBeVisible();
   await expect.poll(() => brand.evaluate(element => getComputedStyle(element).fontFamily)).toContain('LVDC-Common2');
   await expect.poll(() => page.evaluate(() => document.fonts.check('16px LVDC-Common2'))).toBe(true);
@@ -229,6 +229,20 @@ test.describe('authenticated visual and functional audit', () => {
   test.skip(!e2eUsername || !e2ePassword, 'Set E2E_USERNAME and E2E_PASSWORD to a dedicated account in the isolated E2E database.');
 
   test.beforeEach(async ({ page }) => {
+    // Keep shared team selectors and management screenshots deterministic even when the local seed database changes.
+    await page.route('**/api/teams**', async route => {
+      if (route.request().method() !== 'GET' || new URL(route.request().url()).pathname !== '/api/teams') {
+        await route.continue();
+        return;
+      }
+      const teams = [
+        { id: 1, name: 'Equipo de pruebas', gameIds: [], serverIds: [], standalone: false, hasOrganizers: false, hasEvents: false },
+        { id: 4, name: 'natural-evolUTION', gameIds: [11], serverIds: [], standalone: false, hasOrganizers: false, hasEvents: false },
+        { id: 7, name: 'evol Solo · Demo', gameIds: [11], serverIds: [], standalone: true, hasOrganizers: false, hasEvents: true },
+        { id: 8, name: 'natural-evolUTION · Demo', gameIds: [10, 11], serverIds: [], standalone: false, hasOrganizers: false, hasEvents: false },
+      ];
+      await route.fulfill({ json: { items: teams, page: 1, limit: 100, total: teams.length, pages: 1 } });
+    });
     await page.goto('/login');
     await page.getByLabel('Usuario').fill(e2eUsername!);
     await page.getByLabel('Contraseña').fill(e2ePassword!);
@@ -263,14 +277,48 @@ test.describe('authenticated visual and functional audit', () => {
   });
 
   test('Team/Squad filter is hierarchical, filters both kinds, and overview ranking follows selected scopes', async ({ page }, testInfo) => {
+    await page.route('**/api/squads**', async route => {
+      if (route.request().method() !== 'GET' || new URL(route.request().url()).pathname !== '/api/squads') {
+        await route.continue();
+        return;
+      }
+      const squads = [
+        { id: 1, name: 'Escuadra de pruebas', teamId: 1, teamName: 'Equipo de pruebas', serverIds: [] },
+        { id: 8, name: 'evolA', teamId: 4, teamName: 'natural-evolUTION', serverIds: [] },
+        { id: 10, name: 'DoD', teamId: 4, teamName: 'natural-evolUTION', serverIds: [] },
+      ];
+      await route.fulfill({ json: { items: squads, page: 1, limit: 100, total: squads.length, pages: 1 } });
+    });
     await page.goto('/stats');
     await expect(page.getByRole('heading', { name: 'evolStats' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Ranking' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Totales de evolStats' })).toBeVisible();
+    const heading = await page.getByRole('heading', { name: 'evolStats' }).boundingBox();
+    const picker = await page.locator('.scope-picker').boundingBox();
+    expect(heading && picker && heading.y + heading.height).toBeLessThan(picker?.y ?? 0);
+    const totals = page.getByRole('region', { name: 'Totales de evolStats' });
+    const totalsGrid = page.locator('ew-all-grid').filter({ has: totals });
+    await expect(totalsGrid.getByRole('navigation', { name: 'Paginación' })).toHaveCount(0);
+    await expect(totals.locator('tbody tr')).toHaveCount(11);
+
+    const overviewRanking = page.getByRole('region', { name: 'Ranking global de evolStats' });
+    const rankingGrid = page.locator('ew-all-grid').filter({ has: overviewRanking });
+    await expect(rankingGrid.getByRole('navigation', { name: 'Paginación' })).toBeVisible();
+    const compactRowHeight = await overviewRanking.locator('tbody tr').first().evaluate(row => row.getBoundingClientRect().height);
+    expect(compactRowHeight).toBeLessThan(32);
+    await saveScreenshot(page, testInfo.outputPath('visual-evidence', testInfo.project.name, 'stats-overview-controls-and-tables.png'));
+
     const filter = page.getByRole('combobox', { name: 'Filtrar por tipo de grupo' });
+    const scopes = page.locator('.scope-picker ew-group-selector mat-select').last();
+    await scopes.click();
+    const orderedOptions = (await page.getByRole('option').allTextContents()).map(label => label.trim().replace(/\s+/g, ' '));
+    expect(orderedOptions).toEqual([
+      'Equipo de pruebas', '↳ Escuadra de pruebas', 'evol Solo · Demo', 'natural-evolUTION',
+      '↳ DoD', '↳ evolA', 'natural-evolUTION · Demo',
+    ]);
+    await page.keyboard.press('Escape');
     await filter.click();
     await page.getByRole('option', { name: 'Solo Squads' }).click();
-    const scopes = page.locator('.scope-picker ew-group-selector mat-select').last();
     await scopes.click();
     const squadOptions = page.getByRole('option', { name: /^Squad,/ });
     await expect(squadOptions.first()).toBeVisible();
@@ -285,6 +333,71 @@ test.describe('authenticated visual and functional audit', () => {
     await expect(page.getByRole('option', { name: /^Squad,/ })).toHaveCount(0);
   });
 
+  test('grid pager is compact and Team actions reflect its Squads', async ({ page }, testInfo) => {
+    await page.goto('/teams');
+    const pager = page.getByRole('navigation', { name: 'Paginación' });
+    await expect(pager.locator('.grid-total')).toContainText('registros');
+    await expect(pager.locator('.grid-total')).not.toContainText('páginas');
+    await expect(pager.getByLabel('Filas por página')).toBeVisible();
+    await expect(pager.getByText('Filas', { exact: true })).toHaveCount(0);
+
+    const teamsGrid = page.getByRole('region', { name: 'Teams' });
+    await saveScreenshot(page, testInfo.outputPath('visual-evidence', testInfo.project.name, 'teams-actions-and-pager.png'));
+    const teamWithSquads = teamsGrid.getByRole('row', { name: /Equipo de pruebas/ });
+    await expect(teamWithSquads.getByRole('link', { name: 'Ver squads' })).toBeVisible();
+    await expect(teamWithSquads.getByRole('button', { name: /No se puede eliminar.*Squads/ })).toBeDisabled();
+    const actionSizes = await teamWithSquads.locator('.actions-cell .action-control').evaluateAll(buttons =>
+      buttons.map(button => {
+        const box = button.getBoundingClientRect();
+        const icon = button.querySelector('ew-icon')?.getBoundingClientRect();
+        return { width: box.width, height: box.height, iconWidth: icon?.width ?? 0, iconHeight: icon?.height ?? 0 };
+      }));
+    expect(actionSizes.every(size => size.width === 18 && size.height === 18 && size.iconWidth === 18 && size.iconHeight === 18),
+      JSON.stringify(actionSizes)).toBe(true);
+    const actions = teamWithSquads.locator('.grid-actions');
+    const lastAction = actions.locator('.action-control').last();
+    const actionBox = await actions.boundingBox();
+    const lastActionBox = await lastAction.boundingBox();
+    expect(Math.abs(((actionBox?.x ?? 0) + (actionBox?.width ?? 0))
+      - ((lastActionBox?.x ?? 0) + (lastActionBox?.width ?? 0)))).toBeLessThanOrEqual(1);
+
+    const standaloneTeam = teamsGrid.getByRole('row', { name: /evol Solo · Demo/ });
+    await expect(standaloneTeam.getByRole('button', { name: 'Añadir squad' })).toBeVisible();
+    await expect(standaloneTeam.getByRole('link', { name: 'Ver squads' })).toHaveCount(0);
+  });
+
+  test('Team Squad route has a breadcrumb, team title, clearable member search, and explicit create title', async ({ page }, testInfo) => {
+    await page.goto('/teams');
+    const teamRow = page.getByRole('row', { name: /Equipo de pruebas/ });
+    await teamRow.getByRole('link', { name: 'Ver squads' }).click();
+    await expect(page).toHaveURL(/\/teams\/1\/squads$/);
+    await expect(page.getByRole('heading', { name: 'Squads de Equipo de pruebas' })).toBeVisible();
+    await page.getByRole('navigation', { name: 'Migas de pan' }).getByRole('link', { name: 'Teams' }).click();
+    await expect(page).toHaveURL(/\/teams$/);
+
+    await page.getByRole('row', { name: /Equipo de pruebas/ }).getByRole('button', { name: 'Asignar jugadores' }).click();
+    const members = page.getByRole('dialog');
+    await members.getByLabel('Buscar usuarios').fill('jugador-inexistente');
+    await expect(members.getByRole('button', { name: 'Limpiar búsqueda de usuarios' })).toBeVisible();
+    await saveScreenshot(page, testInfo.outputPath('visual-evidence', testInfo.project.name, 'members-search-clear.png'));
+    await members.getByRole('button', { name: 'Limpiar búsqueda de usuarios' }).click();
+    await expect(members.getByLabel('Buscar usuarios')).toHaveValue('');
+    await expect(members.getByRole('columnheader', { name: 'Nivel de poder' })).toBeVisible();
+    await saveScreenshot(page, testInfo.outputPath('visual-evidence', 'members-and-invitations.png'));
+    const memberPower = members.locator('.member-row .member-power').first();
+    if (await memberPower.count()) {
+      const powerHeader = await members.locator('.member-heading [role="columnheader"]').nth(2).boundingBox();
+      const powerCell = await memberPower.boundingBox();
+      expect(Math.abs((powerHeader?.x ?? 0) - (powerCell?.x ?? 0))).toBeLessThanOrEqual(1);
+    }
+    await members.getByRole('button', { name: 'Cerrar diálogo' }).click();
+
+    const standaloneTeam = page.getByRole('row', { name: /evol Solo · Demo/ });
+    await standaloneTeam.getByRole('button', { name: 'Añadir squad' }).click();
+    await expect(page.getByRole('dialog').getByRole('heading', { name: 'Nuevo Squad' })).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cerrar diálogo' }).click();
+  });
+
   test('event form uses aligned shared controls and consistent compact attendance actions', async ({ page }, testInfo) => {
     await page.clock.install({ time: new Date('2026-12-10T12:00:00.000Z') });
     await applyDisplaySettings(page, 'dark', 'compact');
@@ -293,6 +406,9 @@ test.describe('authenticated visual and functional audit', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('heading', { name: 'Nuevo evento' })).toBeVisible();
     await expect(dialog.getByRole('combobox', { name: 'Filtrar por tipo de grupo' })).toBeVisible();
+    const closeButton = dialog.getByRole('button', { name: 'Cerrar diálogo' });
+    const closeColor = await closeButton.evaluate(button => getComputedStyle(button).color);
+    expect(closeColor).toBe('rgb(139, 231, 85)');
   await dialog.getByRole('combobox', { name: 'Team o squad' }).click();
   await page.getByRole('option', { name: /^Team,/ }).first().click();
   await expect(dialog.locator('input[type="datetime-local"]').first()).toBeVisible();

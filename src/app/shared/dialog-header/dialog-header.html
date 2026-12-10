@@ -2,5 +2,5 @@
   <h2 mat-dialog-title>{{title()}}</h2>
   <div class="dialog-heading-actions"><ng-content /></div>
   @if (shareUrl()) { <ew-action-button icon="link" [label]="copied() ? 'Enlace copiado' : 'Copiar enlace'" [tooltip]="copied() ? 'Enlace copiado' : 'Copiar enlace al portapapeles'" (activate)="copyLink()" /> }
-  <ew-action-button icon="close" label="Cerrar diálogo" tooltip="Cerrar" [prominent]="true" appearance="outlined" (activate)="close.emit($event)" />
+  <ew-action-button icon="close" label="Cerrar diálogo" tooltip="Cerrar" [prominent]="true" appearance="outlined" tone="success" (activate)="close.emit($event)" />
 </header>

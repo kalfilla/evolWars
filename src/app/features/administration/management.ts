@@ -38,6 +38,10 @@ export class Management {
   protected readonly title = this.route.snapshot.data['title'];
   protected readonly priorities = ['Muy importante', 'Importante', 'Aviso'];
   protected readonly teamId = this.route.snapshot.paramMap.get('teamId');
+  protected readonly teamName = signal('');
+  protected get pageTitle(): string {
+    return this.resource === 'squads' && this.teamId ? `Squads de ${this.teamName() || this.teamId}` : this.title;
+  }
   protected readonly group = this.resource === 'teams' || this.resource === 'squads';
   protected readonly columns = fields[this.resource].filter(field =>
     !['password', 'googleSubject', 'expiresAt', 'body', 'contentType', 'bodyFormat', 'emailRequested'].includes(field.key));
@@ -85,6 +89,12 @@ export class Management {
     });
     if (this.resource === 'squads' && !this.teamId) {
       this.api.all<RecordItem>('teams').subscribe({ next: teams => this.teamChoices.set(teams), error: error => this.error.set(apiError(error)) });
+    }
+    if (this.resource === 'squads' && this.teamId) {
+      this.api.get<RecordItem>(resourcePath('teams', this.teamId)).subscribe({
+        next: team => this.teamName.set(String(itemTitle(team))),
+        error: error => this.error.set(apiError(error)),
+      });
     }
     effect(onCleanup => {
       const query = { ...this.filters(), ...(this.teamId ? { teamId: this.teamId } : {}), page: this.page(), limit: this.limit() };

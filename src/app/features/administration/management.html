@@ -1,5 +1,10 @@
 <section class="stack">
-  <div class="row spread"><h1 id="management-heading">{{title}}</h1>
+  @if (resource === 'squads' && teamId) {
+    <nav class="breadcrumbs" aria-label="Migas de pan">
+      <a routerLink="/teams">Teams</a><span aria-hidden="true">›</span><span aria-current="page">{{pageTitle}}</span>
+    </nav>
+  }
+  <div class="row spread"><h1 id="management-heading">{{pageTitle}}</h1>
     @if (canAdd()) { <ew-action-button icon="addRecord" label="Añadir" text="Añadir" appearance="filled" tooltip="Añadir" (activate)="open()" /> }
   </div>
   <div class="panel stack">
@@ -26,7 +31,7 @@
       }
       <ew-action-button icon="search" label="Filtrar" tooltip="Filtrar" type="submit" />
     </form>
-    <ew-all-grid [label]="title" [rows]="result()?.items ?? []" [headers]="headers" [cells]="cells" [actions]="actions"
+    <ew-all-grid [label]="pageTitle" [rows]="result()?.items ?? []" [headers]="headers" [cells]="cells" [actions]="actions"
       [identify]="identify" [page]="page()" [limit]="limit()" [total]="result()?.total ?? 0" [loading]="loading()" [anchorId]="'management-heading'"
       (pageChange)="move($event)" (limitChange)="changeLimit($event)" (activate)="open($event)" />
     @if (error()) { <p class="error" role="alert">{{error()}}</p><ew-action-button icon="reset" label="Reintentar" text="Reintentar" (activate)="apply()" /> }
@@ -58,9 +63,12 @@
   @if (group) {
     <ew-action-button icon="users" label="Asignar jugadores" tooltip="Asignar jugadores y gestionar invitaciones" (activate)="members(item)" />
     @if (resource === 'teams') {
-      <ew-action-button icon="squads" label="Ver squads" tooltip="Ver squads" [routerLink]="['/teams', item.id, 'squads']" />
-      @if (manage(item) && !item['hasEvents'] && !item['hasOrganizers']) {
-        <ew-action-button icon="addRecord" label="Añadir squad" tooltip="Añadir squad" (activate)="addSquad(item)" />
+      @if (item['standalone']) {
+        @if (manage(item)) {
+          <ew-action-button icon="addRecord" label="Añadir squad" tooltip="Añadir squad" (activate)="addSquad(item)" />
+        }
+      } @else {
+        <ew-action-button icon="squads" label="Ver squads" tooltip="Ver squads" [routerLink]="['/teams', item.id, 'squads']" />
       }
     }
     @if (manage(item, true)) {
@@ -69,7 +77,12 @@
         [tooltip]="resource === 'teams' ? 'Convertir en squad' : 'Convertir en team independiente'"
         (activate)="act(item, resource === 'teams' ? 'demote' : 'promote')" />
       }
-      <ew-action-button icon="delete" label="Eliminar" tooltip="Eliminar" (activate)="act(item, 'delete')" />
+      @if (resource === 'teams' && !item['standalone']) {
+        <ew-action-button icon="scanDelete" label="No se puede eliminar: el Team tiene Squads"
+          tooltip="No se puede eliminar un Team que tiene Squads" [disabled]="true" />
+      } @else {
+        <ew-action-button icon="delete" label="Eliminar" tooltip="Eliminar" (activate)="act(item, 'delete')" />
+      }
     }
   }
 </ng-template>

@@ -21,7 +21,7 @@ export class SiteFooter {
     event.preventDefault();
     const open = (changelog: Changelog) => import('../features/changelog/changelog-dialog').then(({ ChangelogDialog }) => {
       this.changelog.set(changelog);
-      this.dialog.open(ChangelogDialog, { data: changelog, width: '48rem' });
+      this.dialog.open(ChangelogDialog, { data: changelog, width: 'var(--dialog-form-width)' });
     });
     const cached = this.changelog();
     if (cached) {

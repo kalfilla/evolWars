@@ -60,8 +60,7 @@ final class ScopeVoter extends Voter
         return match (true) {
             $subject instanceof User => $attribute === 'ver' || ($attribute === 'gestionar' && $user === $subject),
             $subject instanceof Announcement => $this->announcementAllowed($subject, $attribute, $user, $token),
-            $subject instanceof Event => $this->rank($user, $subject->scope()) >= self::REQUIRED[$attribute]
-                && ($attribute !== 'ver' || $subject->status !== 'draft' || $this->rank($user, $subject->scope()) >= 2),
+            $subject instanceof Event => $this->eventAllowed($user, $subject, $attribute),
             $subject instanceof Team && $attribute === 'ver' => $this->rank($user, $subject) > 0
                 || (bool) $this->em->getRepository(Membership::class)->createQueryBuilder('m')
                     ->select('COUNT(m.id)')->join('m.squad', 's')
@@ -71,6 +70,18 @@ final class ScopeVoter extends Voter
             default => false,
         };
     }
+    private function eventAllowed(User $user, Event $event, string $attribute): bool
+    {
+        $scopes = $event->scopes();
+        if ('ver' === $attribute) {
+            $minimum = 'draft' === $event->status ? self::RANK['war-arranger'] : self::RANK['member'];
+
+            return array_any($scopes, fn (Team|Squad $scope): bool => $this->rank($user, $scope) >= $minimum);
+        }
+
+        return $scopes && array_all($scopes, fn (Team|Squad $scope): bool => $this->rank($user, $scope) >= self::REQUIRED[$attribute]);
+    }
+
     private function announcementAllowed(Announcement $notice, string $attribute, User $user, TokenInterface $token): bool
     {
         $audience = $notice->audience();

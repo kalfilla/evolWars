@@ -1,3 +1,4 @@
+import { Feedback } from '../../shared/feedback/feedback';
 import { Icon } from '../../shared/icon/icon';
 import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,7 +9,7 @@ interface Invitation extends Membership { id: Id }
 
 @Component({
   selector: 'ew-invitations',
-  imports: [Icon, MatButtonModule],
+  imports: [Feedback, Icon, MatButtonModule],
   templateUrl: './invitations.html',
   styleUrl: './invitations.css',
 })

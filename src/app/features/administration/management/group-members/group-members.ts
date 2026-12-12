@@ -1,3 +1,4 @@
+import { Feedback } from '../../../../shared/feedback/feedback';
 import { Component, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,14 +8,14 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Subscription } from 'rxjs';
-import { Api, Id, Role, User, apiError } from '../../core/api';
-import { Icon } from '../../shared/icon/icon';
-import { Dialog } from '../../shared/dialog/dialog';
+import { Api, Id, Role, User, apiError } from '../../../../core/api';
+import { Icon } from '../../../../shared/icon/icon';
+import { Dialog } from '../../../../shared/dialog/dialog';
 
 type Member = { userId: Id; username: string; role: Role; state: 'active' | 'invited' };
 
 @Component({
-  imports: [FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule, Icon, Dialog],
+  imports: [Feedback, FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule, Icon, Dialog],
   templateUrl: './group-members.html',
   styleUrl: './group-members.css',
 })

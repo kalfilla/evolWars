@@ -12,7 +12,7 @@ export function entityQuery(id: Id, title: unknown, mode: 'view' | 'edit' = 'vie
 }
 
 export function entityUrl(resource: string, id: Id, title: unknown, mode: 'view' | 'edit' = 'view', teamId?: Id): string {
-  const path = resource === 'squads' && teamId != null ? `/teams/${teamId}/squads` : `/${resource}`;
+  const path = resource === 'events' ? '/' : resource === 'squads' && teamId != null ? `/teams/${teamId}/squads` : `/${resource}`;
   const query = new URLSearchParams(entityQuery(id, title, mode));
   return `${path}?${query.toString()}`;
 }

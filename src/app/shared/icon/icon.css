@@ -1,13 +1,12 @@
 :host {
-  display: inline-flex;
+  display: inline-grid;
+  place-items: center;
   flex: none;
   width: var(--icon-size);
   height: var(--icon-size);
+  font-size: var(--icon-size);
+  line-height: 1;
   vertical-align: middle;
 }
-
-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
+.bi { display: grid; place-items: center; }
+.bi::before { vertical-align: 0; }

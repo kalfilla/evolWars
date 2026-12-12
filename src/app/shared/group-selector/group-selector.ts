@@ -1,7 +1,9 @@
 import { Component, ElementRef, computed, input, output, signal, viewChild } from '@angular/core';
 import { CdkConnectedOverlay, CdkOverlayOrigin } from '@angular/cdk/overlay';
+import { CdkTreeModule } from '@angular/cdk/tree';
 import { MatButtonModule } from '@angular/material/button';
 import { Icon } from '../icon/icon';
+import { normalizeSearch } from '../data/normalize-search';
 
 export interface GroupOption {
   value: string;
@@ -14,7 +16,7 @@ export interface GroupOption {
 
 interface GroupBranch {
   option: GroupOption;
-  children: GroupOption[];
+  children: GroupBranch[];
   expanded: boolean;
 }
 
@@ -22,7 +24,7 @@ let nextPickerId = 0;
 
 @Component({
   selector: 'ew-group-selector',
-  imports: [CdkConnectedOverlay, CdkOverlayOrigin, Icon, MatButtonModule],
+  imports: [CdkConnectedOverlay, CdkOverlayOrigin, CdkTreeModule, Icon, MatButtonModule],
   templateUrl: './group-selector.html',
   styleUrl: './group-selector.css',
 })
@@ -44,10 +46,9 @@ export class GroupSelector {
   protected readonly showTeams = signal(true);
   protected readonly showSquads = signal(true);
   private readonly collapsed = signal<ReadonlySet<string>>(new Set());
-  private readonly focused = signal<string | null>(null);
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
-  private readonly tree = viewChild<ElementRef<HTMLElement>>('tree');
+  private readonly tree = viewChild('tree', { read: ElementRef<HTMLElement> });
 
   protected readonly selected = computed(() => {
     const value = this.value();
@@ -55,16 +56,15 @@ export class GroupSelector {
   });
   protected readonly selectedText = computed(() => {
     const ids = this.selected();
-    if (ids.size > 1) return `${ids.size} seleccionados`;
-    return this.options().find(option => ids.has(option.value))?.label ?? '';
+    return this.options().filter(option => ids.has(option.value)).map(option => this.optionLabel(option)).join(', ');
   });
   protected readonly hasKinds = computed(() => {
     const kinds = new Set(this.options().map(item => item.kind));
     return kinds.has('team') && kinds.has('squad');
   });
   protected readonly branches = computed<GroupBranch[]>(() => {
-    const term = this.normalize(this.search().trim());
-    const matches = (item: GroupOption) => !term || this.normalize(item.label).includes(term);
+    const term = normalizeSearch(this.search().trim());
+    const matches = (item: GroupOption) => !term || normalizeSearch(item.label).includes(term);
     const byLabel = (a: GroupOption, b: GroupOption) => a.label.localeCompare(b.label, 'es', { sensitivity: 'base' });
     const options = this.options();
     const teams = options.filter(item => item.kind === 'team').sort(byLabel);
@@ -79,7 +79,8 @@ export class GroupSelector {
       if (this.showTeams() && teamMatches || children.length) {
         children.forEach(squad => attached.add(squad.value));
         const option = this.showTeams() ? team : { ...team, disabled: true };
-        roots.push({ option, children, expanded: !!term || !this.collapsed().has(team.value) });
+        roots.push({ option, children: children.map(child => ({ option: child, children: [], expanded: false })),
+          expanded: !!term || !this.collapsed().has(team.value) });
       }
     }
     if (this.showSquads()) {
@@ -88,13 +89,21 @@ export class GroupSelector {
     }
     return roots;
   });
-  private readonly visible = computed(() => this.branches().flatMap(branch =>
-    [branch.option, ...(branch.expanded ? branch.children : [])]));
-  protected readonly tabStop = computed(() => this.visible().find(item => item.value === this.focused())?.value
-    ?? this.visible().find(item => this.selected().has(item.value))?.value ?? this.visible()[0]?.value);
+  protected readonly childrenOf = (branch: GroupBranch) => branch.children;
+  protected readonly branchKey = (branch: GroupBranch) => branch.option.value;
+
+  protected optionLabel(option: GroupOption): string {
+    const parent = option.parentValue && this.options().find(item => item.kind === 'team'
+      && this.groupKey(item.value) === this.groupKey(option.parentValue ?? ''));
+    return parent ? parent.label + ' – ' + option.label : option.label;
+  }
+
+  protected readonly overlayWidth = signal(384);
 
   protected openPicker(event?: Event) {
     event?.preventDefault();
+    const minimum = 24 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    this.overlayWidth.set(Math.min(window.innerWidth - 32, Math.max(this.trigger().nativeElement.offsetWidth, minimum)));
     this.opened.set(true);
   }
 
@@ -103,7 +112,7 @@ export class GroupSelector {
       if (!this.opened()) return;
       const search = this.searchInput()?.nativeElement;
       if (search) search.focus();
-      else this.focusOption(this.tabStop());
+      else this.focusFirstOption();
     });
   }
 
@@ -116,7 +125,7 @@ export class GroupSelector {
 
   protected focusOptions(event: Event) {
     event.preventDefault();
-    this.focusOption(this.tabStop());
+    this.focusFirstOption();
   }
 
   protected handlePickerKey(event: KeyboardEvent) {
@@ -138,49 +147,18 @@ export class GroupSelector {
       && !this.trigger().nativeElement.contains(event.relatedTarget)) this.closePicker(false);
   }
 
-  protected toggleBranch(value: string) {
+  protected rememberExpansion(value: string, expanded: boolean) {
+    if (this.search().trim() || expanded === !this.collapsed().has(value)) return;
     this.collapsed.update(previous => {
       const collapsed = new Set(previous);
-      if (collapsed.has(value)) collapsed.delete(value);
+      if (expanded) collapsed.delete(value);
       else collapsed.add(value);
       return collapsed;
     });
   }
 
-  protected handleOptionKey(event: KeyboardEvent, option: GroupOption) {
-    const options = this.visible();
-    const index = options.findIndex(item => item.value === option.value);
-    const branch = this.branches().find(item => item.option.value === option.value);
-    switch (event.key) {
-      case 'ArrowDown': this.focusOption(options[index + 1]?.value); break;
-      case 'ArrowUp': this.focusOption(options[index - 1]?.value); break;
-      case 'Home': this.focusOption(options[0]?.value); break;
-      case 'End': this.focusOption(options.at(-1)?.value); break;
-      case 'ArrowRight':
-        if (branch?.children.length) {
-          if (!branch.expanded) this.toggleBranch(option.value);
-          else this.focusOption(branch.children[0].value);
-        }
-        break;
-      case 'ArrowLeft':
-        if (branch?.expanded && branch.children.length && !this.search().trim()) this.toggleBranch(option.value);
-        else if (option.parentValue) this.focusOption(this.branches()
-          .find(item => this.groupKey(item.option.value) === this.groupKey(option.parentValue ?? ''))?.option.value);
-        break;
-      case ' ':
-      case 'Enter':
-        if (option.disabled && branch?.children.length) this.toggleBranch(option.value);
-        else this.select(option);
-        break;
-      default: return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-  }
-
   protected select(option: GroupOption) {
     if (option.disabled) return;
-    this.focused.set(option.value);
     if (!this.multiple()) {
       this.selectionChange.emit(option.value);
       this.closePicker();
@@ -196,14 +174,8 @@ export class GroupSelector {
     this.selectionChange.emit([...ids]);
   }
 
-  private focusOption(value?: string) {
-    if (!value) return;
-    this.focused.set(value);
-    this.tree()?.nativeElement.querySelector<HTMLElement>('[data-option="' + CSS.escape(value) + '"]')?.focus();
-  }
-
-  private normalize(value: string) {
-    return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+  private focusFirstOption() {
+    (this.tree()?.nativeElement as HTMLElement | undefined)?.querySelector<HTMLElement>('[role="treeitem"]')?.focus();
   }
 
   private groupKey(value: string): string {

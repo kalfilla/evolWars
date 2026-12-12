@@ -120,7 +120,8 @@ final class DemoData
                 'opponent' => $i % 2 === 0 ? 'Rival de ejemplo A' : 'Rival de ejemplo B', 'game_id' => $game['id'],
                 'description' => 'Estadísticas ficticias.', 'comments' => '', 'difficulty' => '', 'server' => '',
                 'event_type_id' => $types[$type], 'game_map_id' => $map['id'] ?? null, 'map' => $map['name'] ?? '',
-                'starting_side' => $i % 2 === 0 ? 'CT' : 'TT', 'match_mode' => $pcw ? 'pcw' : 'official',
+                'result_fields' => json_encode(['starting-side' => $i % 2 === 0 ? 'CT' : 'TT'], JSON_THROW_ON_ERROR),
+                'match_mode' => $pcw ? 'pcw' : 'official',
                 'rounds_won' => $won, 'rounds_lost' => $lost, 'round_halves' => $halves,
             ]);
             foreach ($roster as $j => $user) {
@@ -162,7 +163,9 @@ final class DemoData
             $intList = ArrayParameterType::INTEGER;
             $queries = [
                 ['SELECT 1 FROM ew_group_squads WHERE team_id IN (?) AND id NOT IN (?)', [$teams, $squads]],
-                ['SELECT 1 FROM ew_event_events WHERE (team_id IN (?) OR squad_id IN (?) OR venue_id IN (?)) AND id NOT IN (?)', [$teams, $squads, $master, $events]],
+                ['SELECT 1 FROM ew_event_events WHERE (EXISTS (SELECT 1 FROM ew_event_team_scope WHERE event_id = ew_event_events.id AND team_id IN (?))
+                  OR EXISTS (SELECT 1 FROM ew_event_squad_scope WHERE event_id = ew_event_events.id AND squad_id IN (?))
+                  OR venue_id IN (?)) AND id NOT IN (?)', [$teams, $squads, $master, $events]],
                 ['SELECT 1 FROM ew_announcement_notices WHERE team_id IN (?) AND id NOT IN (?)', [$teams, $announcements]],
                 ['SELECT 1 FROM ew_event_attendance WHERE user_id IN (?) AND event_id NOT IN (?)', [$users, $events]],
                 ['SELECT 1 FROM ew_event_player_results WHERE user_id IN (?) AND event_id NOT IN (?)', [$users, $events]],

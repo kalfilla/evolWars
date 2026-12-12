@@ -1,5 +1,4 @@
-import { Injectable, Pipe, PipeTransform } from '@angular/core';
-import { NativeDateAdapter } from '@angular/material/core';
+import { Pipe, PipeTransform } from '@angular/core';
 
 const dateTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 
@@ -18,23 +17,6 @@ export function localInstant(date: Date, hour: number, minute: number) {
   return `${instant.getFullYear()}-${pad(instant.getMonth() + 1)}-${pad(instant.getDate())}` +
     `T${pad(hour)}:${pad(minute)}:00${offset < 0 ? '-' : '+'}` +
     `${pad(Math.floor(Math.abs(offset) / 60))}:${pad(Math.abs(offset) % 60)}`;
-}
-
-@Injectable()
-export class MondayDateAdapter extends NativeDateAdapter {
-  override getFirstDayOfWeek() { return 1; }
-
-  override parse(value: unknown): Date | null {
-    if (typeof value !== 'string') return super.parse(value);
-    if (!value.trim()) return null;
-    const parts = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value.trim());
-    if (!parts) return new Date(NaN);
-    const [, day, month, year] = parts.map(Number);
-    if (month < 1 || month > 12 || day < 1 || day > 31 || year < 1) return new Date(NaN);
-    const date = this.createDate(year, month - 1, 1);
-    date.setDate(day);
-    return date.getMonth() === month - 1 && date.getDate() === day ? date : new Date(NaN);
-  }
 }
 
 @Pipe({ name: 'ewDate' })

@@ -1,3 +1,4 @@
+import { Feedback } from '../../shared/feedback/feedback';
 import { PageHeading } from '../../shared/page-heading/page-heading';
 import { MatButtonModule } from '@angular/material/button';
 import { Icon } from '../../shared/icon/icon';
@@ -10,7 +11,7 @@ import { Api, apiError } from '../../core/api';
 import { Appearance } from '../../core/appearance';
 
 @Component({
-  imports: [PageHeading, Icon, MatButtonModule, FormsModule, RouterLink, MatFormFieldModule, MatInputModule],
+  imports: [Feedback, PageHeading, Icon, MatButtonModule, FormsModule, RouterLink, MatFormFieldModule, MatInputModule],
   templateUrl: './password-reset.html',
   styleUrl: './password-reset.css',
 })

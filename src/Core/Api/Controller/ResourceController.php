@@ -5,14 +5,13 @@ namespace App\Core\Api\Controller;
 use App\Feature\Catalog\Application\Catalog;
 use App\Core\DateTime\Dates;
 use App\Core\Api\Input;
-use App\Feature\Events\Application\Recurrence;
 use App\Core\Api\Representation;
-use App\Feature\Calendar\Application\OpenSeries;
 use App\Core\Api\Resources;
 use App\Core\Api\ResourcePresenter;
 use App\Feature\Announcements\Entity\Announcement;
 use App\Feature\Events\Entity\Attendance;
 use App\Feature\Events\Entity\Event;
+use App\Feature\Events\Application\EventScopes;
 use App\Feature\Teams\Entity\Membership;
 use App\Feature\Announcements\Entity\ReadReceipt;
 use App\Feature\Teams\Entity\Squad;
@@ -43,9 +42,7 @@ final class ResourceController extends AbstractController
         private Resources $resources,
         private ResourcePresenter $presenter,
         private UserPasswordHasherInterface $hasher,
-        private Recurrence $recurrence,
         private Catalog $catalog,
-        private OpenSeries $series,
         private MailerInterface $mailer,
     ) {}
 
@@ -75,8 +72,8 @@ final class ResourceController extends AbstractController
         return $this->json($body);
     }
 
-    #[Route('/api/{resource}', requirements: ['resource' => self::RESOURCE], methods: ['POST'])]
-    #[Route('/api/{resource}/{id}', requirements: ['resource' => self::RESOURCE, 'id' => '\d+'], methods: ['PATCH', 'PUT'])]
+    #[Route('/api/{resource}', requirements: ['resource' => self::LIST_RESOURCE], methods: ['POST'])]
+    #[Route('/api/{resource}/{id}', requirements: ['resource' => self::LIST_RESOURCE, 'id' => '\d+'], methods: ['PATCH', 'PUT'])]
     public function save(string $resource, Request $request, ?int $id = null): JsonResponse
     {
         $class = Resources::CLASSES[$resource];
@@ -92,34 +89,22 @@ final class ResourceController extends AbstractController
                         $this->denyAccessUnlessGranted('gestionar');
                     }
                 } else {
-                    $this->denyAccessUnlessGranted($entity instanceof Event ? 'organizar' : 'gestionar', $entity);
+                    $this->denyAccessUnlessGranted('gestionar', $entity);
                 }
-                if ($entity instanceof Event && !in_array($this->getUser()?->globalRole, ['admin', 'superadmin'], true)
-                    && !$this->isGranted('poseer', $entity) && $entity->endsAt <= Dates::now()) {
-                    throw $this->createAccessDeniedException('Past events can only be edited by global administrators or scope owners.');
-                }
-            } elseif (!$entity instanceof Event && !$entity instanceof Squad && !$entity instanceof Announcement) {
+            } elseif (!$entity instanceof Squad && !$entity instanceof Announcement) {
                 $this->denyAccessUnlessGranted('gestionar');
             }
             $data = Input::body($request);
-            $instances = [];
             match (true) {
                 $entity instanceof User => $this->user($entity, $data, $creating),
                 $entity instanceof Team => $this->team($entity, $data, $creating),
                 $entity instanceof Squad => $this->squad($entity, $data, $creating),
                 $entity instanceof Announcement => $this->announcement($entity, $data, $creating),
-                $entity instanceof Event => $instances = $this->event($entity, $data, $creating),
             };
 
             $this->em->persist($entity);
-            foreach ($instances as $instance) {
-                $this->em->persist($instance);
-            }
             $this->em->flush();
             $body = $this->presenter->present($entity, $this->getUser());
-            if ($instances) {
-                $body['occurrenceIds'] = [$entity->id, ...array_column($instances, 'id')];
-            }
 
             return $this->json($body, $creating ? 201 : 200, $creating ? ['Location' => "/api/$resource/".$entity->id] : []);
         });
@@ -143,7 +128,7 @@ final class ResourceController extends AbstractController
                 $entity->active = false;
                 $entity->calendarHash = null;
                 $this->revokeRefresh($entity);
-            } elseif ($entity instanceof Squad && $this->em->getRepository(Event::class)->count(['squad' => $entity])) {
+            } elseif ($entity instanceof Squad && EventScopes::hasEvents($this->em, $entity)) {
                 throw new ConflictHttpException('A squad with events cannot be deleted.');
             } else {
                 $this->em->remove($entity);
@@ -451,7 +436,7 @@ final class ResourceController extends AbstractController
             }
             $this->em->refresh($team, LockMode::PESSIMISTIC_WRITE);
             $this->denyAccessUnlessGranted('gestionar', $team);
-            if ($this->em->getRepository(Event::class)->count(['team' => $team])) {
+            if (EventScopes::hasEvents($this->em, $team)) {
                 throw new ConflictHttpException('Convert the team history into a squad first.');
             }
             if ($this->em->getRepository(Membership::class)->count(['team' => $team, 'role' => 'war-arranger'])) {
@@ -548,115 +533,6 @@ final class ResourceController extends AbstractController
         }
     }
 
-    private function event(Event $event, array $data, bool $creating): array
-    {
-        foreach (['start' => 'startsAt', 'end' => 'endsAt'] as $alias => $field) {
-            if (array_key_exists($alias, $data)) {
-                $data[$field] ??= $data[$alias];
-                unset($data[$alias]);
-            }
-        }
-        if (($data['recurrence'] ?? null) === null) {
-            unset($data['recurrence']);
-        }
-        Input::only($data, ['squadId', 'teamId', 'gameId', 'eventTypeId', 'mapId', 'serverId', 'difficultyId', 'title', 'type', 'startsAt', 'endsAt', 'description', 'comments', 'opponent', 'server', 'map', 'startingSide', 'matchMode', ...($creating ? ['recurrence'] : [])]);
-        if (!$creating && $event->status === 'cancelled') {
-            throw new ConflictHttpException('The event is cancelled.');
-        }
-        if ($creating) {
-            $event->author = $this->getUser();
-        }
-        if ($creating || isset($data['squadId']) || isset($data['teamId'])) {
-            if (isset($data['squadId']) === isset($data['teamId'])) {
-                throw new BadRequestHttpException('Specify a squad or a standalone team.');
-            }
-            $field = isset($data['squadId']) ? 'squadId' : 'teamId';
-            $scope = $this->resources->find($field === 'squadId' ? Squad::class : Team::class,
-                Input::number($data[$field], $field, min: 1));
-            if ($creating) {
-                $this->em->refresh($scope, LockMode::PESSIMISTIC_WRITE);
-            }
-            $this->denyAccessUnlessGranted('organizar', $scope);
-            if (!$creating && $scope !== $event->scope()) {
-                throw new ConflictHttpException('Use the conversion endpoint to change the scope of an existing event.');
-            }
-            if ($scope instanceof Team && $this->em->getRepository(Squad::class)->count(['team' => $scope])) {
-                throw new ConflictHttpException('This team organizes events through squads.');
-            }
-            $event->squad = $scope instanceof Squad ? $scope : null;
-            $event->team = $scope instanceof Team ? $scope : null;
-        }
-        if ($creating || array_key_exists('title', $data)) {
-            $event->title = Input::text($data['title'] ?? null, 'title', 160);
-        }
-        if (($creating && !isset($data['eventTypeId'])) || array_key_exists('type', $data)) {
-            $type = Input::choice($data['type'] ?? null, 'type', ['war', 'training', 'other']);
-            $event->type = $type;
-        }
-        foreach (['description' => 10000, 'comments' => 10000, 'opponent' => 160, 'server' => 255, 'map' => 160] as $field => $limit) {
-            if (array_key_exists($field, $data)) {
-                $event->$field = Input::text($data[$field], $field, $limit, 0);
-            }
-        }
-        $this->catalog->apply($event, $data, $creating);
-        foreach (['startingSide' => ['CT', 'TT'], 'matchMode' => ['official', 'pcw']] as $field => $choices) {
-            if (array_key_exists($field, $data)) {
-                $event->$field = $data[$field] === null ? null : Input::choice($data[$field], $field, $choices);
-            }
-        }
-        if ($event->startingSide !== null || $event->matchMode !== null) {
-            if (!in_array($event->game?->code, ['CS2', 'CS:GO', 'CS:Source'], true)) {
-                throw new BadRequestHttpException('Side and match mode require a Counter-Strike game.');
-            }
-            if ($event->matchMode !== null && $event->type !== ($event->matchMode === 'pcw' ? 'training' : 'war')) {
-                throw new BadRequestHttpException('Match mode must agree with the event type.');
-            }
-        }
-        if ($event->roundsWon !== null && !$event->canRecordResult()) {
-            throw new ConflictHttpException('An event with a recorded result must remain eligible for results.');
-        }
-        $localStart = null;
-        foreach (['startsAt', 'endsAt'] as $field) {
-            if ($creating || array_key_exists($field, $data)) {
-                $date = Dates::parse($data[$field] ?? null);
-                $event->$field = Dates::utc($date);
-                if ($field === 'startsAt') {
-                    $localStart = $date;
-                }
-            }
-        }
-        if ($event->startsAt >= $event->endsAt) {
-            throw new BadRequestHttpException('The event end time must be after its start time.');
-        }
-        $event->updatedAt = Dates::now();
-        ++$event->revision;
-        if (!array_key_exists('recurrence', $data)) {
-            return [];
-        }
-        if (!is_array($data['recurrence']) || array_is_list($data['recurrence'])) {
-            throw new BadRequestHttpException('recurrence must be an object.');
-        }
-        $rule = $data['recurrence'];
-        if (array_key_exists('days', $rule)) {
-            $rule['weekdays'] ??= $rule['days'];
-            unset($rule['days']);
-        }
-        $event->series = bin2hex(random_bytes(16));
-        if (!isset($rule['until']) && !isset($rule['count'])) {
-            $this->series->configure($event, $localStart, $rule);
-            return [];
-        }
-        $dates = $this->recurrence->dates($localStart, $rule);
-        $duration = $event->startsAt->diff($event->endsAt);
-        $instances = [];
-        foreach (array_slice($dates, 1) as $date) {
-            $instance = clone $event;
-            $instance->startsAt = Dates::utc($date);
-            $instance->endsAt = $instance->startsAt->add($duration);
-            $instances[] = $instance;
-        }
-        return $instances;
-    }
 
     private function cancel(Event $event): void
     {

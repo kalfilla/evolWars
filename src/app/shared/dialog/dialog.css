@@ -1,4 +1,35 @@
 :host { display: block; min-width: 0; }
 .dialog-shell { display: flex; flex-direction: column; min-width: 0; max-height: min(var(--dialog-max-height), calc(100dvh - var(--space-8))); }
 .dialog-body { flex: 1 1 auto; min-height: 0; max-height: none; }
-.dialog-footer { flex: none; }
+.dialog-footer { flex: none; gap: var(--space-2); }
+
+.dialog-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  padding: var(--space-2-5) var(--space-6);
+  min-height: var(--dialog-header-height);
+  background: var(--section-surface);
+  border-bottom: var(--border-width) solid var(--line);
+  color: var(--heading);
+}
+.dialog-heading h2[mat-dialog-title] {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  overflow-wrap: anywhere;
+  color: inherit;
+  font-size: var(--font-dialog-title);
+  font-weight: 700;
+  line-height: var(--line-height-tight);
+}
+.dialog-heading h2[mat-dialog-title]::before { display: none; }
+.dialog-heading .ew-action { color: inherit; flex: none; }
+.dialog-heading.detail-title, .dialog-heading.war, .dialog-heading.training { --control-line: currentColor; }
+.dialog-heading-actions:empty { display: none; }
+.dialog-heading-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.dialog-heading.detail-title { background-color: var(--other); color: var(--header-ink); }
+.dialog-heading.war { background-color: var(--war); color: var(--header-ink); }
+.dialog-heading.training { background-color: var(--training); color: var(--header-ink); }
+.dialog-heading.other { background-color: var(--gold); color: var(--ink-on-gold); }
+.dialog-heading.past-event-heading { filter: grayscale(.72); }

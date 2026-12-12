@@ -1,0 +1,31 @@
+<div class="fields">
+  @for (field of fields(); track field.key) {
+    <mat-form-field>
+      <mat-label>{{field.label}}</mat-label>
+      @switch (field.type) {
+        @case ('choice') {
+          <mat-select [ngModel]="values()[field.key] ?? null" (ngModelChange)="update(field.key, $event)"
+            [ngModelOptions]="{ standalone: true }" [required]="field.required" [canSelectNullableOptions]="true">
+            @if (!field.required) { <mat-option [value]="null">Sin especificar</mat-option> }
+            @for (option of field.options; track option) { <mat-option [value]="option">{{option}}</mat-option> }
+          </mat-select>
+        }
+        @case ('boolean') {
+          <mat-select [ngModel]="values()[field.key] ?? null" (ngModelChange)="update(field.key, $event)"
+            [ngModelOptions]="{ standalone: true }" [required]="field.required" [canSelectNullableOptions]="true">
+            @if (!field.required) { <mat-option [value]="null">Sin especificar</mat-option> }
+            <mat-option [value]="true">Sí</mat-option><mat-option [value]="false">No</mat-option>
+          </mat-select>
+        }
+        @case ('number') {
+          <input matInput type="number" step="any" [ngModel]="values()[field.key] ?? null" (ngModelChange)="update(field.key, $event)"
+            [ngModelOptions]="{ standalone: true }" [required]="field.required">
+        }
+        @default {
+          <input matInput maxlength="1000" [ngModel]="values()[field.key] ?? ''" (ngModelChange)="update(field.key, $event)"
+            [ngModelOptions]="{ standalone: true }" [required]="field.required">
+        }
+      }
+    </mat-form-field>
+  }
+</div>

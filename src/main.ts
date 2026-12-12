@@ -1,6 +1,4 @@
-import { DateAdapter, MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
 import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
-import { MatDatepickerIntl } from '@angular/material/datepicker';
 import { LOCALE_ID, inject } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
 import localeEs from '@angular/common/locales/es';
@@ -10,7 +8,6 @@ import { CanActivateFn, Router, Routes, provideRouter, withInMemoryScrolling } f
 import { map } from 'rxjs';
 import { App } from './app/core/app';
 import { Session, bearer } from './app/core/api';
-import { MondayDateAdapter } from './app/shared/date-time/date-utils';
 
 registerLocaleData(localeEs);
 
@@ -37,9 +34,9 @@ const globalAdmin: CanActivateFn = (_route, state) => {
 };
 const management = (path: string, title: string, resource: string) => ({
   path, data: { title, resource }, canActivate: [loggedIn],
-  loadComponent: () => import('./app/features/administration/management').then(module => module.Management),
+  loadComponent: () => import('./app/features/administration/management/management').then(module => module.Management),
 });
-const dashboard = () => import('./app/features/events/dashboard').then(module => module.Dashboard);
+const dashboard = () => import('./app/features/events/dashboard/dashboard').then(module => module.Dashboard);
 
 const routes: Routes = [
   { path: 'login', loadComponent: () => import('./app/features/auth/login').then(module => module.Login) },
@@ -47,8 +44,8 @@ const routes: Routes = [
   { path: 'reset-password', loadComponent: () => import('./app/features/auth/password-reset').then(module => module.PasswordResetPage) },
   { path: 'verify-email', loadComponent: () => import('./app/features/auth/email-verification').then(module => module.EmailVerificationPage) },
   { path: '', pathMatch: 'full', canActivate: [loggedIn], data: { home: true }, loadComponent: dashboard },
-  { path: 'events', canActivate: [loggedIn], loadComponent: dashboard },
-  { path: 'events/:id/:slug/:mode', canActivate: [loggedIn], loadComponent: dashboard },
+  { path: 'events', pathMatch: 'full', redirectTo: ({ queryParams }) => inject(Router).createUrlTree(['/'], { queryParams }) },
+  { path: 'events/:id/:slug/:mode', canActivate: [loggedIn], data: { home: true }, loadComponent: dashboard },
   management('users', 'Usuarios', 'users'),
   management('users/:id/:slug/:mode', 'Usuarios', 'users'),
   management('teams', 'Teams', 'teams'),
@@ -80,16 +77,7 @@ bootstrapApplication(App, {
     // Keep the viewport steady for dialog query-param changes; list pagination owns its own scroll behavior.
     provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'disabled', anchorScrolling: 'enabled' })),
     { provide: LOCALE_ID, useValue: 'es-ES' },
-    { provide: MAT_DATE_LOCALE, useValue: 'es-ES' },
-    provideNativeDateAdapter(),
-    { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { appearance: 'outline', subscriptSizing: 'dynamic' } },
-    { provide: DateAdapter, useClass: MondayDateAdapter },
-    { provide: MatDatepickerIntl, useFactory: () => Object.assign(new MatDatepickerIntl(), {
-      calendarLabel: 'Calendario', openCalendarLabel: 'Abrir calendario', closeCalendarLabel: 'Cerrar calendario',
-      prevMonthLabel: 'Mes anterior', nextMonthLabel: 'Mes siguiente',
-      prevYearLabel: 'Año anterior', nextYearLabel: 'Año siguiente',
-      prevMultiYearLabel: 'Periodo anterior', nextMultiYearLabel: 'Periodo siguiente',
-      switchToMonthViewLabel: 'Elegir fecha', switchToMultiYearViewLabel: 'Elegir mes y año',
-    }) },
+    { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { appearance: 'outline', floatLabel: 'always', subscriptSizing: 'dynamic' } },
+
   ],
 }).catch(error => console.error(error));

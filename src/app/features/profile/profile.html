@@ -1,17 +1,18 @@
-<section class="stack panel profile">
+<section class="stack profile" [class.embedded-profile]="embedded()">
   @if (adminMode() && userId() != null && !profileReady()) {
     <ew-page-heading title="Editar perfil" />
     <p role="status">Cargando los datos del usuario…</p>
   } @else {
-  <ew-page-heading title="Editar perfil" />
-  @if (adminMode()) { <p class="admin-context">Edición de usuario · mismos datos y formulario que el perfil propio</p> }
-  <div class="profile-tabs" role="tablist" aria-label="Opciones del perfil">
-    <button type="button" role="tab" [attr.aria-selected]="profileTab() === 'profile'" (click)="profileTab.set('profile')">Perfil</button>
-    <button type="button" role="tab" [attr.aria-selected]="profileTab() === 'style'" (click)="profileTab.set('style')">Estilo</button>
-  </div>
+  @if (!embedded()) { <ew-page-heading title="Editar perfil" /> }
+  <div class="stack" [class.panel]="!embedded()">
+  <nav mat-tab-nav-bar [tabPanel]="tabs" aria-label="Opciones del perfil">
+    <button mat-tab-link type="button" [active]="profileTab() === 'profile'" (click)="profileTab.set('profile')">Perfil</button>
+    <button mat-tab-link type="button" [active]="profileTab() === 'style'" (click)="profileTab.set('style')">Estilo</button>
+  </nav>
+  <mat-tab-nav-panel #tabs>
   <form class="stack" (ngSubmit)="save()" #profile="ngForm">
     @if (profileTab() === 'profile') {
-    <section class="stack" aria-labelledby="profile-photo-heading">
+    <section class="form-section" aria-labelledby="profile-photo-heading">
       <h2 id="profile-photo-heading">Foto de perfil</h2>
       @if (!editing()) {
         <img class="avatar" [src]="avatar() || '/assets/avatar.svg'" width="64" height="64" alt="Avatar actual">
@@ -40,7 +41,7 @@
       }
     </section>
 
-    <section class="stack" aria-labelledby="profile-account-heading">
+    <section class="form-section" aria-labelledby="profile-account-heading">
       <h2 id="profile-account-heading">Cuenta y contraseña</h2>
       <div class="fields">
         @if (adminMode()) { <mat-form-field><mat-label>Usuario de acceso</mat-label><input matInput name="username" [(ngModel)]="username" maxlength="100" required></mat-form-field> }
@@ -76,17 +77,17 @@
       </details>
     </section>
 
-    <section class="stack" aria-labelledby="profile-personal-heading">
+    <section class="form-section" aria-labelledby="profile-personal-heading">
       <h2 id="profile-personal-heading">Datos personales</h2>
       <div class="fields">
         <mat-form-field><mat-label>Nombre</mat-label><input matInput name="firstName" autocomplete="given-name" maxlength="100" [(ngModel)]="details.firstName"></mat-form-field>
         <mat-form-field><mat-label>Primer apellido</mat-label><input matInput name="lastName" autocomplete="family-name" maxlength="150" [(ngModel)]="details.lastName"></mat-form-field>
         <mat-form-field><mat-label>Segundo apellido</mat-label><input matInput name="secondSurname" maxlength="150" [(ngModel)]="details.secondSurname"></mat-form-field>
-        <mat-form-field><mat-label>Nacimiento</mat-label><input matInput name="birthDate" type="date" autocomplete="bday" [(ngModel)]="details.birthDate"></mat-form-field>
+        <ew-date-field label="Nacimiento" name="birthDate" autocomplete="bday" [(ngModel)]="details.birthDate" />
       </div>
     </section>
 
-    <section class="stack" aria-labelledby="profile-address-heading">
+    <section class="form-section" aria-labelledby="profile-address-heading">
       <h2 id="profile-address-heading">Dirección</h2>
       <mat-form-field><mat-label>Dirección</mat-label><textarea matInput name="address" autocomplete="street-address" rows="2" maxlength="255" [(ngModel)]="details.address"></textarea></mat-form-field>
       <div class="fields">
@@ -107,7 +108,7 @@
       @if (details.provinceId == null && details.province) { <p>Provincia histórica: {{details.province}}</p> }
     </section>
 
-    <section class="stack" aria-labelledby="profile-contact-heading">
+    <section class="form-section" aria-labelledby="profile-contact-heading">
       <h2 id="profile-contact-heading">Contacto</h2>
       <div class="fields">
         <mat-form-field><mat-label>Teléfono</mat-label><input matInput name="phone" type="tel" autocomplete="tel" maxlength="40" [(ngModel)]="details.phone"></mat-form-field>
@@ -115,7 +116,7 @@
       </div>
     </section>
 
-    <section class="stack" aria-labelledby="profile-player-heading">
+    <section class="form-section" aria-labelledby="profile-player-heading">
       <h2 id="profile-player-heading">Cuentas de juego</h2>
       @for (account of gameAccounts; track $index; let index = $index) {
         <div class="game-account-row">
@@ -145,7 +146,7 @@
 
 
     } @else {
-      <section class="stack" aria-labelledby="profile-style-heading">
+      <section class="form-section" aria-labelledby="profile-style-heading">
         <h2 id="profile-style-heading">Estilo</h2>
         <mat-form-field><mat-label>Tema</mat-label>
           <mat-select [value]="userSetting('theme')" (selectionChange)="setUserSetting('theme', $event.value)">
@@ -168,7 +169,7 @@
             <mat-option value="green">Verde</mat-option><mat-option value="yellow">Amarillo</mat-option><mat-option value="black">Negro</mat-option>
           </mat-select>
         </mat-form-field>
-        @if (!adminMode() && preferences.error()) { <p class="error" role="alert">{{preferences.error()}}</p> }
+        @if (!adminMode() && preferences.error()) { <ew-feedback tone="error">{{preferences.error()}}</ew-feedback> }
       </section>
     }
     @if (profileTab() === 'profile') {
@@ -178,9 +179,11 @@
           type="submit" aria-label="Guardar perfil" [disabled]="busy() || loading() || profile.invalid" data-tone="success">
           <span class="ew-action-content"><ew-icon name="check" /><span>Guardar</span></span>
         </button>
-        @if (!adminMode() && userId() == null) { <a matButton class="ew-action" routerLink="/"><span class="ew-action-content"><ew-icon name="close" /><span>Cancelar</span></span></a> }
+        @if (!embedded() && !adminMode() && userId() == null) { <a matButton class="ew-action" routerLink="/"><span class="ew-action-content"><ew-icon name="close" /><span>Cancelar</span></span></a> }
       </div>
     }
   </form>
+  </mat-tab-nav-panel>
+  </div>
   }
 </section>

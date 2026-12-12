@@ -1,3 +1,4 @@
+import { Feedback } from '../../shared/feedback/feedback';
 import { PageHeading } from '../../shared/page-heading/page-heading';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatButtonModule } from '@angular/material/button';
@@ -13,7 +14,7 @@ import { AllGrid } from '../../shared/all-grid/all-grid';
 
 /** Global administrator maintenance for header backgrounds and login branding. */
 @Component({
-  imports: [PageHeading, FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, Icon, MatButtonModule, MatTooltipModule, AllGrid],
+  imports: [Feedback, PageHeading, FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, Icon, MatButtonModule, MatTooltipModule, AllGrid],
   templateUrl: './appearance-admin.html',
   styleUrl: './appearance-admin.css',
 })

@@ -60,10 +60,24 @@ final class DocumentationController
         $notice = ['title' => $text, 'teamId' => $nullableInt, 'squadId' => $nullableInt, 'body' => $text,
             'priority' => $int + ['minimum' => 0, 'maximum' => 2], 'priorityId' => $nullableInt,
             'contentType' => $this->enum(['simple', 'rich']), 'bodyFormat' => $this->enum(['markdown', 'html']),
-            'emailRequested' => $bool, 'expiresAt' => $nullableDate];
+            'teamIds' => $this->array($int) + ['description' => 'Replace Team destinations. Omitted on PATCH retains existing Teams. Use empty arrays for both groups to make a notice global.'],
+            'squadIds' => $this->array($int) + ['description' => 'Replace Squad destinations. Omitted on PATCH retains existing Squads. Use plural fields without the legacy singular fields.'],
+            'emailRequested' => $bool + ['description' => 'Records an email delivery request.'],
+            'acknowledgementRequired' => $bool, 'expiresAt' => $nullableDate];
+        $fieldDefinition = $this->object([
+            'key' => $text, 'label' => $text, 'phase' => $this->enum(['event', 'result']),
+            'type' => $this->enum(['text', 'number', 'boolean', 'choice']), 'required' => $bool,
+            'options' => $this->array($text), 'order' => $int,
+        ], ['key', 'label', 'phase', 'type']);
+        $fieldValues = ['type' => 'object', 'additionalProperties' => ['type' => ['string', 'number', 'boolean', 'null']],
+            'description' => 'Keys must be defined for this game and phase. A null value clears an optional field.'];
+        $scopeItem = $this->object([
+            'id' => $int, 'kind' => $this->enum(['team', 'squad']), 'name' => $text,
+            'parentId' => $nullableInt, 'parentName' => $nullableText,
+        ]);
         $event = [
             'gameId' => $nullableInt, 'eventTypeId' => $nullableInt, 'mapId' => $nullableInt, 'serverId' => $nullableInt,
-            'startingSide' => ['type' => ['string', 'null'], 'enum' => ['CT', 'TT', null]],
+            'eventFields' => $fieldValues,
             'matchMode' => ['type' => ['string', 'null'], 'enum' => ['official', 'pcw', null]],
             'difficultyId' => $nullableInt, 'difficulty' => $text,
             'title' => $text, 'type' => $type, 'startsAt' => $date, 'endsAt' => $date,
@@ -89,7 +103,8 @@ final class DocumentationController
                 'delete' => $this->op('Delete catalog entry', code: 204),
             ],
         ];
-        $servers = ['serverIds' => $this->array($int)];
+        $servers = ['serverIds' => $this->array($int),
+            'defaultServerId' => $nullableInt + ['description' => 'ID of an assigned server. Null clears the default. Removing the assigned server also clears it.']];
         $teamSettings = ['gameIds' => $this->array($int)] + $servers;
         $shapes = [
             'users' => [$user, $this->userInput($user, $gameAccountInput, $text), ['username', 'email']],
@@ -97,16 +112,17 @@ final class DocumentationController
             'squads' => [$this->object(['id' => $int, 'name' => $text, 'teamId' => $int, 'teamName' => $text] + $servers), ['name' => $text, 'teamId' => $int] + $servers, ['name', 'teamId']],
             'announcements' => [$this->object($notice + [
                 'id' => $int, 'authorId' => $nullableInt, 'createdAt' => $date, 'seenAt' => $nullableDate, 'readAt' => $nullableDate,
-                'hiddenAt' => $nullableDate, 'active' => $bool,
+                'hiddenAt' => $nullableDate, 'active' => $bool, 'acknowledgedAt' => $nullableDate, 'canManage' => $bool,
+                'scopeType' => $this->enum(['global', 'team', 'squad', 'multiple']),
             ]), $notice, ['title', 'body']],
             'events' => [$this->object($event + [
-                'id' => $int, 'teamId' => $int, 'squadId' => $nullableInt, 'authorId' => $nullableInt, 'seriesId' => ['type' => ['string', 'null']],
+                'id' => $int, 'scopes' => $this->array($scopeItem), 'fieldSchema' => $this->array($fieldDefinition), 'authorId' => $nullableInt, 'seriesId' => ['type' => ['string', 'null']],
                 'status' => $status, 'updatedAt' => $date, 'attendance' => ['anyOf' => [$attendance, ['type' => 'null']]],
                 'roundsWon' => $nullableInt, 'roundsLost' => $nullableInt, 'selected' => $bool,
                 'lineup' => $this->array($this->object(['userId' => $int, 'displayName' => $text])), 'occurrenceIds' => $this->array($int),
-                'start' => $date, 'end' => $date, 'comments' => $text, 'canRespond' => $bool,
-                'teamName' => $text, 'squadName' => ['type' => ['string', 'null']], 'gameName' => ['type' => ['string', 'null']], 'eventTypeName' => ['type' => ['string', 'null']], 'result' => ['type' => ['object', 'null']],
-            ]), $event + ['squadId' => $int, 'teamId' => $int], ['title', 'type', 'startsAt', 'endsAt']],
+                'start' => $date, 'end' => $date, 'comments' => $text, 'canRespond' => $bool, 'canEdit' => $bool, 'canOrganize' => $bool, 'canRecordResult' => $bool,
+                'gameName' => ['type' => ['string', 'null']], 'eventTypeName' => ['type' => ['string', 'null']], 'result' => ['type' => ['object', 'null']],
+            ]), $event, ['title', 'startsAt', 'endsAt']],
         ];
         $paths['/catalog/batch']['post'] = $this->op('Create catalog entries in one transaction', $this->array($entry),
             $this->object(['entries' => $this->array($this->object($catalog, ['kind', 'name'])) + ['minItems' => 1, 'maxItems' => 100]], ['entries']), 201);
@@ -134,6 +150,18 @@ final class DocumentationController
                 'delete' => $this->op('Delete '.$name, code: 204),
             ];
         }
+        $scopeIds = $this->array($int) + ['maxItems' => 100];
+        $eventsCreated = ['oneOf' => [$shapes['events'][0], $this->object(['events' => $this->array($shapes['events'][0])], ['events'])]];
+        $paths['/events']['post'] = $this->op('Create an event or an atomic batch of independent events', $eventsCreated,
+            $this->object($event + ['teamIds' => $scopeIds, 'squadIds' => $scopeIds, 'recurrence' => $recurrence,
+                'separateByScope' => $bool + ['default' => false]], ['title', 'startsAt', 'endsAt'])
+                + ['anyOf' => [['required' => ['teamIds'], 'properties' => ['teamIds' => ['minItems' => 1]]],
+                    ['required' => ['squadIds'], 'properties' => ['squadIds' => ['minItems' => 1]]]]], 201);
+        $fieldsSchema = $this->object(['fields' => $this->array($fieldDefinition)], ['fields']);
+        $paths['/games/{id}/event-fields'] = [
+            'get' => $this->op('Read the game field configuration for future events', $fieldsSchema),
+            'patch' => $this->op('Replace the game field configuration as superadmin', $fieldsSchema, $fieldsSchema),
+        ];
         $paths['/teams/{id}/convert-to-squad']['post'] = $this->op('Convert a standalone team into a new squad',
             $shapes['squads'][0], $this->object(['name' => $text, 'teamId' => $int]), 201);
         $paths['/squads/{id}/convert-to-team']['post'] = $this->op('Convert a squad into a standalone team',
@@ -182,15 +210,18 @@ final class DocumentationController
         $paths['/appearance/assets/{id}/activate']['put'] = $this->op('Activate a login logo', $asset);
         $paths['/appearance/logo']['get'] = $this->op('Read the active login logo URL', $this->object(['url' => $text]), public: true);
         $paths['/announcements/{id}/read']['put'] = $this->op('Mark an announcement as read', $this->object(['seenAt' => $date, 'readAt' => $date]));
+        $paths['/announcements/{id}/acknowledge']['put'] = $this->op('Confirm receipt once for the current user',
+            $this->object(['seenAt' => $date, 'acknowledgedAt' => $date]));
+        $paths['/announcements/{id}/acknowledge']['put']['responses']['409'] = ['description' => 'The notice has expired or does not request acknowledgement.'];
         $paths['/announcements/{id}/dismiss']['put'] = $this->op('Dismiss a read announcement for the current user', $this->object(['hiddenAt' => $date]));
         $paths['/announcements/{id}/reads']['get'] = $this->op('List current read receipts', $this->page($this->object([
-            'username' => $text, 'userId' => $int, 'seenAt' => $date, 'readAt' => $date, 'hiddenAt' => $nullableDate,
+            'username' => $text, 'userId' => $int, 'seenAt' => $date, 'readAt' => $date, 'hiddenAt' => $nullableDate, 'acknowledgedAt' => $nullableDate,
         ])), query: $this->pagination());
         $paths['/announcements/{id}/reads/{userId}']['delete'] = $this->op('Reset an individual read receipt', code: 204);
         $paths['/announcements/{id}/reads/reset']['put'] = $this->op('Reset all read receipts within the announcement scope',
             $this->object(['reset' => $int]));
         $paths['/announcements/{id}/read-history']['get'] = $this->op('Read announcement history', $this->page($this->object([
-            'userId' => $nullableInt, 'actorId' => $nullableInt, 'username' => $text, 'actor' => $text, 'action' => $this->enum(['seen', 'reset', 'dismissed']), 'occurredAt' => $date,
+            'userId' => $nullableInt, 'actorId' => $nullableInt, 'username' => $text, 'actor' => $text, 'action' => $this->enum(['seen', 'reset', 'dismissed', 'ack']), 'occurredAt' => $date,
         ])), query: $this->pagination() + $dates + ['userId' => $int, 'username' => $text, 'action' => $text, 'order' => $text,
             'ciai' => $bool + ['default' => true, 'description' => 'Case- and accent-insensitive matching is enabled by default. Set false for case- and accent-sensitive matching.']]);
         $paths['/events/{id}/attendance'] = [
@@ -214,14 +245,14 @@ final class DocumentationController
         $nullableHalf = ['anyOf' => [$half, ['type' => 'null']]];
         $halves = ['anyOf' => [$this->object(['first' => $nullableHalf, 'second' => $nullableHalf]), ['type' => 'null']]];
         $score = ['roundsWon' => $int, 'roundsLost' => $int, 'roundHalves' => $halves];
-        $result = $this->object($score + ['players' => $this->array($this->object($player + ['displayName' => $text]))]);
+        $result = $this->object($score + ['resultFields' => $fieldValues, 'fieldSchema' => $this->array($fieldDefinition), 'players' => $this->array($this->object($player + ['displayName' => $text]))]);
         $halfDelta = ['anyOf' => [$this->object(['won' => $int, 'lost' => $int]), ['type' => 'null']]];
         $deltaHalves = ['anyOf' => [$this->object(['first' => $halfDelta, 'second' => $halfDelta]), ['type' => 'null']]];
         $resultDelta = $this->object(['roundHalves' => $deltaHalves] + $score + ['players' => $this->array($this->object($player, ['userId'])),
-            'removePlayerIds' => $this->array($int)]) + ['description' => 'Send changed fields only. The first save requires both score fields. For new players provide frags and deaths. Remove an existing player explicitly.'];
+            'removePlayerIds' => $this->array($int), 'resultFields' => $fieldValues]) + ['description' => 'Send changed fields only. The first save requires both score fields. For new players provide frags and deaths. Players must have an active scope membership or belong to the selected lineup. Remove an existing player explicitly.'];
         $paths['/events/{id}/result'] = [
             'get' => $this->op('Read an event result', $result),
-            'patch' => $this->op('Save changed result fields', $result, $resultDelta),
+            'patch' => $this->op('Save changed result fields for an ended, eligible single-scope event', $result, $resultDelta),
             'put' => $this->op('Save changed result fields (compatibility alias)', $result, $resultDelta),
         ];
         $paths['/calendar/token'] = [
@@ -243,7 +274,7 @@ final class DocumentationController
             + $dates + ['type' => $type, 'gameId' => $int, 'mode' => $this->enum(['official', 'pcw', 'all']),
                 'minimumPercent' => $int + ['minimum' => 0, 'maximum' => 100, 'default' => 30]];
         $paths['/stats/overview']['get'] = $this->op('Read aggregate statistics for all selected visible Teams and Squads', $this->object($balance + [
-            'scope' => $text, 'teamIds' => $this->array($int), 'squadIds' => $this->array($int), 'minimumMatches' => $int,
+            'scope' => $text, 'teamIds' => $this->array($int), 'squadIds' => $this->array($int), 'minimumMatches' => $int, 'startingSides' => $this->object(array_fill_keys(['CT', 'TT'], $this->object($balance))),
             'playersWithStats' => $int, 'ranking' => $this->array($this->object(['userId' => $int, 'username' => $text,
                 'frags' => $int, 'deaths' => $int, 'difference' => $int, 'ratio' => $number, 'ratioInfinite' => $bool,
                 'appearances' => $int, 'mvps' => $int, 'rounds' => $int, 'kpr' => $number, 'dpr' => $number])),
@@ -269,6 +300,7 @@ final class DocumentationController
                 'synergies' => $this->array($this->object($balance + ['key' => $text, 'size' => $int, 'names' => $this->array($text)])),
                 'halves' => $this->object(['first' => $partial, 'second' => $partial]),
                 'sides' => $this->object(['CT' => $partial, 'TT' => $partial]),
+                'startingSides' => $this->object(array_fill_keys(['CT', 'TT'], $this->object($balance))),
                 'awards' => $this->object(array_fill_keys(['first', 'kenny', 'maxKd', 'minKd', 'comeback', 'survivor', 'loyal', 'streak', 'rollerCoaster'], $leader)),
             ]), query: $dates + ['type' => $type, 'squadId' => $int, 'teamId' => $int, 'gameId' => $int, 'mode' => $this->enum(['official', 'pcw', 'all']),
                 'minimumPercent' => $int + ['minimum' => 0, 'maximum' => 100, 'default' => 30], 'compareUserId' => $int]);
@@ -329,7 +361,7 @@ final class DocumentationController
             str_starts_with($path, '/users') => 'Users',
             str_starts_with($path, '/teams') => 'Teams',
             str_starts_with($path, '/squads') => 'Squads',
-            str_starts_with($path, '/events') => 'Eventos',
+            str_starts_with($path, '/events'), str_starts_with($path, '/games') => 'Eventos',
             str_starts_with($path, '/announcements') => 'Announcements',
             str_starts_with($path, '/catalog') => 'Catalog',
             str_starts_with($path, '/appearance') => 'Appearance',

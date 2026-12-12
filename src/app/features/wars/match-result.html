@@ -16,41 +16,70 @@
             </div>
           }
         </section>
+        @if (editableFields.length) {
+          <section class="form-section"><h3>Datos del partido</h3>
+            <ew-game-fields [fields]="editableFields" [values]="customValues" (valuesChange)="setGameFields($event)" />
+          </section>
+        }
         <section class="form-section">
-          <h3>Jugadores convocados</h3>
+          <h3>Jugadores del Team o Squad</h3>
           <div class="row">
-            @for (player of data.lineup; track player.userId) {
+            @for (player of candidates(); track player.userId) {
               @if (!hasPlayer(player.userId)) {
                 <button matButton class="ew-action"
-                  type="button" aria-label="Introducir estadísticas" (click)="add(player)">
+                  type="button" [attr.aria-label]="'Introducir estadísticas de ' + player.displayName" (click)="add(player)">
                   <span class="ew-action-content"><ew-icon name="addRecord" /><span>{{player.displayName || 'Jugador ' + player.userId}}</span></span>
                 </button>
               }
-            } @empty { <p class="muted">No hay jugadores convocados.</p> }
+            } @empty { <p class="muted">No hay miembros disponibles.</p> }
           </div>
-          @for (player of players(); track player.userId) {
-            <div class="player-form stack">
-              <div class="row spread"><strong>{{player.displayName || 'Jugador ' + player.userId}}</strong>
-                <button matIconButton class="ew-action ew-icon-action"
-                  type="button" aria-label="Quitar ficha" matTooltip="Quitar ficha" (click)="remove(player.userId)" matTooltipPosition="below" matTooltipShowDelay="500">
-                  <ew-icon name="delete" />
-                </button>
-              </div>
-              <div class="fields">
-                @for (field of fields; track field.key) {
-                  <mat-form-field><mat-label>{{field.label}}</mat-label>
-                    <input matInput type="number" min="0" max="100000" [required]="field.required" [name]="field.key + player.userId"
-                      [(ngModel)]="player[field.key]">
-                  </mat-form-field>
-                }
-              </div>
-            </div>
-          }
+          <ew-all-grid label="Estadísticas de jugadores" [headers]="playerHeaders" [rows]="players()"
+            [headerTemplate]="playerHeadings" [cells]="playerCells" [identify]="playerKey" [paginated]="false"
+            emptyText="Añade jugadores para introducir sus estadísticas." />
+          @if (incompletePlayerTotals) { <p class="muted" role="status">Completa las dos partes para calcular los totales modificados.</p> }
+          @if (playerTotalsTooLarge) { <p class="muted" role="status">El total de bajas o muertes no puede superar 100000.</p> }
+          <ng-template #playerHeadings>
+            <tr>
+              <th scope="col" rowspan="2">Jugador</th>
+              @for (half of halfNames; track half.key) { <th scope="colgroup" colspan="2">{{half.label}}</th> }
+              <th scope="colgroup" colspan="2">Total</th>
+              <th scope="col" rowspan="2">Acciones</th>
+            </tr>
+            <tr>
+              @for (group of [0, 1, 2]; track group) { <th scope="col">Bajas</th><th scope="col">Muertes</th> }
+            </tr>
+          </ng-template>
+          <ng-template #playerCells let-player>
+            <th scope="row">{{player.displayName || 'Jugador ' + player.userId}}</th>
+            @for (field of fields; track field.key) {
+              <td>
+                <mat-form-field class="grid-field">
+                  <input matInput type="number" min="0" max="100000" [required]="field.required"
+                    [attr.aria-label]="fieldLabel(field) + ' de ' + (player.displayName || 'Jugador ' + player.userId)"
+                    [name]="field.key + player.userId" [(ngModel)]="player[field.key]">
+                </mat-form-field>
+              </td>
+            }
+            <td [attr.aria-label]="'Bajas totales de ' + (player.displayName || 'Jugador ' + player.userId)">{{playerTotal(player, 'Frags')}}</td>
+            <td [attr.aria-label]="'Muertes totales de ' + (player.displayName || 'Jugador ' + player.userId)">{{playerTotal(player, 'Deaths')}}</td>
+            <td>
+              <button matIconButton class="ew-action ew-icon-action" type="button"
+                [attr.aria-label]="'Quitar ficha de ' + (player.displayName || 'Jugador ' + player.userId)"
+                matTooltip="Quitar ficha" (click)="remove(player.userId)" matTooltipPosition="below" matTooltipShowDelay="500">
+                <ew-icon name="delete" />
+              </button>
+            </td>
+          </ng-template>
         </section>
       </form>
     } @else if (result(); as result) {
       <div class="stack">
         <h3>{{result.roundsWon}} – {{result.roundsLost}}</h3>
+        @for (field of result.fieldSchema ?? []; track field.key) {
+          @if (field.phase === 'result' && result.resultFields?.[field.key] != null) {
+            <p>{{field.label}} · {{formatValue(result.resultFields?.[field.key])}}</p>
+          }
+        }
         <p>Parciales:
           @for (half of halfNames; track half.key) {
             <span>{{half.label}} · {{result.roundHalves?.[half.key]?.won ?? '—'}}–{{result.roundHalves?.[half.key]?.lost ?? '—'}} </span>
@@ -59,7 +88,7 @@
         <ew-all-grid label="Estadísticas del partido" [headers]="headers" [rows]="result.players" [cells]="cells" />
       </div>
     } @else if (loading()) { <p role="status">Cargando resultado…</p> }
-    @if (error()) { <p class="error" role="alert">{{error()}}</p> }
+    @if (error()) { <ew-feedback tone="error">{{error()}}</ew-feedback> }
   </ng-container>
   <ng-container dialog-actions>
     <button matButton class="ew-action"
@@ -67,7 +96,7 @@
       <span class="ew-action-content"><ew-icon name="close" /><span>Volver</span></span>
     </button>
     <button matButton="filled" class="ew-action"
-      type="submit" form="match-result-form" [disabled]="busy() || form()?.invalid === true">
+      type="submit" form="match-result-form" [disabled]="busy() || fieldsMissing || form()?.invalid === true">
       <span class="ew-action-content"><ew-icon name="check" /><span>Guardar resultado</span></span>
     </button>
   </ng-container>

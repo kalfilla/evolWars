@@ -1,3 +1,4 @@
+import { Feedback } from '../../shared/feedback/feedback';
 import { PageHeading } from '../../shared/page-heading/page-heading';
 import { Icon } from '../../shared/icon/icon';
 import { Component, ElementRef, OnInit, inject, signal, viewChild } from '@angular/core';
@@ -20,7 +21,7 @@ interface GoogleIdentity {
 }
 
 @Component({
-  imports: [PageHeading, Icon, FormsModule, RouterLink, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule],
+  imports: [Feedback, PageHeading, Icon, FormsModule, RouterLink, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })

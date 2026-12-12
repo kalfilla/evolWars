@@ -8,6 +8,8 @@ use App\Core\Api\Representation;
 use App\Core\DateTime\Dates;
 use App\Feature\Events\Entity\Attendance;
 use App\Feature\Events\Entity\Event;
+use App\Feature\Events\Application\GameFields;
+use App\Feature\Teams\Entity\Squad;
 use App\Feature\Events\Entity\PlayerResult;
 use Doctrine\ORM\QueryBuilder;
 
@@ -17,8 +19,7 @@ final class MatchAnalytics
     /** All inputs originate from the same permission-scoped event query. */
     public function calculate(QueryBuilder $query, ?int $subject, ?int $comparison, int $minimumPercent): array
     {
-        $matches = (clone $query)->select('r', 'statsSquad', 'statTeam', 'statParent', 'statGame')
-            ->leftJoin('r.team', 'statTeam')->leftJoin('statsSquad.team', 'statParent')->leftJoin('r.game', 'statGame')
+        $matches = (clone $query)->select('r', 'statGame')->leftJoin('r.game', 'statGame')
             ->andWhere('r.roundsWon IS NOT NULL AND r.roundsLost IS NOT NULL AND r.endsAt <= :finished')
             ->setParameter('finished', Dates::now())->orderBy('r.startsAt', 'ASC')->addOrderBy('r.id', 'ASC')->getQuery()->getResult();
         $ids = array_column($matches, 'id');
@@ -37,11 +38,12 @@ final class MatchAnalytics
             }
         }
 
+        $startingSides = [];
         $comparisonScopes = [];
         if ($subject !== null) {
             foreach ($matches as $match) {
                 if (isset($players[$match->id][$subject])) {
-                    $comparisonScopes[($match->team ?? $match->squad?->team)?->id] = true;
+                    $comparisonScopes[$this->team($match)?->id] = true;
                 }
             }
         }
@@ -75,8 +77,8 @@ final class MatchAnalytics
             if ($own) {
                 $history[] = ['eventId' => $match->id, 'title' => $match->title, 'date' => $date, 'type' => $match->type,
                     'roundsWon' => $won, 'roundsLost' => $lost, 'opponent' => $match->opponent, 'rivalKey' => $rival,
-                    'map' => $match->map, 'teamName' => ($match->team ?? $match->squad?->team)?->name,
-                    'squadName' => $match->squad?->name, 'mvp' => $mvp?->user->displayName ?: $mvp?->user->username];
+                    'map' => $match->map, 'teamName' => $this->team($match)?->name,
+                    'squadName' => ($match->scopes()[0] ?? null) instanceof Squad ? $match->scopes()[0]->name : null, 'mvp' => $mvp?->user->displayName ?: $mvp?->user->username];
             }
             foreach ($calls[$match->id] ?? [] as $id) {
                 $ranking[$id] ??= self::player($id, '');
@@ -92,7 +94,7 @@ final class MatchAnalytics
                     $mapGroups[$map]['players'][$id] ??= self::player($id, $name);
                     $this->addPlayer($mapGroups[$map]['players'][$id], $row, $rounds, false);
                 }
-                $sharedScope = isset($comparisonScopes[($match->team ?? $match->squad?->team)?->id]);
+                $sharedScope = isset($comparisonScopes[$this->team($match)?->id]);
                 if ($sharedScope && $id !== $subject) {
                     $companions[$id] = ['userId' => $id, 'name' => $name];
                 }
@@ -103,6 +105,11 @@ final class MatchAnalytics
                 }
             }
             if ($own) {
+                $startingSide = $match->resultFields[GameFields::STARTING_SIDE] ?? null;
+                if (in_array($startingSide, ['CT', 'TT'], true)) {
+                    $startingSides[$startingSide] ??= self::balance();
+                    $this->addOutcome($startingSides[$startingSide], $won, $lost);
+                }
                 $this->addHalves($halves, $sides, $match, $subject === null ? $rows : [$rows[$subject]]);
                 $this->addCombinations($combos, $rows, $won, $lost);
             }
@@ -120,6 +127,7 @@ final class MatchAnalytics
 
         return $this->withRatios($outcomes) + [
             'minimumMatches' => $minimum, 'playersWithStats' => count(array_filter($ranking, static fn ($row) => $row['appearances'] > 0)),
+            'startingSides' => (object) array_map($this->withRatios(...), $startingSides),
             'ranking' => $rankingOutput, 'matches' => array_reverse($history), 'teamEvolution' => $series,
             'evolution' => $subject === null ? [] : ($trends[$subject] ?? []), 'comparisonEvolution' => $comparison === null ? [] : ($trends[$comparison] ?? []),
             'comparisonPlayers' => array_values($companions),
@@ -265,8 +273,9 @@ final class MatchAnalytics
                 continue;
             }
             $this->addHalf($halves[$half], $score, $frags, $deaths);
-            if ($match->startingSide !== null) {
-                $side = $half === 'first' ? $match->startingSide : ($match->startingSide === 'CT' ? 'TT' : 'CT');
+            $startingSide = $match->resultFields[GameFields::STARTING_SIDE] ?? null;
+            if (in_array($startingSide, ['CT', 'TT'], true)) {
+                $side = 'first' === $half ? $startingSide : ('CT' === $startingSide ? 'TT' : 'CT');
                 $this->addHalf($sides[$side], $score, $frags, $deaths);
             }
         }
@@ -315,6 +324,13 @@ final class MatchAnalytics
         usort($qualified, static fn ($a, $b) => [$a['size'], -$a['winRatio'], -$a['played'], $a['key']]
             <=> [$b['size'], -$b['winRatio'], -$b['played'], $b['key']]);
         return $qualified;
+    }
+
+    private function team(Event $event): ?\App\Feature\Teams\Entity\Team
+    {
+        $scope = $event->scopes()[0] ?? null;
+
+        return $scope instanceof Squad ? $scope->team : $scope;
     }
 
     private function mapKey(Event $event): string

@@ -1,3 +1,4 @@
+import { Feedback } from '../../shared/feedback/feedback';
 import { Icon } from '../../shared/icon/icon';
 import { Dialog } from '../../shared/dialog/dialog';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -9,7 +10,7 @@ import { finalize } from 'rxjs';
 import { Api, apiError } from '../../core/api';
 
 @Component({
-  imports: [Icon, Dialog, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [Feedback, Icon, Dialog, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule],
   templateUrl: './calendar-subscription.html',
   styleUrl: './calendar-subscription.css',
 })

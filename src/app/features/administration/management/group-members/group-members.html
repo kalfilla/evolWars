@@ -70,6 +70,6 @@
       </div>
     } @empty { <p class="member-empty">Sin miembros ni invitaciones.</p> }
   </div>
-  @if (error()) { <p class="error" role="alert">{{error()}}</p> }
+  @if (error()) { <ew-feedback tone="error">{{error()}}</ew-feedback> }
 </ng-container>
 </ew-dialog>

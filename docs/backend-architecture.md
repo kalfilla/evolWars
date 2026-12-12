@@ -64,3 +64,7 @@ The OpenAPI contract is assembled in `src/Feature/Documentation/Controller/Docum
 - Add concise English PHPDoc to controllers and non-obvious application services. Explain intent, security boundaries, recurrence behavior, and query invariants where useful.
 - Keep API errors and OpenAPI descriptions in English; keep user-facing product messages in Spanish.
 - Keep route names and response contracts stable during file moves. Run PHP lint, route discovery, Doctrine mapping validation, focused PHPUnit tests, and `git diff --check` after backend changes.
+
+### Event writes and game-defined fields
+
+`src/Feature/Events/Controller/EventWriteController.php` owns atomic creation in shared or independent mode and updates an existing event. `SaveEvent` applies scheduling options and generates occurrences. `EventScopes` supplies permission-aware scope queries without multiplying paginated rows. `GameFieldsController` and `GameFields` maintain the per-game field configuration and validate values against the schema stored on each event.

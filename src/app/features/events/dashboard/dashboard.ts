@@ -1,5 +1,8 @@
-import { PageHeading } from '../../shared/page-heading/page-heading';
-import { Icon } from '../../shared/icon/icon';
+import { MatchResult, MatchResultData } from '../../wars/match-result';
+import { forkJoin, of } from 'rxjs';
+import { Feedback } from '../../../shared/feedback/feedback';
+import { PageHeading } from '../../../shared/page-heading/page-heading';
+import { Icon, iconGlyphs } from '../../../shared/icon/icon';
 import { Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -15,25 +18,25 @@ import list from 'fullcalendar/list';
 import classic from 'fullcalendar/themes/classic';
 import es from 'fullcalendar/locales/es';
 import { firstValueFrom } from 'rxjs';
-import { Api, Page, Session, apiError } from '../../core/api';
-import { parseInstant, utcInstant } from '../../shared/date-time/date-utils';
-import { Encounter, eventKey, externalLinks } from './event';
-import { CalendarSubscription } from './calendar-subscription';
-import { EventDetail } from './event-detail';
-import { EventEditor } from './event-editor';
-import { EventTable } from './event-table';
-import { downloadIcs } from './download-ics';
-import { Notices } from '../announcements/notices';
-import { Announcement } from '../announcements/notices';
-import { RecordDetail } from '../administration/record-detail';
-import { RecordItem } from '../administration/managed-record';
-import { Invitations } from '../invitations/invitations';
-import { SectionHeading } from '../../shared/section-heading/section-heading';
-import { entityQuery, entityUrl } from '../../shared/routing/deep-link';
+import { Api, Page, Session, apiError } from '../../../core/api';
+import { parseInstant, utcInstant } from '../../../shared/date-time/date-utils';
+import { Encounter, eventKey, eventPath, externalLinks } from '../event';
+import { CalendarSubscription } from '../calendar-subscription';
+import { EventDetail } from '../event-detail';
+import { EventEditor } from '../event-editor';
+import { EventTable } from './event-table/event-table';
+import { downloadIcs } from '../download-ics';
+import { Notices } from '../../announcements/notices';
+import { Announcement } from '../../announcements/notices';
+import { RecordDetail } from '../../administration/record-detail';
+import { RecordItem } from '../../administration/managed-record';
+import { Invitations } from '../../invitations/invitations';
+import { SectionHeading } from '../../../shared/section-heading/section-heading';
+import { entityQuery, entityUrl } from '../../../shared/routing/deep-link';
 import { combineLatest } from 'rxjs';
 
 @Component({
-  imports: [PageHeading, Icon, SectionHeading, MatTooltipModule, MatButtonModule, MatFormFieldModule, MatSelectModule, RouterLink, FullCalendarModule, EventTable, Notices, Invitations, NgTemplateOutlet],
+  imports: [Feedback, PageHeading, Icon, SectionHeading, MatTooltipModule, MatButtonModule, MatFormFieldModule, MatSelectModule, RouterLink, FullCalendarModule, EventTable, Notices, Invitations, NgTemplateOutlet],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
@@ -85,6 +88,10 @@ export class Dashboard {
     },
     initialView: 'dayGridMonth',
     headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth' },
+    buttons: {
+      prev: { iconClass: 'bi bi-' + iconGlyphs.left },
+      next: { iconClass: 'bi bi-' + iconGlyphs.right },
+    },
     toolbarClass: 'calendar-toolbar',
     toolbarTitleClass: 'calendar-title',
     height: 'auto',
@@ -137,7 +144,7 @@ export class Dashboard {
         return;
       }
       this.api.get<Encounter>('events/' + encodeURIComponent(id)).subscribe({
-        next: event => this.openLinkedEvent(event, mode === 'edit'),
+        next: event => { if (this.linkedKey === key) this.openLinkedEvent(event, mode === 'edit' && event.canEdit === true); },
         error: error => this.calendarError.set(apiError(error)),
       });
     });
@@ -192,16 +199,32 @@ export class Dashboard {
     void this.router.navigateByUrl(entityUrl('events', event.id, event.title));
   }
 
+  editEvent(event: Encounter) {
+    void this.router.navigateByUrl(entityUrl('events', event.id, event.title, 'edit'));
+  }
+
+  recordResult(event: Encounter) {
+    if (!event.canRecordResult) return;
+    const path = eventPath(event);
+    forkJoin({
+      details: this.api.get<Encounter>(path),
+      result: event.roundsWon == null ? of(null) : this.api.get<MatchResultData>(path + '/result'),
+    }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: ({ details, result }) => {
+        if (!details.canRecordResult) return;
+        this.dialog.open(MatchResult, {
+          width: 'var(--dialog-dense-width)', disableClose: true,
+          data: { eventId: details.id, title: details.title, editable: true, result, lineup: details.lineup, scopes: details.scopes, fieldSchema: details.fieldSchema },
+        }).afterClosed().subscribe(saved => { if (saved) this.reload(); });
+      },
+      error: error => this.historyError.set(apiError(error)),
+    });
+  }
+
   openNotice(notice: Announcement) {
-    const user = this.session.user();
-    const editable = this.session.canManageGlobal() || !!user?.memberships?.some(membership =>
-      ['admin', 'owner'].includes(membership.role) && (
-        notice.squadId != null && String(membership.squadId) === String(notice.squadId)
-        || notice.teamId != null && String(membership.teamId) === String(notice.teamId)
-      ));
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { ...entityQuery(notice.id, notice.title, editable ? 'edit' : 'view'), recurso: 'announcements' },
+      queryParams: { ...entityQuery(notice.id, notice.title, 'view'), recurso: 'announcements' },
       queryParamsHandling: 'merge',
     });
   }
@@ -209,7 +232,7 @@ export class Dashboard {
   private openLinkedNotice(item: RecordItem, edit: boolean) {
     const ref = this.dialog.open(RecordDetail, {
       data: { resource: 'announcements', item, readOnly: !edit },
-      width: '860px',
+      width: 'var(--dialog-form-width)',
       disableClose: true,
     });
     this.linkedDialog = ref;
@@ -223,7 +246,7 @@ export class Dashboard {
 
   private openLinkedEvent(event: Encounter, edit: boolean) {
     if (edit) {
-      const ref = this.dialog.open(EventEditor, { data: { event }, width: '800px', disableClose: true });
+      const ref = this.dialog.open(EventEditor, { data: { event }, width: 'var(--dialog-form-width)', disableClose: true });
       this.linkedDialog = ref;
       ref.afterClosed().subscribe(changed => {
         if (this.linkedDialog === ref) this.linkedDialog = undefined;
@@ -234,7 +257,7 @@ export class Dashboard {
       return;
     }
     this.selected.set(event);
-    const ref = this.dialog.open(EventDetail, { data: { event, deepLinked: true }, width: '760px', disableClose: true });
+    const ref = this.dialog.open(EventDetail, { data: { event, deepLinked: true }, width: 'var(--dialog-form-width)', disableClose: true });
     this.linkedDialog = ref;
     ref.afterClosed().subscribe(changed => {
         if (this.linkedDialog === ref) this.linkedDialog = undefined;
@@ -256,11 +279,11 @@ export class Dashboard {
   }
 
   create() {
-    this.dialog.open(EventEditor, { data: {}, width: '800px' })
+    this.dialog.open(EventEditor, { data: {}, width: 'var(--dialog-form-width)', disableClose: true })
       .afterClosed().subscribe(changed => { if (changed) this.reload(); });
   }
 
-  subscribe() { this.dialog.open(CalendarSubscription, { width: '580px' }); }
+  subscribe() { this.dialog.open(CalendarSubscription, { width: 'var(--dialog-form-width)' }); }
 
   downloadSelected() {
     const event = this.selected();

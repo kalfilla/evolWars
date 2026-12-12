@@ -15,7 +15,7 @@
             "tsConfig": "tsconfig.json",
             "index": "src/index.html",
             "assets": [{ "glob": "**/*", "input": "public" }],
-            "styles": ["src/styles.scss"],
+            "styles": ["node_modules/bootstrap-icons/font/bootstrap-icons.css", "src/styles.scss"],
             "outputPath": "dist/evolwars"
           },
           "configurations": {

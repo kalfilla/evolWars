@@ -29,6 +29,6 @@
       <span class="ew-action-content"><ew-icon name="addRecord" /><span>Generar URL de suscripción</span></span>
     </button>
   }
-  @if (error()) { <p class="error" role="alert">{{error()}}</p> }
+  @if (error()) { <ew-feedback tone="error">{{error()}}</ew-feedback> }
 </div>
 </ew-dialog>

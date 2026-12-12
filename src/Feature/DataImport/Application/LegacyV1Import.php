@@ -202,7 +202,7 @@ final class LegacyV1Import
             if (($metadata['result'] ?? null) === $result) {
                 continue;
             }
-            $current = $db->fetchAssociative('SELECT revision, squad_id, game_id FROM ew_event_events WHERE id = ? FOR UPDATE', [$record['entity_id']]);
+            $current = $db->fetchAssociative('SELECT revision, game_id FROM ew_event_events WHERE id = ? FOR UPDATE', [$record['entity_id']]);
             if (!$current || (int) $current['revision'] !== 1) {
                 $blocked[$warId] = true;
                 continue;

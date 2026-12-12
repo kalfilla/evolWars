@@ -13,6 +13,7 @@ if (!statSync(index).isFile()) throw new Error('Compila la SPA antes de servirla
 const mime = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.woff': 'font/woff', '.woff2': 'font/woff2',
   '.svg': 'image/svg+xml', '.gif': 'image/gif', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
 };
 

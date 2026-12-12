@@ -45,15 +45,29 @@
   overflow-wrap: anywhere;
 }
 
-.ew-icon-action {
+.ew-action.ew-icon-action {
   display: inline-grid;
   place-items: center;
   flex: none;
+  width: var(--action-height);
+  height: var(--action-height);
   padding: 0;
+  border: var(--border-width) solid var(--control-line);
 }
 
-.ew-icon-outlined {
-  border: var(--border-width) solid var(--control-line);
+.ew-action.ew-icon-action:hover:not(:disabled) {
+  color: var(--icon-hover);
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 12%, var(--surface));
+}
+.ew-action.ew-icon-action:focus-visible {
+  outline: var(--border-width-strong) solid var(--focus);
+  outline-offset: 2px;
+}
+.ew-action.ew-icon-action ew-icon {
+  width: var(--action-glyph);
+  height: var(--action-glyph);
+  font-size: var(--action-glyph);
 }
 
 .ew-action-compact {

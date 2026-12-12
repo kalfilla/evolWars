@@ -1,5 +1,5 @@
 import { MatButtonModule } from '@angular/material/button';
-import { Icon } from '../icon/icon';
+import { Icon } from '../../icon/icon';
 import { Component, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';

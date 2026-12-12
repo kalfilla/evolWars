@@ -4,27 +4,27 @@
     [id]="pickerId" [disabled]="disabled()" [attr.aria-label]="label()" aria-haspopup="tree"
     [attr.aria-expanded]="opened()" [attr.aria-controls]="opened() ? pickerId + '-options' : null"
     [attr.aria-describedby]="pickerId + '-value'" (click)="openPicker()" (keydown.arrowdown)="openPicker($event)">
-    <span [id]="pickerId + '-value'">{{selectedText() || 'Seleccionar'}}</span>
+    <span [id]="pickerId + '-value'" [title]="selectedText()">{{selectedText() || 'Seleccionar'}}</span>
     <ew-icon name="collapse" />
   </button>
 </div>
 
 <ng-template cdkConnectedOverlay [cdkConnectedOverlayOrigin]="origin" [cdkConnectedOverlayOpen]="opened()"
-  [cdkConnectedOverlayMatchWidth]="true" [cdkConnectedOverlayHasBackdrop]="true"
+  [cdkConnectedOverlayWidth]="overlayWidth()" [cdkConnectedOverlayHasBackdrop]="true"
   cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop" [cdkConnectedOverlayDisableClose]="true"
   (backdropClick)="closePicker()" (overlayKeydown)="handlePickerKey($event)" (attach)="focusPicker()">
   <div class="ew-group-selector-panel" (focusout)="leavePicker($event)">
     @if (searchable() || showTypeFilter() && hasKinds()) {
       <div class="group-toolbar">
-        @if (searchable()) {
-          <input #searchInput type="search" class="group-filter" autocomplete="off"
-            [attr.aria-label]="'Filtrar opciones de ' + label()" placeholder="Escribe para filtrar…"
-            [value]="search()" (input)="search.set(searchInput.value)" (keydown.arrowdown)="focusOptions($event)">
-        }
         @if (showTypeFilter() && hasKinds()) {
           <button matIconButton class="ew-action ew-icon-action" type="button" aria-label="Filtrar por tipo de grupo"
             [attr.aria-expanded]="filtering()" [attr.aria-controls]="filtering() ? pickerId + '-filters' : null"
             (click)="filtering.set(!filtering())" title="Filtrar por tipo de grupo"><ew-icon name="filter" /></button>
+        }
+        @if (searchable()) {
+          <input #searchInput type="search" class="group-filter" autocomplete="off"
+            [attr.aria-label]="'Filtrar opciones de ' + label()" placeholder="Escribe para filtrar…"
+            [value]="search()" (input)="search.set(searchInput.value)" (keydown.arrowdown)="focusOptions($event)">
         }
       </div>
     }
@@ -34,44 +34,30 @@
         <label><input type="checkbox" [checked]="showSquads()" (change)="showSquads.set($any($event.target).checked)"> Squads</label>
       </div>
     }
-    <div #tree role="tree" class="group-options" [id]="pickerId + '-options'" [attr.aria-label]="label()"
-      [attr.aria-multiselectable]="multiple()">
-      @for (branch of branches(); track branch.option.value) {
-        @let option = branch.option;
-        <div role="treeitem" class="group-branch" [attr.data-option]="option.value"
-          [attr.tabindex]="tabStop() === option.value ? 0 : -1"
-          [attr.aria-expanded]="branch.children.length ? branch.expanded : null"
-          [attr.aria-label]="option.label" [attr.aria-selected]="option.disabled ? null : selected().has(option.value)"
-          (keydown)="handleOptionKey($event, option)">
-          <div class="group-option" (click)="option.disabled ? toggleBranch(option.value) : select(option)">
-            @if (branch.children.length) {
-              <span class="branch-toggle" aria-hidden="true"
-                (click)="$event.stopPropagation(); toggleBranch(option.value)">
-                <ew-icon [name]="branch.expanded ? 'collapse' : 'next'" />
-              </span>
-            }
-            @if (multiple() && !option.disabled) {
-              <span class="group-check" aria-hidden="true">@if (selected().has(option.value)) { <ew-icon name="check" /> }</span>
-            }
-            {{option.label}}
-          </div>
-          @if (branch.children.length && branch.expanded) {
-            <div role="group" class="group-children">
-              @for (child of branch.children; track child.value) {
-                <div role="treeitem" class="group-option" [attr.data-option]="child.value"
-                  [attr.tabindex]="tabStop() === child.value ? 0 : -1" [attr.aria-selected]="selected().has(child.value)"
-                  (click)="select(child)" (keydown)="handleOptionKey($event, child)">
-                  @if (multiple()) {
-                    <span class="group-check" aria-hidden="true">@if (selected().has(child.value)) { <ew-icon name="check" /> }</span>
-                  }
-                  {{child.label}}
-                </div>
-              }
-            </div>
+    <cdk-tree #tree [dataSource]="branches()" [childrenAccessor]="childrenOf" [expansionKey]="branchKey"
+      class="group-options" [id]="pickerId + '-options'" [attr.aria-label]="label()" [attr.aria-multiselectable]="multiple()">
+      <cdk-nested-tree-node *cdkTreeNodeDef="let branch" #node="cdkNestedTreeNode" class="group-branch"
+        [isExpandable]="!!branch.children.length" [isExpanded]="branch.expanded"
+        [cdkTreeNodeTypeaheadLabel]="branch.option.label" [attr.aria-label]="optionLabel(branch.option)"
+        [attr.aria-selected]="branch.option.disabled ? null : selected().has(branch.option.value)"
+        (expandedChange)="rememberExpansion(branch.option.value, $event)"
+        (activation)="branch.option.disabled ? (node.isExpanded ? node.collapse() : node.expand()) : select(branch.option)">
+        <div class="group-option" (click)="branch.option.disabled ? (node.isExpanded ? node.collapse() : node.expand()) : select(branch.option)">
+          @if (branch.children.length) {
+            <span class="branch-toggle" aria-hidden="true" cdkTreeNodeToggle>
+              <ew-icon [name]="node.isExpanded ? 'collapse' : 'next'" />
+            </span>
           }
+          @if (multiple() && !branch.option.disabled) {
+            <span class="group-check" aria-hidden="true">@if (selected().has(branch.option.value)) { <ew-icon name="check" /> }</span>
+          }
+          {{branch.option.label}}
         </div>
-      }
-    </div>
+        @if (branch.children.length) {
+          <div role="group" class="group-children" [hidden]="!node.isExpanded"><ng-container cdkTreeNodeOutlet /></div>
+        }
+      </cdk-nested-tree-node>
+    </cdk-tree>
     @if (!branches().length) { <p class="group-empty" role="status">No hay opciones que coincidan.</p> }
   </div>
 </ng-template>

@@ -8,6 +8,7 @@ use App\Core\Api\Resources;
 use App\Core\Security\Visibility;
 use App\Feature\Events\Entity\Attendance;
 use App\Feature\Events\Entity\Event;
+use App\Feature\Events\Application\EventScopes;
 use App\Feature\Events\Entity\PlayerResult;
 use App\Feature\Teams\Entity\Squad;
 use App\Feature\Teams\Entity\Team;
@@ -36,7 +37,7 @@ final class StatsController extends AbstractController
 
         // Keep one event query for combined scopes; a match can only contribute once to aggregates.
         $query = $em->getRepository(Event::class)->createQueryBuilder('r')
-            ->leftJoin('r.squad', 'statsSquad')->where("r.status = 'published'");
+            ->where("r.status = 'published'");
         Visibility::apply($query, $this->getUser(), 'events');
         Resources::range($query, $params, 'r.startsAt', 'r.endsAt');
         $hasScopeFilter = array_key_exists('teamIds', $params) || array_key_exists('squadIds', $params);
@@ -45,12 +46,12 @@ final class StatsController extends AbstractController
         } elseif ($teamIds || $squadIds) {
             $parts = [];
             if ($teamIds) {
-                $parts[] = '(r.team IN (:overviewTeams) OR statsSquad.team IN (:overviewTeams))';
-                $query->setParameter('overviewTeams', $em->getRepository(Team::class)->findBy(['id' => $teamIds]));
+                $parts[] = EventScopes::matches('r', 'team', 'overviewTeams');
+                $query->setParameter('overviewTeams', $teamIds);
             }
             if ($squadIds) {
-                $parts[] = 'r.squad IN (:overviewSquads)';
-                $query->setParameter('overviewSquads', $em->getRepository(Squad::class)->findBy(['id' => $squadIds]));
+                $parts[] = EventScopes::matches('r', 'squad', 'overviewSquads');
+                $query->setParameter('overviewSquads', $squadIds);
             }
             $query->andWhere('('.implode(' OR ', $parts).')');
         }
@@ -84,22 +85,21 @@ final class StatsController extends AbstractController
         Input::only($params, ['start', 'end', 'type', 'squadId', 'teamId', 'gameId', 'mode', 'minimumPercent', 'compareUserId']);
 
         $query = $em->getRepository(Event::class)->createQueryBuilder('r')
-            ->leftJoin('r.squad', 'statsSquad')
             ->where("r.status = 'published'");
         Visibility::apply($query, $this->getUser(), 'events');
         Resources::range($query, $params, 'r.startsAt');
         if (isset($params['type'])) {
             $query->andWhere('r.type = :type')->setParameter('type', Input::choice($params['type'], 'type', ['war', 'training', 'other']));
         }
-        foreach (['teamId' => 'COALESCE(IDENTITY(r.team), IDENTITY(statsSquad.team))', 'squadId' => 'statsSquad.id'] as $name => $expr) {
+        foreach (['teamId' => 'team', 'squadId' => 'squad'] as $name => $kind) {
             if (isset($params[$name])) {
-                $query->andWhere("$expr = :$name")->setParameter($name, Input::queryInt($params[$name], $name, 2147483647));
+                $query->andWhere(EventScopes::matches('r', $kind, $name))
+                    ->setParameter($name, [Input::queryInt($params[$name], $name, 2147483647)]);
             }
         }
-        if ($subject instanceof Team) {
-            $query->andWhere('(statsSquad.team = :subject OR r.team = :subject)')->setParameter('subject', $subject);
-        } elseif ($subject instanceof Squad) {
-            $query->andWhere('r.squad = :subject')->setParameter('subject', $subject);
+        if ($subject instanceof Team || $subject instanceof Squad) {
+            $query->andWhere(EventScopes::matches('r', $subject instanceof Team ? 'team' : 'squad', 'subjectScope'))
+                ->setParameter('subjectScope', [$subject->id]);
         }
 
         if (isset($params['gameId'])) {

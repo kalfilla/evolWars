@@ -1,0 +1,44 @@
+<form #form="ngForm" (ngSubmit)="save(form)">
+  <ew-dialog [title]="'Campos del juego · ' + data.name" [showFooter]="true" (close)="close(form)">
+    <ng-container dialog-content>
+      @for (field of rows(); track field; let index = $index) {
+        <section class="form-section">
+          <h3>{{field.label || 'Nuevo campo'}}</h3>
+          <div class="fields">
+            <mat-form-field><mat-label>Clave</mat-label>
+              <input matInput [name]="'key' + index" [(ngModel)]="field.key" required maxlength="48" pattern="[a-z][a-z0-9]*(?:-[a-z0-9]+)*">
+            </mat-form-field>
+            <mat-form-field><mat-label>Etiqueta</mat-label><input matInput [name]="'label' + index" [(ngModel)]="field.label" required maxlength="100"></mat-form-field>
+            <mat-form-field><mat-label>Fase</mat-label>
+              <mat-select [name]="'phase' + index" [(ngModel)]="field.phase" required>
+                <mat-option value="event">Evento</mat-option><mat-option value="result">Resultado</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field><mat-label>Tipo</mat-label>
+              <mat-select [name]="'type' + index" [(ngModel)]="field.type" required>
+                <mat-option value="text">Texto</mat-option><mat-option value="number">Número</mat-option>
+                <mat-option value="boolean">Sí o no</mat-option><mat-option value="choice">Lista de opciones</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field><mat-label>Orden</mat-label>
+              <input matInput type="number" min="0" max="1000" [name]="'order' + index" [(ngModel)]="field.order" required>
+            </mat-form-field>
+            <mat-checkbox [name]="'required' + index" [(ngModel)]="field.required">Obligatorio</mat-checkbox>
+            @if (field.type === 'choice') {
+              <mat-form-field class="options"><mat-label>Opciones, una por línea</mat-label>
+                <textarea matInput rows="3" [name]="'options' + index" [(ngModel)]="field.optionsText" required></textarea>
+              </mat-form-field>
+            }
+          </div>
+          <div><button matButton class="ew-action" type="button" (click)="remove(field)">Quitar campo</button></div>
+        </section>
+      } @empty { <p>Este juego no tiene campos adicionales.</p> }
+      <div><button matButton="outlined" class="ew-action" type="button" (click)="add()">Añadir campo</button></div>
+      @if (error()) { <ew-feedback tone="error">{{error()}}</ew-feedback> }
+    </ng-container>
+    <ng-container dialog-actions>
+      <button matButton class="ew-action" type="button" (click)="close(form)">Cancelar</button>
+      <button matButton="filled" class="ew-action" type="submit" [disabled]="busy() || form.invalid || !(form.dirty || dirty())">Guardar</button>
+    </ng-container>
+  </ew-dialog>
+</form>

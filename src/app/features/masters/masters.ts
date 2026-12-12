@@ -1,3 +1,8 @@
+import { GameFieldEditor } from './game-field-editor/game-field-editor';
+import { GameField } from '../events/game-fields/game-fields';
+import { Feedback } from '../../shared/feedback/feedback';
+import { MatDialog } from '@angular/material/dialog';
+import { Confirmation } from '../../shared/dialog/confirmation/confirmation';
 import { PageHeading } from '../../shared/page-heading/page-heading';
 import { Icon } from '../../shared/icon/icon';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -13,12 +18,13 @@ import { delta } from '../../shared/data/delta';
 import { CatalogEntry, CatalogKind, catalogLabels } from './catalog';
 
 @Component({
-  imports: [PageHeading, AllGrid, Icon, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule],
+  imports: [Feedback, PageHeading, AllGrid, Icon, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule],
   templateUrl: './masters.html',
   styleUrl: './masters.css',
 })
 /** Maintains the game's shared map, server, and event-type catalogs. */
 export class Masters {
+  private readonly dialogs = inject(MatDialog);
   readonly headers = ['Nombre', 'Código', 'Relacionado con'];
   readonly identify = (entry: CatalogEntry) => entry.id;
   private readonly api = inject(Api);
@@ -43,7 +49,6 @@ export class Masters {
   protected readonly childKinds = computed<CatalogKind[]>(() => this.kind() === 'game-type'
     ? ['game', 'event-type'] : this.kind() === 'game' ? ['map'] : []);
   protected readonly editing = signal<Partial<CatalogEntry> | null>(null);
-  protected readonly deleting = signal<CatalogEntry | null>(null);
   protected readonly error = signal('');
   protected readonly busy = signal(false);
   protected readonly loading = signal(true);
@@ -65,12 +70,10 @@ export class Masters {
     this.entryFilter.set(null);
     this.drafts.set([]);
     this.editing.set(null);
-    this.deleting.set(null);
     this.error.set('');
   }
 
   protected open(entry?: CatalogEntry) {
-    this.deleting.set(null);
     this.editing.set(entry ? { ...entry } : null);
     this.drafts.set(entry ? [] : [this.blank()]);
     this.error.set('');
@@ -135,12 +138,23 @@ export class Masters {
     });
   }
 
-  protected remove(entry: CatalogEntry) {
+  protected configureFields(entry: CatalogEntry) {
+    this.api.get<{ fields: GameField[] }>('games/' + entry.id + '/event-fields').subscribe({
+      next: ({ fields }) => this.dialogs.open(GameFieldEditor, {
+        data: { id: entry.id, name: entry.name, fields }, width: 'var(--dialog-form-width)', disableClose: true,
+      }),
+      error: error => this.error.set(apiError(error)),
+    });
+  }
+
+  protected async remove(entry: CatalogEntry) {
+    if (this.busy() || !await Confirmation.ask(this.dialogs, {
+      title: 'Eliminar registro', message: `¿Eliminar ${entry.name}?`, action: 'Eliminar',
+    })) return;
     this.busy.set(true);
     this.api.send('DELETE', 'catalog/' + entry.id).subscribe({
       next: () => {
         this.catalog.update(rows => rows.filter(row => row.id !== entry.id));
-        this.deleting.set(null);
         this.busy.set(false);
       },
       error: error => { this.error.set(apiError(error)); this.busy.set(false); },

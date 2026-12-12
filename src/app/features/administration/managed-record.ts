@@ -27,6 +27,7 @@ export const fields: Record<Resource, Field[]> = {
     { key: 'bodyFormat', label: 'Formato del texto', type: 'body-format', required: true },
     { key: 'emailRequested', label: 'Solicitar envío por correo (preparado para una futura entrega)', type: 'boolean' },
     { key: 'expiresAt', label: 'Caducidad', type: 'datetime-local' },
+    { key: 'acknowledgementRequired', label: 'Solicitar acuse de recibo', type: 'boolean' },
   ],
 };
 export const itemTitle = (item: RecordItem) => item['name'] || item['title'] || item['username'] || item.id;

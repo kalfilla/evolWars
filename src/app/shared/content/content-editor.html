@@ -1,27 +1,29 @@
-<div class="content-editor">
-  @if (format() === 'html') {
-    <div class="content-toolbar" role="toolbar" aria-label="Formato del aviso">
-      <button matIconButton class="ew-action ew-icon-action"
-        type="button" aria-label="Negrita" matTooltip="Negrita" (mousedown)="$event.preventDefault()" (click)="formatSelection('bold')" matTooltipPosition="below" matTooltipShowDelay="500">
-        <ew-icon name="bold" />
-      </button>
-      <button matIconButton class="ew-action ew-icon-action"
-        type="button" aria-label="Cursiva" matTooltip="Cursiva" (mousedown)="$event.preventDefault()" (click)="formatSelection('italic')" matTooltipPosition="below" matTooltipShowDelay="500">
-        <ew-icon name="italic" />
-      </button>
-      <button matIconButton class="ew-action ew-icon-action"
-        type="button" aria-label="Lista" matTooltip="Lista" (mousedown)="$event.preventDefault()" (click)="formatSelection('insertUnorderedList')" matTooltipPosition="below" matTooltipShowDelay="500">
-        <ew-icon name="list" />
-      </button>
-      <button matIconButton class="ew-action ew-icon-action"
-        type="button" aria-label="Cita" matTooltip="Cita" (mousedown)="$event.preventDefault()" (click)="formatSelection('formatBlock')" matTooltipPosition="below" matTooltipShowDelay="500">
-        <ew-icon name="quote" />
-      </button>
+<div class="ew-content-editor">
+  <span class="ew-field-label">Contenido</span>
+  <div class="ew-content-toolbar" role="group" aria-label="Edición del contenido">
+    <button matButton="outlined" class="ew-action" type="button" [attr.aria-pressed]="mode() === 'visual'"
+      [disabled]="!editor()" (click)="mode.set('visual')">Visual</button>
+    <button matButton="outlined" class="ew-action" type="button" [attr.aria-pressed]="mode() === 'source'"
+      (click)="mode.set('source')">Código fuente</button>
+    <button matButton class="ew-action" type="button" [attr.aria-pressed]="format() === 'markdown'"
+      [disabled]="!editor()" (click)="convert('markdown')">Markdown</button>
+    <button matButton class="ew-action" type="button" [attr.aria-pressed]="format() === 'html'"
+      [disabled]="!editor()" (click)="convert('html')">HTML</button>
+  </div>
+  <div [hidden]="mode() !== 'visual'">
+    <div class="ew-content-toolbar" role="group" aria-label="Formato del aviso">
+      @for (tool of tools; track tool.action) {
+        <button matIconButton class="ew-action ew-icon-action" type="button" [attr.aria-label]="tool.label"
+          [matTooltip]="tool.label" [disabled]="!editor()" [attr.aria-pressed]="activeMarks().has(tool.action)"
+          (mousedown)="$event.preventDefault()" (click)="toggleFormat(tool.action)"><ew-icon [name]="tool.icon" /></button>
+      }
     </div>
-    <div class="content-editable" contenteditable="true" role="textbox" aria-label="Contenido HTML del aviso"
-      aria-multiline="true" [innerHTML]="value()" (input)="updateHtml($event)"></div>
-  } @else {
-    <textarea aria-label="Contenido Markdown del aviso" rows="8" [value]="value()" (input)="update($event)"></textarea>
-    <small>Se admite Markdown: títulos, listas, enlaces y énfasis.</small>
+    @if (!editor() && !error()) { <p role="status">Cargando editor…</p> }
+    <div #surface></div>
+  </div>
+  @if (mode() === 'source') {
+    <textarea #source [attr.aria-label]="format() === 'html' ? 'Contenido HTML del aviso' : 'Contenido Markdown del aviso'"
+      rows="6" [value]="value()" (input)="updateSource(source.value)"></textarea>
   }
+  @if (error()) { <p role="alert" class="error">{{error()}}</p> }
 </div>

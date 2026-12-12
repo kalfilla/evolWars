@@ -1,3 +1,6 @@
+import { Feedback } from '../../shared/feedback/feedback';
+import { MatTabsModule } from '@angular/material/tabs';
+import { DateField } from '../../shared/date-time/date-field/date-field';
 import { PageHeading } from '../../shared/page-heading/page-heading';
 import { Component, ElementRef, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -18,9 +21,15 @@ import { Appearance } from '../../core/appearance';
 import { AppearanceAsset } from '../../core/api';
 import { CatalogEntry } from '../masters/catalog';
 
+export interface ProfileContext {
+  user: User;
+  catalog: CatalogEntry[];
+  backgrounds: AppearanceAsset[];
+}
+
 @Component({
   selector: 'ew-profile-editor',
-  imports: [PageHeading, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatCheckboxModule, RouterLink, Icon],
+  imports: [Feedback, DateField, MatTabsModule, PageHeading, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatCheckboxModule, RouterLink, Icon],
   templateUrl: './profile.html',
   styleUrl: './profile.css',
 })
@@ -37,6 +46,8 @@ export class Profile {
   drag: { clientX: number; clientY: number; x: number; y: number } | null = null;
   readonly userId = input<Id | null>(null);
   readonly adminMode = input(false);
+  readonly embedded = input(false);
+  readonly context = input<ProfileContext>();
   readonly saved = output<User>();
   protected user: User | null = this.session.user();
   protected readonly hasPassword = () => this.user?.hasPassword ?? false;
@@ -68,11 +79,18 @@ export class Profile {
   y = .5;
 
   constructor() {
-    this.appearance.assets('background').pipe(takeUntilDestroyed(this.destroy)).subscribe({ next: assets => this.backgrounds.set(assets) });
-    this.api.all<CatalogEntry>('catalog').pipe(takeUntilDestroyed(this.destroy)).subscribe({ next: entries => this.catalogs.set(entries) });
     effect(() => {
       const adminMode = this.adminMode();
       const userId = this.userId();
+      const context = this.context();
+      if (context) {
+        this.backgrounds.set(context.backgrounds);
+        this.catalogs.set(context.catalog);
+        this.loadUser(context.user);
+        return;
+      }
+      this.appearance.assets('background').pipe(takeUntilDestroyed(this.destroy)).subscribe({ next: assets => this.backgrounds.set(assets) });
+      this.api.all<CatalogEntry>('catalog').pipe(takeUntilDestroyed(this.destroy)).subscribe({ next: entries => this.catalogs.set(entries) });
       if (!adminMode) {
         this.profileReady.set(true);
         return;
@@ -109,6 +127,11 @@ export class Profile {
       postalCode: user?.postalCode ?? '', phone: user?.phone ?? '', website: user?.website ?? '',
       steamId: user?.steamId ?? '', description: user?.description ?? '',
     };
+  }
+
+  hasUnsavedChanges(): boolean {
+    return this.profileReady() && (this.editing() || this.avatarChanged || !!this.password ||
+      Object.keys(delta(this.baseline, this.profilePayload())).length > 0);
   }
 
   private profilePayload() {

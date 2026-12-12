@@ -2,33 +2,49 @@
   <ew-dialog [title]="data.clone ? 'Clonar evento' : event ? 'Editar evento' : 'Nuevo evento'"
     [shareUrl]="shareUrl" [showFooter]="true" (close)="requestClose(form)">
   <ng-container dialog-content>
-    @if (event) { <mat-form-field><mat-label>Team o squad</mat-label><input matInput [value]="currentScope" readonly></mat-form-field> }
-    @else { <ew-group-selector label="Team o squad" [options]="scopeOptions()" [value]="scopeKey" [searchable]="true"
-      (selectionChange)="chooseScope($any($event))" /> }
-    @if (scope || event) {
+    @if (busy() && !catalog().length) { <p role="status">Cargando formulario…</p> }
+    @else if (event) { <mat-form-field><mat-label>Team o squad</mat-label><input matInput [value]="currentScope" readonly></mat-form-field> }
+    @else { <ew-group-selector label="Teams y Squads" [options]="scopeOptions()" [value]="scopeKeys" [multiple]="true" [required]="true"
+      (selectionChange)="chooseScope($event)" /> }
+    @if (!event && scopeKeys.length > 1) {
+      <mat-checkbox name="separateByScope" [(ngModel)]="separateByScope">Crear un evento independiente por cada selección</mat-checkbox>
+      @if (!separateByScope) { <p class="muted">Habrá una convocatoria común. El evento compartido no admite resultado.</p> }
+    }
+    @if ((!busy() || catalog().length) && (scopeKeys.length || event)) {
       <section class="form-section" aria-labelledby="event-game-heading">
-      <h3 id="event-game-heading">Juego y tipo de evento</h3>
+      <h3 id="event-game-heading">Juego</h3>
       @if (games.length || !event) {
-        <div class="fields">
+        <div class="fields game-fields">
           <mat-form-field><mat-label>Juego</mat-label>
             <mat-select name="game" [ngModel]="gameId" (ngModelChange)="chooseGame($event)" [required]="!event || gameId != null">
               @for (game of games; track game.id) { <mat-option [value]="game.id">{{game.name}}</mat-option> }
             </mat-select>
           </mat-form-field>
-          @if (gameId !== null) {
-            <mat-form-field><mat-label>Tipo de evento</mat-label>
-              <mat-select name="eventType" [(ngModel)]="eventTypeId" required>
-                @for (type of eventTypes; track type.id) { <mat-option [value]="type.id">{{type.name}}</mat-option> }
-              </mat-select>
-            </mat-form-field>
-          }
-          @if (isCounterStrike) {
-            <mat-form-field><mat-label>Bando inicial</mat-label>
-              <mat-select name="startingSide" [(ngModel)]="startingSide">
-                <mat-option [value]="null">Sin especificar</mat-option>
-                <mat-option value="CT">CT</mat-option><mat-option value="TT">Terrorista</mat-option>
-              </mat-select>
-            </mat-form-field>
+          <mat-form-field><mat-label>Tipo de evento</mat-label>
+            <mat-select name="eventType" [(ngModel)]="eventTypeId" [disabled]="gameId === null" required>
+              @for (type of eventTypes; track type.id) { <mat-option [value]="type.id">{{type.name}}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field><mat-label>Dificultad</mat-label>
+            <mat-select name="difficulty" [(ngModel)]="difficultyId">
+              <mat-option [value]="null">Sin especificar</mat-option>
+              @for (difficulty of difficulties; track difficulty.id) { <mat-option [value]="difficulty.id">{{difficulty.name}}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="fields pair-fields">
+          <ew-search-select label="Mapa" emptyLabel="Sin mapa" [options]="maps" [value]="mapId"
+            (valueChange)="mapId = $event; form.form.markAsDirty()" />
+          <mat-form-field><mat-label>Servidor / sala</mat-label>
+            <mat-select name="server" [canSelectNullableOptions]="true" [ngModel]="!event && !serverManuallySelected ? 'defaults' : serverId" (ngModelChange)="chooseServer($event)">
+              @if (!event) { <mat-option value="defaults">{{defaultServerLabel}}</mat-option> }
+              <mat-option [value]="null">Sin servidor</mat-option>
+              @for (server of servers; track server.id) { <mat-option [value]="server.id">{{server.name}}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        @if (isCounterStrike) {
+          <div class="fields pair-fields">
             @if (eventTypes.find(type => type.id === eventTypeId); as selectedType) {
               @if (selectedType.code === 'war' || selectedType.code === 'training') {
                 <mat-form-field><mat-label>Modalidad</mat-label>
@@ -40,53 +56,28 @@
                 </mat-form-field>
               }
             }
-          }
-          @if (maps.length) {
-            <mat-form-field><mat-label>Mapa</mat-label>
-              <mat-select name="map" [(ngModel)]="mapId">
-                <mat-option [value]="null">Sin mapa</mat-option>
-                @for (map of maps; track map.id) { <mat-option [value]="map.id">{{map.name}}</mat-option> }
-              </mat-select>
-            </mat-form-field>
-          }
-          @if (servers.length && gameId !== null) {
-            <mat-form-field><mat-label>Servidor / sala</mat-label>
-              <mat-select name="server" [(ngModel)]="serverId">
-                <mat-option [value]="null">Sin servidor</mat-option>
-                @for (server of servers; track server.id) { <mat-option [value]="server.id">{{server.name}}</mat-option> }
-              </mat-select>
-            </mat-form-field>
-          }
-          @if (difficulties.length) {
-            <mat-form-field><mat-label>Dificultad</mat-label>
-              <mat-select name="difficulty" [(ngModel)]="difficultyId">
-                <mat-option [value]="null">Sin especificar</mat-option>
-                @for (difficulty of difficulties; track difficulty.id) { <mat-option [value]="difficulty.id">{{difficulty.name}}</mat-option> }
-              </mat-select>
-            </mat-form-field>
-          }
-        </div>
+          </div>
+        }
       }
-      @if (scope && !games.length && !event) { <p>Asigna al menos un juego al team para crear eventos.</p> }
+      @if (schemaLoading()) { <p role="status">Cargando campos del juego…</p> }
+      @if (schemaError()) { <ew-feedback tone="error">{{schemaError()}}</ew-feedback> }
+      @if (eventFields.length) { <ew-game-fields [fields]="eventFields" [values]="customValues" (valuesChange)="setGameFields($event)" /> }
+      @if (scopeKeys.length && !games.length && !event) { <p>Asigna al menos un juego al team para crear eventos.</p> }
       </section>
       <section class="form-section" aria-labelledby="event-notes-heading">
       <h3 id="event-notes-heading">Detalles</h3>
-      <div class="fields">
+      <div class="fields pair-fields">
         <mat-form-field><mat-label>Título (opcional)</mat-label><input matInput name="title" [(ngModel)]="title"></mat-form-field>
         <mat-form-field><mat-label>Rival</mat-label><input matInput name="opponent" [(ngModel)]="opponent"
           [required]="eventTypes.find(type => type.id === eventTypeId)?.code === 'war'"></mat-form-field>
-        <mat-form-field><mat-label>Descripción</mat-label><textarea matInput name="notes" [(ngModel)]="notes"></textarea></mat-form-field>
+        <mat-form-field class="full-field"><mat-label>Descripción</mat-label><textarea matInput rows="3" name="notes" [(ngModel)]="notes"></textarea></mat-form-field>
       </div>
       </section>
       <section class="form-section" aria-labelledby="event-schedule-heading">
       <h3 id="event-schedule-heading">Cuándo y duración</h3>
       <div class="fields">
-        <mat-form-field><mat-label>Inicio</mat-label>
-          <input matInput #startPicker type="datetime-local" name="startDate" [ngModel]="startValue"
-            (ngModelChange)="updateStart($event)" required>
-          <button matSuffix type="button" class="date-picker-trigger" aria-label="Abrir calendario de inicio"
-            (click)="openDatePicker(startPicker)"><ew-icon name="calendar" /></button>
-        </mat-form-field>
+        <ew-date-field label="Inicio" name="startDate" [ngModel]="startValue" (ngModelChange)="updateStart($event)"
+          [withTime]="true" [requiredField]="true" />
         <mat-form-field><mat-label>Duración</mat-label>
           <mat-select name="duration" [(ngModel)]="durationMinutes" (ngModelChange)="updateEndDate()">
             <mat-option [value]="30">30 minutos</mat-option><mat-option [value]="60">1 hora</mat-option>
@@ -113,12 +104,8 @@
             </mat-form-field>
             <mat-checkbox name="hasUntil" [(ngModel)]="hasUntil" (change)="!hasUntil && (until = null)">Fecha límite</mat-checkbox>
             @if (hasUntil) {
-              <mat-form-field><mat-label>Repetir hasta</mat-label>
-                <input matInput #untilPicker type="datetime-local" name="until" [ngModel]="untilValue"
-                  (ngModelChange)="updateUntil($event)" required>
-                <button matSuffix type="button" class="date-picker-trigger" aria-label="Abrir calendario de repetición"
-                  (click)="openDatePicker(untilPicker)"><ew-icon name="calendar" /></button>
-              </mat-form-field>
+              <ew-date-field label="Repetir hasta" name="until" [ngModel]="untilValue" (ngModelChange)="updateUntil($event)"
+                [withTime]="true" [requiredField]="true" />
             }
           </div>
           @if (frequency === 'weekly') {
@@ -151,7 +138,7 @@
         </section>
       }
     }
-    @if (error()) { <p role="alert" class="error">{{error()}}</p> }
+    @if (error()) { <ew-feedback tone="error">{{error()}}</ew-feedback> }
   </ng-container>
   <ng-container dialog-actions>
     <button matButton class="ew-action"
@@ -159,7 +146,7 @@
       <span class="ew-action-content"><ew-icon name="close" /><span>Cancelar</span></span>
     </button>
     <button matButton="filled" class="ew-action"
-      type="submit" [disabled]="busy() || form.invalid || (!event && (!gameId || !eventTypeId))" data-tone="success">
+      type="submit" [disabled]="busy() || schemaLoading() || !!schemaError() || fieldsMissing || form.invalid || (!event && (!gameId || !eventTypeId))" data-tone="success">
       <span class="ew-action-content"><ew-icon name="check" /><span>Guardar evento</span></span>
     </button>
   </ng-container>

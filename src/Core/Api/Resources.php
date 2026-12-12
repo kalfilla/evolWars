@@ -6,6 +6,7 @@ use App\Core\DateTime\Dates;
 use App\Core\Security\Visibility;
 use App\Feature\Announcements\Entity\Announcement;
 use App\Feature\Events\Entity\Event;
+use App\Feature\Events\Application\EventScopes;
 use App\Feature\Teams\Entity\Squad;
 use App\Feature\Teams\Entity\Team;
 use App\Feature\Users\Entity\User;
@@ -90,7 +91,7 @@ final class Resources
             }
             $expression = match ($field) {
                 'squadId' => 'IDENTITY(r.squad)',
-                'teamId' => $resource === 'events' ? 'COALESCE(IDENTITY(r.team), IDENTITY(filterSquad.team))' : 'IDENTITY(r.team)',
+                'teamId' => 'IDENTITY(r.team)',
                 'seriesId' => 'r.series',
                 default => 'r.'.$field,
             };
@@ -107,8 +108,10 @@ final class Resources
                     ->setParameter('now', Dates::now());
                 continue;
             }
-            if ($field === 'teamId' && $resource === 'events') {
-                $query->leftJoin('r.squad', 'filterSquad');
+            if ('events' === $resource && in_array($field, ['teamId', 'squadId'], true)) {
+                $query->andWhere(EventScopes::matches('r', 'teamId' === $field ? 'team' : 'squad', $field))
+                    ->setParameter($field, [$value]);
+                continue;
             }
             if ($type === 'text' && $ciai) {
                 $query->andWhere("UNACCENT(LOWER($expression)) = UNACCENT(LOWER(:$field))")->setParameter($field, $value);

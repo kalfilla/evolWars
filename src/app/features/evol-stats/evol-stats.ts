@@ -1,7 +1,10 @@
+import { Feedback } from '../../shared/feedback/feedback';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DateField } from '../../shared/date-time/date-field/date-field';
 import { PageHeading } from '../../shared/page-heading/page-heading';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatButtonModule } from '@angular/material/button';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
@@ -29,6 +32,7 @@ interface Player { userId: number; username: string; frags: number; deaths: numb
 interface Trend { date: string; ratio: number | null; ratioInfinite: boolean; frags: number; deaths: number }
 interface Half extends Balance { frags: number; deaths: number; playerSamples: number; fragSamples: number; deathSamples: number }
 interface Summary extends Balance {
+  startingSides?: Record<string, Balance | undefined>;
   scope: Scope; confirmationRatio: number | null; participationRatio: number | null;
   frags: number; deaths: number; appearances: number; minimumMatches: number; playersWithStats: number;
   ranking: Player[]; matches: Match[]; evolution: Trend[]; comparisonEvolution: Trend[];
@@ -40,7 +44,7 @@ interface Summary extends Balance {
 type Scope = 'users' | 'squads' | 'teams' | 'overview';
 
 @Component({
-  imports: [PageHeading, MatButtonModule, MatTooltipModule, AllGrid, GroupSelector, DatePipe, DecimalPipe, NgTemplateOutlet, FormsModule, Icon, MatFormFieldModule, MatInputModule, MatSelectModule, TrendChart],
+  imports: [Feedback, DateField, PageHeading, MatButtonModule, MatTooltipModule, AllGrid, GroupSelector, DatePipe, DecimalPipe, NgTemplateOutlet, FormsModule, Icon, MatFormFieldModule, MatInputModule, MatSelectModule, TrendChart],
   templateUrl: './evol-stats.html',
   styleUrl: './evol-stats.css',
 })
@@ -65,8 +69,10 @@ export class Stats {
   readonly halves = [{ key: 'first', label: '1.ª parte' }, { key: 'second', label: '2.ª parte' }];
   readonly sides = [{ key: 'CT', label: 'CT' }, { key: 'TT', label: 'Terrorista' }];
   private readonly api = inject(Api);
+  private readonly destroy = inject(DestroyRef);
   private readonly dialog = inject(MatDialog);
   private request?: Subscription;
+  private overviewRequest?: Subscription;
   private loadedQuery: Record<string, string> | null = null;
   readonly result = signal<Summary | null>(null);
   readonly overview = signal<Summary | null>(null);
@@ -96,11 +102,18 @@ export class Stats {
   readonly maps = computed(() => [...(this.result()?.maps ?? [])].sort((a, b) =>
     (b.winRatio ?? -1) - (a.winRatio ?? -1) || b.roundDifference - a.roundDifference || a.name.localeCompare(b.name)));
   readonly subjects = signal<Subject[]>([]);
-  readonly subjectOptions = computed<GroupOption[]>(() => this.subjects().map(subject => ({
-    value: String(subject.id), label: subject.displayName || subject.name || subject.username || String(subject.id),
-    kind: this.scope() === 'teams' ? 'team' : this.scope() === 'squads' ? 'squad' : 'other',
-    ...(this.scope() === 'squads' && subject.teamId != null ? { parentValue: `team:${subject.teamId}` } : {}),
-  })));
+  readonly subjectOptions = computed<GroupOption[]>(() => {
+    const scope = this.scope();
+    const subjects = this.subjects();
+    const parents = scope === 'squads' ? new Set(subjects.map(subject => String(subject.teamId))) : new Set<string>();
+    const options = this.scopes().filter(entry => entry.kind === 'team' && parents.has(String(entry.id)))
+      .map<GroupOption>(entry => ({ value: entry.key, label: entry.label, kind: 'team', disabled: true }));
+    return [...options, ...subjects.map<GroupOption>(subject => ({
+      value: String(subject.id), label: subject.displayName || subject.name || subject.username || String(subject.id),
+      kind: scope === 'teams' ? 'team' : scope === 'squads' ? 'squad' : 'other',
+      ...(scope === 'squads' && subject.teamId != null ? { parentValue: `team:${subject.teamId}` } : {}),
+    }))];
+  });
   protected get subjectSelection() { return this.subject == null ? null : String(this.subject); }
   private pendingSubject: Id | null = null;
   readonly games = signal<CatalogEntry[]>([]);
@@ -187,7 +200,8 @@ export class Stats {
       query['end'] = utcInstant(end);
     }
     this.overviewBusy.set(true);
-    this.api.get<Summary>('stats/overview', query).subscribe({
+    this.overviewRequest?.unsubscribe();
+    this.overviewRequest = this.api.get<Summary>('stats/overview', query).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: result => { this.overview.set(result); this.overviewBusy.set(false); },
       error: error => { this.error.set(apiError(error)); this.overviewBusy.set(false); },
     });
@@ -237,7 +251,7 @@ export class Stats {
 
   openMatch(match: Match) {
     const data: MatchResultDialogData = { eventId: match.eventId, title: match.title, editable: false, result: null };
-    this.dialog.open(MatchResult, { data, width: '960px', disableClose: true });
+    this.dialog.open(MatchResult, { data, width: 'var(--dialog-dense-width)', disableClose: true });
   }
 
   percent(value?: number | null) { return value == null ? 'Sin datos' : this.formatter.format(value); }

@@ -44,8 +44,7 @@ export class SiteHeader {
   readonly navOpen = signal(false);
   readonly compact = signal(false);
   readonly links: { path: string; label: string; icon: IconName }[] = [
-    { path: '/', label: 'Inicio', icon: 'home' },
-    { path: '/events', label: 'Eventos', icon: 'events' },
+    { path: '/', label: 'Home', icon: 'home' },
     { path: '/users', label: 'Usuarios', icon: 'users' },
     { path: '/teams', label: 'Teams', icon: 'teams' },
     { path: '/stats', label: 'evolStats', icon: 'stats' },

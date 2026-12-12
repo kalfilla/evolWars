@@ -24,4 +24,7 @@ class CatalogEntry
 
     #[ORM\ManyToOne(targetEntity: self::class), ORM\JoinColumn(onDelete: 'RESTRICT')]
     public ?self $parent = null;
+    #[ORM\Column(type: 'json', options: ['default' => '[]'])]
+    public array $eventFields = [];
+
 }

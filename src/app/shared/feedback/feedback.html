@@ -1,0 +1,3 @@
+<div class="feedback" [attr.data-tone]="tone()" [attr.role]="tone() === 'warning' || tone() === 'error' ? 'alert' : 'status'">
+  <ew-icon [name]="glyph()" /><p><ng-content /></p>
+</div>

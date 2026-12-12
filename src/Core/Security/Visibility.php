@@ -33,17 +33,21 @@ final class Visibility
                 )))")->setParameter('viewer', $user->id);
             return;
         }
+        if ('events' === $resource) {
+            $query->andWhere("EXISTS ($subquery AND (
+                EXISTS (SELECT eventTeam.id FROM App\Feature\Teams\Entity\Team eventTeam
+                    WHERE eventTeam MEMBER OF $alias.teams AND eventTeam.id = IDENTITY(m.team))
+                OR EXISTS (SELECT eventSquad.id FROM App\Feature\Teams\Entity\Squad eventSquad
+                    WHERE eventSquad MEMBER OF $alias.squads AND
+                    (eventSquad.id = IDENTITY(m.squad) OR (eventSquad.team = IDENTITY(m.team) AND m.role IN ('admin', 'owner'))))
+                ) AND ($alias.status <> 'draft' OR m.role <> 'member'))")->setParameter('viewer', $user->id);
+            return;
+        }
         if ($resource === 'teams') {
             $scope = "(m.team = $alias.id OR EXISTS (SELECT child.id FROM App\Feature\Teams\Entity\Squad child WHERE child.id = IDENTITY(m.squad) AND child.team = $alias.id))";
         } else {
-            if ($resource === 'events') {
-                $query->leftJoin("$alias.squad", 'visibleSquad');
-                $squad = 'visibleSquad';
-                $direct = "(m.squad = $squad.id OR m.team = IDENTITY($alias.team)) AND ($alias.status <> 'draft' OR m.role <> 'member')";
-            } else {
-                $squad = $alias;
-                $direct = "m.squad = $squad.id";
-            }
+            $squad = $alias;
+            $direct = "m.squad = $squad.id";
             $inherited = "m.team = IDENTITY($squad.team) AND m.role IN ('admin', 'owner')";
             $scope = "($direct) OR ($inherited)";
         }

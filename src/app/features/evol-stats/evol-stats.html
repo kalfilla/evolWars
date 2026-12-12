@@ -1,11 +1,10 @@
 <div class="stack">
-  <div class="stats-title"><ew-page-heading title="evolStats" />
+  <ew-page-heading title="evolStats" />
+  <section class="panel stack">
     <div class="scope-picker">
       <ew-group-selector label="Teams y Squads" [options]="scopeOptions()" [multiple]="true" [value]="selectedScopes()"
         (selectionChange)="selectScopes($any($event))" />
     </div>
-  </div>
-  <section class="panel stack">
     @if (overview(); as totals) {
       <section class="form-section overview-section">
         <h2>Totales</h2>
@@ -45,8 +44,8 @@
       <section class="filter-group" aria-labelledby="stats-match-filters-heading">
         <h2 id="stats-match-filters-heading">Filtros de partidos</h2>
         <div class="match-filters">
-          <mat-form-field><mat-label>Desde</mat-label><input matInput type="date" name="start" [(ngModel)]="start"></mat-form-field>
-          <mat-form-field><mat-label>Hasta</mat-label><input matInput type="date" name="end" [(ngModel)]="end"></mat-form-field>
+          <ew-date-field label="Desde" name="start" [(ngModel)]="start" />
+          <ew-date-field label="Hasta" name="end" [(ngModel)]="end" />
           <mat-form-field><mat-label>Juego</mat-label><mat-select name="game" [(ngModel)]="gameId">
             <mat-option [value]="null">Todos</mat-option>
             @for (game of games(); track game.id) { <mat-option [value]="game.id">{{game.name}}</mat-option> }
@@ -64,7 +63,7 @@
         </button>
       </div>
     </form>
-    @if (error()) { <p class="error" role="alert">{{error()}}</p> }
+    @if (error()) { <ew-feedback tone="error">{{error()}}</ew-feedback> }
     @if (busy()) { <p role="status">Cargando estadísticas…</p> }
     @if (result(); as result) {
       <details class="form-section individual-results" open>
@@ -93,6 +92,20 @@
         </section>
       }
       <section class="form-section">
+        @if (result.startingSides; as samples) {
+          @if (samples.CT || samples.TT) {
+            <h2>Victorias por bando inicial</h2>
+            <div class="stat-panels">
+              @for (side of sides; track side.key) {
+                @if (samples[side.key]; as sample) {
+                  <article class="stat-box"><h3>{{side.label}}</h3>
+                    <p>{{sample.wins}} victorias de {{sample.played}} partidos · {{percent(sample.winRatio)}}</p>
+                  </article>
+                }
+              }
+            </div>
+          }
+        }
         <h2>Rendimiento por mitades y bandos</h2>
         <div class="stat-panels">
           @for (half of halves; track half.key) { <ng-container *ngTemplateOutlet="halfPanel; context: { $implicit: result.halves[half.key], label: half.label, maxFrags: halfFragMax() }" /> }

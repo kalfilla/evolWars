@@ -13,7 +13,7 @@
         </mat-form-field>
       }
     }
-    @if (error()) { <p class="error" role="alert">{{error()}}</p> }
+    @if (error()) { <ew-feedback tone="error">{{error()}}</ew-feedback> }
   </ng-container>
   <ng-container dialog-actions>
     <button matButton class="ew-action"

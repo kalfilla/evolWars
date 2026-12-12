@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, TemplateRef, computed, input, output, signal } from '@angular/core';
-import { GridPaginator } from './grid-paginator';
+import { GridPaginator } from './grid-paginator/grid-paginator';
 
 /** Template context exposed for each row rendered by the reusable grid. */
 interface RowContext<T> { $implicit: T; index?: number }
@@ -20,6 +20,7 @@ export class AllGrid<T> {
   readonly label = input.required<string>();
   readonly rows = input.required<readonly T[]>();
   readonly headers = input.required<readonly string[]>();
+  readonly headerTemplate = input<TemplateRef<unknown>>();
   readonly detailColumns = input<readonly number[]>([]);
   readonly numericColumns = input<readonly number[]>([]);
   readonly cells = input.required<TemplateRef<RowContext<T>>>();

@@ -1,3 +1,4 @@
+import { Feedback } from '../../shared/feedback/feedback';
 import { Component, inject, input, output, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,11 +8,11 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { Icon } from '../../shared/icon/icon';
 
 /** Notice data displayed on the home page and passed to the linked detail dialog. */
-export interface Announcement { id: Id; title: string; body: string; priority: number; createdAt?: string; seenAt?: string; contentType?: string; bodyFormat?: string; teamId?: Id | null; squadId?: Id | null }
+export interface Announcement { id: Id; title: string; body: string; priority: number; createdAt?: string; seenAt?: string; contentType?: string; bodyFormat?: string; teamId?: Id | null; squadId?: Id | null; acknowledgementRequired?: boolean; acknowledgedAt?: string | null }
 
 @Component({
   selector: 'ew-notices',
-  imports: [NgTemplateOutlet, MatButtonModule, MatTooltipModule, DateLabel, Icon],
+  imports: [Feedback, NgTemplateOutlet, MatButtonModule, MatTooltipModule, DateLabel, Icon],
   templateUrl: './notices.html',
   styleUrl: './notices.css',
 })
@@ -66,7 +67,7 @@ export class Notices {
   }
 
   openNotice(notice: Announcement) {
-    if (notice.contentType !== 'rich') {
+    if (notice.contentType !== 'rich' && !notice.acknowledgementRequired) {
       this.read(notice.id);
       return;
     }

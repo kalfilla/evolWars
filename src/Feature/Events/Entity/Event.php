@@ -8,12 +8,13 @@ use App\Feature\Catalog\Entity\CatalogEntry;
 use App\Feature\Teams\Entity\Squad;
 use App\Feature\Teams\Entity\Team;
 use App\Feature\Users\Entity\User;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\UniqueConstraint(name: 'events_series_occurrence_unique', columns: ['series', 'occurrence_at'])]
 #[ORM\Table(name: 'ew_event_events')]
-#[ORM\Index(columns: ['squad_id', 'starts_at'])]
 #[ORM\Index(columns: ['starts_at'])]
 #[ORM\Index(name: 'IDX_EVENTS_DIFFICULTY', columns: ['difficulty_id'])]
 /** Doctrine entity that stores event data. */
@@ -43,16 +44,28 @@ class Event
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
     public ?int $id = null;
 
-    #[ORM\ManyToOne, ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
-    public ?Squad $squad = null;
+    /** @var Collection<int, Team> */
+    #[ORM\ManyToMany(targetEntity: Team::class)]
+    #[ORM\JoinTable(name: 'ew_event_team_scope')]
+    #[ORM\JoinColumn(name: 'event_id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'team_id', onDelete: 'RESTRICT')]
+    private Collection $teams;
 
-    #[ORM\ManyToOne, ORM\JoinColumn(nullable: true, onDelete: 'RESTRICT')]
-    public ?Team $team = null;
+    /** @var Collection<int, Squad> */
+    #[ORM\ManyToMany(targetEntity: Squad::class)]
+    #[ORM\JoinTable(name: 'ew_event_squad_scope')]
+    #[ORM\JoinColumn(name: 'event_id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'squad_id', onDelete: 'RESTRICT')]
+    private Collection $squads;
 
-    public function scope(): Team|Squad
-    {
-        return $this->squad ?? $this->team ?? throw new \LogicException('El evento no tiene ámbito.');
-    }
+    #[ORM\Column(type: 'json', options: ['default' => '[]'])]
+    public array $fieldSchema = [];
+
+    #[ORM\Column(type: 'json', options: ['default' => '{}'])]
+    public array $eventFields = [];
+
+    #[ORM\Column(type: 'json', options: ['default' => '{}'])]
+    public array $resultFields = [];
 
     #[ORM\ManyToOne, ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     public ?User $author = null;
@@ -99,9 +112,6 @@ class Event
     #[ORM\Column]
     public int $revision = 0;
 
-    #[ORM\Column(length: 2, nullable: true)]
-    public ?string $startingSide = null;
-
     #[ORM\Column(length: 8, nullable: true)]
     public ?string $matchMode = null;
 
@@ -110,7 +120,7 @@ class Event
 
     public function canRecordResult(): bool
     {
-        return $this->type === 'war' || ($this->type === 'training' && $this->matchMode === 'pcw');
+        return 1 === count($this->scopes()) && ('war' === $this->type || ('training' === $this->type && 'pcw' === $this->matchMode));
     }
 
     #[ORM\Column(nullable: true)]
@@ -118,4 +128,30 @@ class Event
 
     #[ORM\Column(nullable: true)]
     public ?int $roundsLost = null;
+    public function __construct()
+    {
+        $this->teams = new ArrayCollection();
+        $this->squads = new ArrayCollection();
+    }
+
+    public function __clone()
+    {
+        $this->id = null;
+        $this->teams = new ArrayCollection($this->teams->getValues());
+        $this->squads = new ArrayCollection($this->squads->getValues());
+    }
+
+    /** @param list<Team|Squad> $scopes */
+    public function setScopes(array $scopes): void
+    {
+        $this->teams = new ArrayCollection(array_values(array_filter($scopes, static fn (Team|Squad $scope): bool => $scope instanceof Team)));
+        $this->squads = new ArrayCollection(array_values(array_filter($scopes, static fn (Team|Squad $scope): bool => $scope instanceof Squad)));
+    }
+
+    /** @return list<Team|Squad> */
+    public function scopes(): array
+    {
+        return [...$this->teams->getValues(), ...$this->squads->getValues()];
+    }
+
 }

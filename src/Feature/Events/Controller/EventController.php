@@ -11,6 +11,7 @@ use App\Feature\Announcements\Entity\Announcement;
 use App\Feature\Events\Entity\Attendance;
 use App\Feature\Catalog\Entity\CatalogEntry;
 use App\Feature\Events\Entity\Event;
+use App\Feature\Events\Application\GameFields;
 use App\Feature\Events\Entity\PlayerResult;
 use App\Feature\Users\Entity\User;
 use App\Core\Security\ScopeVoter;
@@ -154,8 +155,7 @@ final class EventController extends AbstractController
         }
         $notice = new Announcement();
         $notice->generatedEvent = $event;
-        $notice->team = $event->team;
-        $notice->squad = $event->squad;
+        $notice->replaceAudience($event->scopes());
         $notice->author = $this->getUser();
         $notice->title = 'Nueva convocatoria: '.$event->title;
         $notice->body = sprintf('%s · %s · %s', $event->game?->name ?? 'Evento', $event->startsAt->format('d/m/Y H:i'), $event->opponent ?: 'sin rival indicado');
@@ -168,21 +168,22 @@ final class EventController extends AbstractController
     }
 
     #[Route('/result', methods: ['PUT', 'PATCH'])]
-    public function result(int $id, Request $request, ScopeVoter $scope): JsonResponse
+    public function result(int $id, Request $request, ScopeVoter $scope, GameFields $fields): JsonResponse
     {
         $event = $this->resources->find(Event::class, $id);
         $this->denyAccessUnlessGranted('organizar', $event);
         $data = Input::body($request);
-        Input::only($data, ['roundsWon', 'roundsLost', 'roundHalves', 'players', 'removePlayerIds']);
+        Input::only($data, ['roundsWon', 'roundsLost', 'roundHalves', 'players', 'removePlayerIds', 'resultFields']);
         $players = $this->list($data['players'] ?? [], 'players');
         $remove = $this->list($data['removePlayerIds'] ?? [], 'removePlayerIds');
 
-        return $this->em->wrapInTransaction(function () use ($event, $scope, $data, $players, $remove, $request): JsonResponse {
+        return $this->em->wrapInTransaction(function () use ($event, $scope, $data, $players, $remove, $request, $fields): JsonResponse {
             $this->em->refresh($event, LockMode::PESSIMISTIC_WRITE);
             $this->denyAccessUnlessGranted('organizar', $event);
             if (!$event->canRecordResult() || $event->status !== 'published' || $event->endsAt > Dates::now()) {
                 throw new ConflictHttpException('A result requires an eligible published event that has ended.');
             }
+            $event->resultFields = $fields->values($event->fieldSchema, 'result', $event->resultFields, $data['resultFields'] ?? []);
             foreach (['roundsWon', 'roundsLost'] as $field) {
                 if ($event->$field === null || array_key_exists($field, $data)) {
                     $event->$field = Input::number($data[$field] ?? null, $field, 1000);
@@ -228,10 +229,7 @@ final class EventController extends AbstractController
                 $row->event = $event;
                 if (!isset($existing[$userId])) {
                     $row->user = $this->participant($event, $userId, $scope);
-                    if ($request->isMethod('PATCH') && !$this->em->getRepository(Attendance::class)
-                        ->findOneBy(['event' => $event, 'user' => $row->user, 'selected' => true])) {
-                        throw new BadRequestHttpException('New player results require a player in the lineup.');
-                    }
+
                 }
                 foreach ($fields as $field) {
                     if (array_key_exists($field, $input) || (!isset($existing[$userId]) && in_array($field, ['frags', 'deaths'], true))) {
@@ -297,6 +295,7 @@ final class EventController extends AbstractController
     {
         return [
             'roundsWon' => $event->roundsWon, 'roundsLost' => $event->roundsLost, 'roundHalves' => $event->roundHalves,
+            'resultFields' => (object) $event->resultFields, 'fieldSchema' => $event->fieldSchema,
             'players' => array_values(array_map(static fn (PlayerResult $row): array => [
                 'userId' => $row->user->id, 'displayName' => $row->user->displayName ?: $row->user->username,
                 'frags' => $row->frags, 'deaths' => $row->deaths, 'firstFrags' => $row->firstFrags,
@@ -327,7 +326,7 @@ final class EventController extends AbstractController
     {
         $user = $this->resources->find(User::class, $id);
         $attendance = $this->em->getRepository(Attendance::class)->findOneBy(['event' => $event, 'user' => $user]);
-        if ((!$user->active || $scope->rank($user, $event->scope()) < 1) && !$attendance?->selected) {
+        if (!array_any($event->scopes(), static fn ($group): bool => $scope->rank($user, $group) >= 1) && !$attendance?->selected) {
             throw new BadRequestHttpException('The user does not belong to this squad or its event lineup.');
         }
 

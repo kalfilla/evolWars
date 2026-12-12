@@ -2,10 +2,14 @@
 <div class="grid-scroll" [attr.tabindex]="loading() ? -1 : 0" role="region" [attr.aria-label]="label()" [attr.aria-busy]="loading() ? 'true' : 'false'" [id]="'ew-grid-' + label().replaceAll(' ', '-').toLowerCase()">
   <table [inert]="loading()">
     <thead>
-      <tr>
-        @for (header of headers(); track $index) { <th scope="col" [class.numeric]="numericColumns().includes($index)" [class.grid-detail-column]="detailColumns().includes($index)">{{header}}</th> }
-        @if (actions()) { <th scope="col" class="actions-cell">Acciones</th> }
-      </tr>
+      @if (headerTemplate(); as template) {
+        <ng-container [ngTemplateOutlet]="template" />
+      } @else {
+        <tr>
+          @for (header of headers(); track $index) { <th scope="col" [class.numeric]="numericColumns().includes($index)" [class.grid-detail-column]="detailColumns().includes($index)">{{header}}</th> }
+          @if (actions()) { <th scope="col" class="actions-cell">Acciones</th> }
+        </tr>
+      }
     </thead>
     <tbody>
       @for (entry of displayRows(); track entry.key) {

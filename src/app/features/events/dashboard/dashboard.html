@@ -1,13 +1,13 @@
 <div class="stack">
-  @if (!home) { <ew-page-heading title="Eventos" /> }
+  <ew-page-heading title="Home" />
   @if (home) {
     <ew-invitations />
-    <section class="home-notices stack" aria-labelledby="home-notices">
+    <section class="panel stack" aria-labelledby="home-notices">
       <div class="row spread"><ew-section-heading id="home-notices" title="Avisos" [expanded]="noticesExpanded()" (toggle)="noticesExpanded.update(value => !value)" /><a matButton="filled" class="ew-action" routerLink="/announcements"><span class="ew-action-content"><ew-icon name="notices" /><span>Ver avisos</span></span></a></div>
       @if (noticesExpanded()) { <ew-notices (openRecord)="openNotice($event)" /> }
     </section>
   }
-  <section class="stack" aria-labelledby="events-heading">
+  <section class="panel stack" aria-labelledby="events-heading">
     <div class="row spread">
       <ew-section-heading id="events-heading" [title]="view() === 'list' ? 'Próximos encuentros' : 'Calendario de eventos'" [expanded]="upcomingExpanded()" (toggle)="upcomingExpanded.update(value => !value)" />
       <div class="row" role="group" aria-label="Vista de eventos">
@@ -29,8 +29,8 @@
       <ng-container [ngTemplateOutlet]="eventGrouping" />
       @if (upcoming() || upcomingLoading()) {
         <ew-event-table [items]="upcoming()?.items ?? []" [groupBy]="groupBy()" [page]="page()" [limit]="limit()" [total]="upcoming()?.total ?? 0" [loading]="upcomingLoading()" [anchorId]="'events-heading'"
-          (pageChange)="setUpcomingPage($event)" (limitChange)="setLimit($event)" (select)="detail($event)" />
-      } @else if (error()) { <p class="error" role="alert">{{error()}}</p><button matButton class="ew-action"
+          (pageChange)="setUpcomingPage($event)" (limitChange)="setLimit($event)" (select)="detail($event)" (edit)="editEvent($event)" (recordResult)="recordResult($event)" />
+      } @else if (error()) { <ew-feedback tone="error">{{error()}}</ew-feedback><button matButton class="ew-action"
         type="button" (click)="reload()">
         <span class="ew-action-content"><ew-icon name="reset" /><span>Reintentar</span></span>
       </button> }
@@ -59,7 +59,7 @@
           <span class="muted">Selecciona un evento para exportarlo.</span>
         }
       </div>
-      @if (calendarError()) { <p class="error" role="alert">{{calendarError()}}</p><button matButton class="ew-action"
+      @if (calendarError()) { <ew-feedback tone="error">{{calendarError()}}</ew-feedback><button matButton class="ew-action"
         type="button" (click)="reload()">
         <span class="ew-action-content"><ew-icon name="reset" /><span>Reintentar</span></span>
       </button> }
@@ -67,14 +67,14 @@
     }
   </section>
   @if (view() === 'list') {
-    <section id="played-matches-heading" class="played-matches stack">
+    <section id="played-matches-heading" class="panel stack">
       <ew-section-heading title="Partidos jugados" [expanded]="historyExpanded()" (toggle)="historyExpanded.update(value => !value)" />
       @if (historyExpanded()) {
         <ng-container [ngTemplateOutlet]="eventGrouping" />
         @if (history() || historyLoading()) {
           <ew-event-table [items]="history()?.items ?? []" [upcoming]="false" [groupBy]="groupBy()" [page]="pastPage()" [limit]="limit()" [total]="history()?.total ?? 0" [loading]="historyLoading()" [anchorId]="'played-matches-heading'"
-            (pageChange)="setHistoryPage($event)" (limitChange)="setLimit($event)" (select)="detail($event)" />
-        } @else if (historyError()) { <p class="error" role="alert">{{historyError()}}</p> }
+            (pageChange)="setHistoryPage($event)" (limitChange)="setLimit($event)" (select)="detail($event)" (edit)="editEvent($event)" (recordResult)="recordResult($event)" />
+        } @else if (historyError()) { <ew-feedback tone="error">{{historyError()}}</ew-feedback> }
         @else { <p role="status">Cargando resultados…</p> }
       }
     </section>

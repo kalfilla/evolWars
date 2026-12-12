@@ -87,21 +87,9 @@
       </form>
       <hr class="master-separator">
     }
-    @if (deleting(); as entry) {
-      <div class="row"><p>¿Eliminar {{entry.name}}?</p>
-        <button matButton="filled" class="ew-action"
-          type="button" aria-label="Confirmar eliminación" [disabled]="busy()" (click)="remove(entry)" data-tone="danger">
-          <span class="ew-action-content"><ew-icon name="delete" /><span>Confirmar</span></span>
-        </button>
-        <button matButton class="ew-action"
-          type="button" (click)="deleting.set(null)">
-          <span class="ew-action-content"><ew-icon name="close" /><span>Cancelar</span></span>
-        </button>
-      </div>
-    }
     <ew-all-grid label="Maestros" [rows]="entries()" [headers]="headers" [cells]="cells" [actions]="actions"
       [identify]="identify" [loading]="loading()" emptyText="No hay registros." (activate)="open($event)" />
-    @if (error()) { <p class="error" role="alert">{{error()}}</p> }
+    @if (error()) { <ew-feedback tone="error">{{error()}}</ew-feedback> }
   </div>
 </section>
 
@@ -122,12 +110,18 @@
       <ew-icon name="right" />
     </button>
   }
+  @if (entry.kind === 'game') {
+    <button matIconButton class="ew-action ew-icon-action" type="button"
+      aria-label="Configurar campos del juego" matTooltip="Configurar campos del juego" (click)="configureFields(entry)">
+      <ew-icon name="edit" />
+    </button>
+  }
   <button matIconButton class="ew-action ew-icon-action"
     type="button" aria-label="Editar" matTooltip="Editar" (click)="open(entry)" matTooltipPosition="below" matTooltipShowDelay="500">
     <ew-icon name="edit" />
   </button>
   <button matIconButton class="ew-action ew-icon-action"
-    type="button" aria-label="Eliminar" matTooltip="Eliminar" (click)="editing.set(null); deleting.set(entry)" matTooltipPosition="below" matTooltipShowDelay="500">
+    type="button" aria-label="Eliminar" matTooltip="Eliminar" (click)="remove(entry)" matTooltipPosition="below" matTooltipShowDelay="500">
     <ew-icon name="delete" />
   </button>
 </ng-template>

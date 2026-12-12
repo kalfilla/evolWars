@@ -9,6 +9,7 @@ use App\Feature\Announcements\Entity\Announcement;
 use App\Feature\Announcements\Entity\ReadReceipt;
 use App\Feature\Events\Entity\Attendance;
 use App\Feature\Events\Entity\Event;
+use App\Feature\Events\Application\EventScopes;
 use App\Feature\Teams\Entity\Membership;
 use App\Feature\Teams\Entity\Squad;
 use App\Feature\Teams\Entity\Team;
@@ -39,15 +40,25 @@ final class ResourcePresenter
         if ($entity instanceof Team) {
             $result['standalone'] = !$this->em->getRepository(Squad::class)->count(['team' => $entity]);
             $result['hasOrganizers'] = (bool) $this->em->getRepository(Membership::class)->count(['team' => $entity, 'role' => 'war-arranger']);
-            $result['hasEvents'] = (bool) $this->em->getRepository(Event::class)->count(['team' => $entity]);
+            $result['hasEvents'] = EventScopes::hasEvents($this->em, $entity);
+        }
+
+        if ($entity instanceof Squad) {
+            $result['hasEvents'] = EventScopes::hasEvents($this->em, $entity);
         }
 
         if ($entity instanceof Event) {
             $attendance = $this->em->getRepository(Attendance::class)->findOneBy(['event' => $entity, 'user' => $viewer]);
             $result['attendance'] = $attendance?->status === 'tentative' ? null : $attendance?->status;
             $result['selected'] = $attendance?->selected ?? false;
+            $result['canOrganize'] = $this->authorizationChecker->isGranted('organizar', $entity);
+            $result['canEdit'] = 'cancelled' !== $entity->status && $result['canOrganize']
+                && ($entity->endsAt > Dates::now() || $this->authorizationChecker->isGranted('poseer', $entity));
+            $result['canRecordResult'] = $result['canOrganize'] && $entity->canRecordResult()
+                && 'published' === $entity->status && $entity->endsAt <= Dates::now();
         } elseif ($entity instanceof Announcement) {
             $receipt = $this->em->getRepository(ReadReceipt::class)->findOneBy(['announcement' => $entity, 'user' => $viewer]);
+            $result['canManage'] = $this->authorizationChecker->isGranted('gestionar', $entity);
             $result['acknowledgedAt'] = Representation::date($receipt?->acknowledgedAt);
             $result['seenAt'] = $result['readAt'] = Representation::date($receipt?->seenAt);
             $result['hiddenAt'] = Representation::date($receipt?->hiddenAt);

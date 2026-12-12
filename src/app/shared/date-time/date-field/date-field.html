@@ -1,0 +1,7 @@
+<mat-form-field>
+  <mat-label>{{label()}}</mat-label>
+  <input matInput #field [type]="withTime() ? 'datetime-local' : 'date'" [value]="value()" [disabled]="disabled()"
+    [required]="requiredField()" [attr.autocomplete]="autocomplete()"
+    (input)="update(field)" (blur)="touch(field)">
+  @if (error()) { <mat-hint class="error" role="alert">{{error()}}</mat-hint> }
+</mat-form-field>

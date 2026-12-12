@@ -1,4 +1,4 @@
-<ew-dialog [title]="item() ? titleText(item()!) : resource === 'squads' ? 'Nuevo Squad' : 'Nuevo registro'"
+<ew-dialog [title]="resource === 'announcements' ? noticeTitle() : item() ? titleText(item()!) : resource === 'squads' ? 'Nuevo Squad' : resource === 'teams' ? 'Nuevo Team' : 'Nuevo usuario'"
   [variant]="resource === 'announcements' ? 'notice-tone notice-title' : ''" [shareUrl]="shareUrl()" [showFooter]="true" (close)="requestClose()">
   <ng-container dialog-header-actions>
   @if (readOnly && canEdit()) { <button matIconButton class="ew-action ew-icon-action"
@@ -7,24 +7,67 @@
   </button> }
   @if (item() && canDelete()) {
     <button matIconButton class="ew-action ew-icon-action"
-      type="button" aria-label="Eliminar" matTooltip="Eliminar" [disabled]="busy()" (click)="confirmDelete.set(true)" matTooltipPosition="below" matTooltipShowDelay="500">
+      type="button" aria-label="Eliminar" matTooltip="Eliminar" [disabled]="busy()" (click)="remove()" matTooltipPosition="below" matTooltipShowDelay="500">
       <ew-icon name="delete" />
     </button>
   }
   </ng-container>
 <ng-container dialog-content>
-  @if (canEdit() && !readOnly) {
+  @if (initialLoading()) {
+    @if (busy()) { <p role="status">Cargando formulario…</p> }
+  } @else if (canEdit() && !readOnly) {
     @if (resource === 'users') {
-      <ew-profile-editor [userId]="item()?.id ?? null" [adminMode]="!isSelf()" (saved)="profileSaved($event)" />
+      <ew-profile-editor [userId]="item()?.id ?? null" [adminMode]="!isSelf()" [context]="profileContext" [embedded]="true" (saved)="profileSaved($event)" />
     } @else {
-    <form class="stack" #formRef="ngForm" (ngSubmit)="save(formRef)">
+    <form class="stack" [id]="formId" #formRef="ngForm" (ngSubmit)="save(formRef)">
+      @if (resource === 'announcements') {
+        <section class="form-section" aria-labelledby="notice-form-heading">
+          <h3 id="notice-form-heading">Datos del aviso</h3>
+          <div class="fields">
+            <ew-group-selector label="Teams y Squads" [options]="audienceOptions()" [value]="scopeSelection()"
+              [multiple]="true" [required]="true" (selectionChange)="setScope($event)" />
+            <div class="ew-field">
+              <span class="ew-field-label" [id]="formId + '-type'">Tipo de aviso *</span>
+              <mat-form-field><mat-select [aria-labelledby]="formId + '-type'" name="contentType" [ngModel]="form()['contentType']" (ngModelChange)="setContentType($event)" required>
+                <mat-option value="simple">Simple</mat-option>
+                <mat-option value="rich">Enriquecido</mat-option>
+              </mat-select></mat-form-field>
+            </div>
+            <mat-form-field class="full-field"><mat-label>Título</mat-label>
+              <input matInput name="title" [ngModel]="form()['title']" (ngModelChange)="setValue('title', $event)" required maxlength="200">
+            </mat-form-field>
+            <mat-form-field><mat-label>Prioridad</mat-label>
+              <mat-select name="priorityId" [ngModel]="form()['priorityId']" (ngModelChange)="setValue('priorityId', $event)" required>
+                @for (entry of catalog(); track entry.id) { @if (entry.kind === 'priority') { <mat-option [value]="entry.id">{{entry.name}}</mat-option> } }
+              </mat-select>
+            </mat-form-field>
+            <ew-date-field label="Caducidad" name="expiresAt" [withTime]="true"
+              [ngModel]="form()['expiresAt']" (ngModelChange)="setValue('expiresAt', $event)" />
+            <mat-checkbox [checked]="form()['emailRequested'] === true" (change)="setValue('emailRequested', $event.checked)">Solicitar envío por correo</mat-checkbox>
+            <mat-checkbox [checked]="form()['acknowledgementRequired'] === true"
+              (change)="setValue('acknowledgementRequired', $event.checked)">Solicitar acuse de recibo</mat-checkbox>
+          </div>
+        </section>
+        <section class="form-section" aria-labelledby="notice-content-heading">
+          <h3 id="notice-content-heading">Mensaje</h3>
+          @if (form()['contentType'] === 'rich') {
+            <ew-content-editor [format]="bodyFormat()" [value]="noticeBody()"
+              (valueChange)="setValue('body', $event)" (formatChange)="convertContent($event)" />
+          } @else {
+            <mat-form-field><mat-label>Contenido</mat-label>
+              <textarea matInput name="body" [ngModel]="noticeBody()" (ngModelChange)="setValue('body', $event)"
+                rows="3" maxlength="20000" required></textarea>
+            </mat-form-field>
+          }
+        </section>
+      } @else {
       <section class="form-section" aria-labelledby="record-fields-heading">
-        <h3 id="record-fields-heading">{{resource === 'announcements' ? 'Contenido del aviso' : 'Datos principales'}}</h3>
+        <h3 id="record-fields-heading">Datos principales</h3>
         <div class="fields">
         @for (field of columns; track field.key) {
-          @if (field.key === 'body' && form()['contentType'] === 'rich') {
-            <ew-content-editor [format]="$any(form()['bodyFormat'] || 'markdown')" [value]="$any(form()['body'] || '')"
-              (valueChange)="setValue('body', $event)" />
+          @if (field.type === 'date' || field.type === 'datetime-local') {
+            <ew-date-field [label]="field.label" [name]="field.key" [withTime]="field.type === 'datetime-local'"
+              [requiredField]="!!field.required" [ngModel]="form()[field.key]" (ngModelChange)="setValue(field.key, $event)" />
           } @else if (field.type === 'boolean') {
             <mat-checkbox [checked]="form()[field.key] === true" (change)="setValue(field.key, $event.checked)">{{field.label}}</mat-checkbox>
           } @else if (field.type === 'role') {
@@ -36,15 +79,6 @@
           } @else if (field.key === 'teamId') {
             <ew-group-selector label="Team" [options]="teamOptions()" [value]="teamSelection()"
               [disabled]="!!item()" (selectionChange)="setTeam($event)" />
-          } @else if (field.type === 'priority') {
-            <mat-form-field><mat-label>{{field.label}}</mat-label><mat-select [name]="field.key" [ngModel]="form()[field.key]" (ngModelChange)="setValue(field.key, $event)" required>
-              @for (entry of catalog(); track entry.id) { @if (entry.kind === 'priority') { <mat-option [value]="entry.id">{{entry.name}}</mat-option> } }
-            </mat-select></mat-form-field>
-          } @else if (field.type === 'notice-type' || field.type === 'body-format') {
-            <mat-form-field><mat-label>{{field.label}}</mat-label><mat-select [name]="field.key" [ngModel]="form()[field.key]" (ngModelChange)="setValue(field.key, $event)" required>
-              @if (field.type === 'notice-type') { <mat-option value="simple">Simple</mat-option><mat-option value="rich">Enriquecido</mat-option> }
-              @else { <mat-option value="markdown">Markdown</mat-option><mat-option value="html">HTML</mat-option> }
-            </mat-select></mat-form-field>
           } @else {
             <mat-form-field><mat-label>{{field.label}}</mat-label>
               @if (field.type === 'long') {
@@ -74,40 +108,25 @@
       @if (membershipResource) {
         <section class="form-section" aria-labelledby="servers-heading">
         <h3 id="servers-heading">Servidores y salas</h3>
+        <div class="fields">
         <mat-form-field><mat-label>Servidores / salas</mat-label>
           <mat-select name="servers" multiple [ngModel]="serverIds()" (ngModelChange)="setServers($event)">
             @for (entry of catalog(); track entry.id) { @if (entry.kind === 'server') { <mat-option [value]="entry.id">{{entry.name}}</mat-option> } }
           </mat-select>
         </mat-form-field>
+        <mat-form-field><mat-label>Servidor predeterminado</mat-label>
+          <mat-select name="defaultServer" [canSelectNullableOptions]="true" [ngModel]="defaultServerId()" (ngModelChange)="setDefaultServer($event)">
+            <mat-option [value]="null">Sin servidor predeterminado</mat-option>
+            @for (entry of catalog(); track entry.id) { @if (serverIds().includes(entry.id)) {
+              <mat-option [value]="entry.id">{{entry.name}}</mat-option>
+            } }
+          </mat-select>
+        </mat-form-field>
+        </div>
         </section>
       }
-      @if (resource === 'announcements') {
-        <section class="form-section" aria-labelledby="audience-heading">
-        <h3 id="audience-heading">Destinatarios</h3>
-        <ew-group-selector label="Destinatarios" [options]="audienceOptions()" [value]="scopeSelection()"
-          [searchable]="true"
-          (selectionChange)="setScope($any($event))" />
-        </section>
       }
-      <div class="row form-actions">
-        <button matButton="filled" class="ew-action"
-          type="submit" [disabled]="busy() || formRef.invalid" data-tone="success">
-          <span class="ew-action-content"><ew-icon name="check" /><span>Guardar</span></span>
-        </button>
-      </div>
     </form>
-    }
-    @if (confirmDelete()) {
-      <div class="row"><p>¿Eliminar este registro?</p>
-        <button matButton="filled" class="ew-action"
-          type="button" [disabled]="busy()" (click)="remove()" data-tone="danger">
-          <span class="ew-action-content"><ew-icon name="delete" /><span>Confirmar eliminación</span></span>
-        </button>
-        <button matButton class="ew-action"
-          type="button" (click)="confirmDelete.set(false)">
-          <span class="ew-action-content"><ew-icon name="close" /><span>Cancelar</span></span>
-        </button>
-      </div>
     }
   } @else if (item(); as current) {
     @if (resource === 'announcements') {
@@ -131,13 +150,13 @@
         <span class="ew-action-content"><ew-icon name="reset" /><span>Restablecer todas las lecturas</span></span>
       </button>
       @for (entry of entries; track $index) {
-        <div>{{entry.username}} · {{entry.occurredAt | ewDate}} · {{entry.action === 'seen' ? 'Lectura' : entry.action === 'dismissed' ? 'Borrado personal' : 'Restablecimiento'}} ({{entry.actor}})</div>
+        <div>{{entry.username}} · {{entry.occurredAt | ewDate}} · {{entry.action === 'ack' ? 'Acuse de recibo' : entry.action === 'seen' ? 'Lectura' : entry.action === 'dismissed' ? 'Borrado personal' : 'Restablecimiento'}} ({{entry.actor}})</div>
       } @empty { <p>No hay lecturas registradas.</p> }
       @if (reads().length) {
         <h3>Lecturas vigentes</h3>
         @for (read of reads(); track read.userId) {
           <div class="row">
-            <span>{{read.username}} · {{read.seenAt | ewDate}}</span>
+            <span>{{read.username}} · {{read.seenAt | ewDate}} @if (read.acknowledgedAt) { · Recepción confirmada {{read.acknowledgedAt | ewDate}} }</span>
             <div class="icon-actions">
               <button matIconButton class="ew-action ew-icon-action"
                 type="button" [attr.aria-label]="'Restablecer lectura de ' + read.username" matTooltip="Restablecer lectura" [disabled]="busy()" (click)="resetRead(read.userId)" matTooltipPosition="below" matTooltipShowDelay="500">
@@ -149,14 +168,28 @@
       }
     }
   }
-  @if (error()) { <p class="error" role="alert">{{error()}}</p> }
+  @if (error()) { <ew-feedback tone="error">{{error()}}</ew-feedback> }
 </ng-container>
 <ng-container dialog-actions>
-  @if (resource === 'announcements' && item()) {
+  @if (canEdit() && !readOnly && resource !== 'users' && !initialLoading()) {
+    <button matButton class="ew-action" type="button" (click)="requestClose()">Cancelar</button>
+    <button matButton="filled" class="ew-action" type="submit" [attr.form]="formId"
+      [disabled]="busy() || !recordForm() || recordForm()?.invalid" data-tone="success">
+      <span class="ew-action-content"><ew-icon name="check" /><span>Guardar</span></span>
+    </button>
+  }
+  @if (resource === 'announcements' && item() && !initialLoading() && readOnly) {
     <div class="icon-actions" role="group" aria-label="Lectura del aviso">
+      @if (item()?.['acknowledgedAt']) {
+        <span>Recepción confirmada · {{ $any(item()?.['acknowledgedAt']) | ewDate }}</span>
+      } @else if (item()?.['acknowledgementRequired'] && item()?.['active']) {
+        <button matButton="filled" class="ew-action" type="button" [disabled]="busy()" (click)="acknowledge()">
+          <span class="ew-action-content"><ew-icon name="check" /><span>Confirmar recepción</span></span>
+        </button>
+      }
       @if (item()?.['seenAt']) {
         <span role="img" aria-label="Leído" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Leído"><ew-icon name="check" /></span>
-        @if (!item()?.['hiddenAt']) {
+        @if (!item()?.['hiddenAt'] && (!item()?.['acknowledgementRequired'] || item()?.['acknowledgedAt'])) {
           <button matIconButton class="ew-action ew-icon-action"
             type="button" aria-label="Borrar para mí" matTooltip="Borrar para mí" [disabled]="busy()" (click)="dismissNotice()" matTooltipPosition="below" matTooltipShowDelay="500">
             <ew-icon name="delete" />

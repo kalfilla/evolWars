@@ -5,7 +5,7 @@ namespace App\Feature\Teams\Controller;
 use App\Core\Api\Input;
 use App\Core\Api\Representation;
 use App\Core\Api\Resources;
-use App\Feature\Events\Entity\Event;
+use App\Feature\Events\Application\EventScopes;
 use App\Feature\Teams\Entity\Membership;
 use App\Feature\Teams\Entity\Squad;
 use App\Feature\Teams\Entity\Team;
@@ -49,7 +49,7 @@ final class TeamConversionController extends AbstractController
             if ($squads->count(['team' => $source])) {
                 throw new ConflictHttpException('Only a standalone team can be converted.');
             }
-            if ($source !== $target && ($this->em->getRepository(Event::class)->count(['team' => $target])
+            if ($source !== $target && (EventScopes::hasEvents($this->em, $target)
                 || $members->count(['team' => $target, 'role' => 'war-arranger']))) {
                 throw new ConflictHttpException('Convert the destination team history and permissions into a squad first.');
             }
@@ -76,8 +76,13 @@ final class TeamConversionController extends AbstractController
                 $this->em->persist($membership);
             }
             $this->em->getConnection()->executeStatement(
-                'UPDATE ew_event_events SET team_id = NULL, squad_id = ? WHERE team_id = ?',
-                [$squad->id, $source->id]
+                'INSERT INTO ew_event_squad_scope (event_id, squad_id)
+                    SELECT event_id, ? FROM ew_event_team_scope WHERE team_id = ? ON CONFLICT DO NOTHING',
+                [$squad->id, $source->id],
+            );
+            $this->em->getConnection()->executeStatement(
+                'DELETE FROM ew_event_team_scope WHERE team_id = ?',
+                [$source->id],
             );
             $this->em->flush();
             if ($source !== $target) {
@@ -165,8 +170,13 @@ final class TeamConversionController extends AbstractController
             }
             $this->em->flush();
             $this->em->getConnection()->executeStatement(
-                'UPDATE ew_event_events SET squad_id = NULL, team_id = ? WHERE squad_id = ?',
-                [$team->id, $squad->id]
+                'INSERT INTO ew_event_team_scope (event_id, team_id)
+                    SELECT event_id, ? FROM ew_event_squad_scope WHERE squad_id = ? ON CONFLICT DO NOTHING',
+                [$team->id, $squad->id],
+            );
+            $this->em->getConnection()->executeStatement(
+                'DELETE FROM ew_event_squad_scope WHERE squad_id = ?',
+                [$squad->id],
             );
             $connection = $this->em->getConnection();
             $connection->executeStatement(

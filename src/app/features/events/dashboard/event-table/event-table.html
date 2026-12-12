@@ -19,14 +19,24 @@
   <td>
     <strong>{{event.title}}</strong>
     @if (event.opponent || event.description) {<br>{{event.opponent || event.description}}}
-    <span class="event-scope-compact">{{event.teamName || '—'}}@if (event.squadName) { / {{event.squadName}} }</span>
+    <span class="event-scope-compact">{{scope(event)}}</span>
   </td>
-  <td class="grid-detail-column">{{event.server || '—'}}</td><td class="grid-detail-column">{{event.map || '—'}}</td><td class="grid-detail-column">{{event.teamName || '—'}}</td><td class="grid-detail-column">{{event.squadName || (event.squadId ? '—' : 'Standalone')}}</td>
-  <td class="grid-detail-column">{{upcoming() ? (event.comments || '—') : (event.roundsWon != null ? event.roundsWon + ' – ' + event.roundsLost : 'Sin resultado')}}</td>
+  <td class="grid-detail-column">{{event.server || '—'}}</td><td class="grid-detail-column">{{event.map || '—'}}</td><td class="grid-detail-column">{{teams(event) || '—'}}</td><td class="grid-detail-column">{{squads(event) || '—'}}</td>
+  <td class="grid-detail-column">{{upcoming() ? (event.comments || '—') : (event.roundsWon != null ? event.roundsWon + ' – ' + event.roundsLost : '—')}}</td>
 </ng-template>
 <ng-template #actions let-event>
   <button matIconButton class="ew-action ew-icon-action"
     type="button" [attr.aria-label]="'Ver ' + event.title" matTooltip="Ver evento" (click)="select.emit(event)" matTooltipPosition="below" matTooltipShowDelay="500">
     <ew-icon name="view" />
   </button>
+  @if (event.canEdit) {
+    <button matIconButton class="ew-action ew-icon-action" type="button" aria-label="Editar evento"
+      matTooltip="Editar evento" (click)="edit.emit(event)"><ew-icon name="edit" /></button>
+  }
+  @if (!upcoming() && event.canRecordResult) {
+    <button matIconButton class="ew-action ew-icon-action" type="button"
+      [attr.aria-label]="event.roundsWon == null ? 'Introducir resultado' : 'Editar resultado'"
+      [matTooltip]="event.roundsWon == null ? 'Introducir resultado' : 'Editar resultado'"
+      (click)="recordResult.emit(event)"><ew-icon name="stats" /></button>
+  }
 </ng-template>

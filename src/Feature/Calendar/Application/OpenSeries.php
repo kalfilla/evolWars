@@ -74,6 +74,7 @@ final class OpenSeries
                     $event->endsAt = $event->startsAt->add($duration);
                     $event->status = $rule['published'] ? 'published' : 'draft';
                     $event->roundsWon = $event->roundsLost = $event->roundHalves = null;
+                    $event->resultFields = [];
                     $event->revision = 1;
                     $event->updatedAt = Dates::now();
                     $this->em->persist($event);

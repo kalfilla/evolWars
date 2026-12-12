@@ -49,6 +49,15 @@ final class DatasetStore
     /** Los nombres SQL proceden de constantes del importador y los valores son parámetros. */
     public function insert(string $table, array $row): int
     {
+        $scope = null;
+        if ('events' === $table) {
+            $scope = isset($row['squad_id']) ? 'squad' : 'team';
+            $scopeId = $row[$scope.'_id'];
+            unset($row['team_id'], $row['squad_id']);
+            if (isset($row['game_id'])) {
+                $row['field_schema'] = $this->connection()->fetchOne('SELECT event_fields FROM ew_catalog_entries WHERE id = ?', [$row['game_id']]) ?: '[]';
+            }
+        }
         $table = self::TABLES[$table] ?? throw new \InvalidArgumentException('Unknown application table.');
         $fields = implode(', ', array_keys($row));
         $parameters = implode(', ', array_fill(0, count($row), '?'));
@@ -58,9 +67,14 @@ final class DatasetStore
             $value === null => ParameterType::NULL,
             default => ParameterType::STRING,
         }, array_values($row));
-        return (int) $this->connection()->fetchOne(
+        $id = (int) $this->connection()->fetchOne(
             "INSERT INTO $table ($fields) VALUES ($parameters) RETURNING id", array_values($row), $types,
         );
+        if (null !== $scope) {
+            $this->connection()->insert('ew_event_'.$scope.'_scope', ['event_id' => $id, $scope.'_id' => $scopeId]);
+        }
+
+        return $id;
     }
 
     public function tableName(string $logicalName): string

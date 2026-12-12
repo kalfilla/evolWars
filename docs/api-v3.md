@@ -199,3 +199,17 @@ La limpieza identifica el conjunto por sus ID de origen, incluso si se
 ha cambiado algún nombre. Si detecta un evento, aviso, squad o grupo
 ajeno que utiliza recursos de la demo, cancela toda la limpieza. El
 histórico importado pertenece a un conjunto separado.
+
+## Announcement delivery and default servers
+
+- `teamIds` and `squadIds` are destination arrays. Each field replaces its group when present in a PATCH. An omitted group retains its destinations. Two empty arrays create a global audience, which requires global management permissions. Clients using the legacy singular keys should send those keys alone. Managing an announcement requires permission for every destination. Reading requires access to any destination.
+- `acknowledgementRequired` requests an explicit receipt. `PUT /api/announcements/{id}/acknowledge` records it for the authenticated viewer and returns `seenAt` and `acknowledgedAt`. A retry returns the original timestamps. Marking a notice as read leaves the acknowledgement pending. The audit history uses `ack` for this action. The existing read reset deletes the active receipt and preserves the audit trail. The email field records a delivery request.
+- Teams and Squads expose nullable `defaultServerId`, constrained to their assigned server list. Clearing or removing the assignment clears the default. New events use the Squad default first, followed by its Team default, when the client omits the server. An explicit `serverId: null` creates an event without a server.
+- Run the Doctrine migrations before serving the updated SPA. Version `20261212120000` backfills legacy announcement audiences. Rolling it back requires resolving audiences with multiple destinations. The rollback removes the acknowledgement and default server fields.
+
+## Event scopes and game fields
+
+- Create events with non-empty `teamIds` or `squadIds`. `separateByScope` defaults to false. With several scopes, false creates a shared event with one attendance list and no result. True creates an independent event and recurrence series per scope and returns `{ "events": [...] }`. All requested scopes must be valid and writable in one transaction. Each event response exposes `scopes`; the former singular Event fields are removed.
+- `GET /api/games/{id}/event-fields` returns the current definitions. Only superadmins can replace the list with PATCH. Events store the definitions in effect when they were created or their game changed. An event with a recorded result cannot change games. Use `eventFields` and `resultFields` to update values by key. Omitted keys retain their values and null clears optional values.
+- The result endpoint requires an ended, published war or PCW with a single scope. Enter both scores when recording a result for the first time. Counter-Strike starting side uses the dynamic `starting-side` result key. Published events with no result remain in the activity history.
+- Migration `20261212220000` transfers existing scope relations and known starting sides on events with recorded scores. The former scalar columns are dropped. Scheduled side values on events without results are discarded. The migration cannot be downgraded because the previous schema cannot represent shared events or custom fields.

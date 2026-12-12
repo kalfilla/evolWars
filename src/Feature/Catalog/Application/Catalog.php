@@ -42,9 +42,16 @@ final class Catalog
 
     public function apply(Event $event, array $data, bool $creating): void
     {
-        $scope = $event->scope();
-        $team = $scope instanceof Team ? $scope : $scope->team;
-        $serverIds = $scope instanceof Squad ? array_merge($team->serverIds, $scope->serverIds) : $team->serverIds;
+        $gameLists = $serverLists = $defaults = [];
+        foreach ($event->scopes() as $scope) {
+            $team = $scope instanceof Team ? $scope : $scope->team;
+            $gameLists[] = $team->gameIds;
+            $serverLists[] = $scope instanceof Squad ? [...$team->serverIds, ...$scope->serverIds] : $team->serverIds;
+            $defaults[] = $scope->defaultServerId ?? $team->defaultServerId;
+        }
+        $gameIds = array_intersect(...$gameLists);
+        $serverIds = array_intersect(...$serverLists);
+        $default = count(array_unique($defaults, SORT_REGULAR)) === 1 ? $defaults[0] : null;
         $catalogFields = array_intersect(['gameId', 'eventTypeId', 'mapId', 'serverId'], array_keys($data));
         if (array_key_exists('difficultyId', $data)) {
             $event->difficultyEntry = $data['difficultyId'] === null ? null : $this->entry($data['difficultyId'], 'difficulty');
@@ -52,12 +59,12 @@ final class Catalog
         if ($event->game && array_intersect(['type', 'map', 'server'], array_keys($data))) {
             throw new BadRequestHttpException('Choose the event type, map, and server from their catalogs.');
         }
-        if (!$catalogFields && (!$creating || !$team->gameIds)) {
+        if (!$catalogFields && (!$creating || !$gameIds && count($gameLists) === 1)) {
             return;
         }
 
         $game = $this->entry($data['gameId'] ?? $event->game?->id, 'game');
-        if (!in_array($game->id, $team->gameIds, true)) {
+        if (!in_array($game->id, $gameIds, true)) {
             throw new BadRequestHttpException('The game is not assigned to this team.');
         }
         $type = $this->entry($data['eventTypeId'] ?? $event->eventType?->id, 'event-type');
@@ -69,7 +76,7 @@ final class Catalog
         if ($map && $map->parent !== $game) {
             throw new BadRequestHttpException('The map does not belong to this game.');
         }
-        $serverId = array_key_exists('serverId', $data) ? $data['serverId'] : ($event->venue?->id ?? ($creating ? ($scope->defaultServerId ?? $team->defaultServerId) : null));
+        $serverId = array_key_exists('serverId', $data) ? $data['serverId'] : ($event->venue?->id ?? ($creating ? $default : null));
         $server = $serverId === null ? null : $this->entry($serverId, 'server');
         if ($server && !in_array($server->id, $serverIds, true)) {
             throw new BadRequestHttpException('The server is not assigned to this team or squad.');

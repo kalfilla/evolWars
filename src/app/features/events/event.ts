@@ -1,3 +1,4 @@
+import type { GameField, GameFieldValues } from './game-fields/game-fields';
 import { Id, sameId } from '../../core/api';
 import { parseInstant } from '../../shared/date-time/date-utils';
 
@@ -12,12 +13,19 @@ export type Frequency = keyof typeof frequencies;
 export const weekdays = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 /** Recurrence input accepted by the event editor and calendar API. */
 export interface Recurrence { frequency: Frequency; days: number[]; until: string }
+export interface EventScope {
+  id: Id;
+  kind: 'team' | 'squad';
+  name: string;
+  parentId: Id | null;
+  parentName: string | null;
+}
+
 export interface Encounter {
   id: Id;
   seriesId?: Id;
   type: EventType;
   title: string;
-  startingSide?: 'CT' | 'TT' | null;
   matchMode?: 'official' | 'pcw' | null;
   gameId?: number | null;
   gameName?: string | null;
@@ -33,10 +41,12 @@ export interface Encounter {
   description?: string;
   server?: string;
   map?: string;
-  teamId?: Id;
-  squadId?: Id | null;
-  teamName?: string;
-  squadName?: string | null;
+  scopes: EventScope[];
+  fieldSchema?: GameField[];
+  eventFields?: GameFieldValues;
+  canOrganize?: boolean;
+  canEdit?: boolean;
+  canRecordResult?: boolean;
   comments?: string;
   status: 'draft' | 'published' | 'cancelled';
   recurrence?: Recurrence;
@@ -53,7 +63,7 @@ export function eventKey(event: Encounter) {
 }
 
 export function scopeLabel(event: Encounter) {
-  return [event.teamName ?? event.teamId, event.squadName ?? event.squadId].filter(Boolean).join(' / ') || '—';
+  return event.scopes.map(scope => scope.parentName ? scope.parentName + ' – ' + scope.name : scope.name).join(', ') || '—';
 }
 
 export function externalLinks(event: Encounter) {

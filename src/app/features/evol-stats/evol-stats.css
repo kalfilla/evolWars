@@ -2,7 +2,6 @@
 .stat-box { padding: var(--space-3); border: var(--border-width) solid var(--line); border-radius: var(--radius-md); }
 .stat-box h3 { color: var(--accent); }
 meter { width: 100%; accent-color: var(--accent); }
-.stats-title { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: var(--space-2); }
 .scope-picker { min-width: 0; width: 100%; }
 .scope-picker ew-group-selector { display: block; width: 100%; }
 .overview-columns { display: grid; grid-template-columns: minmax(15rem, .8fr) minmax(0, 1.8fr); gap: var(--space-3); align-items: start; }

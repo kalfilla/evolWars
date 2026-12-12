@@ -1,8 +1,11 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Feedback } from '../../shared/feedback/feedback';
+import { DateField, localDateValue } from '../../shared/date-time/date-field/date-field';
+import { Confirmation } from '../../shared/dialog/confirmation/confirmation';
+import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, NgForm } from '@angular/forms';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -10,7 +13,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Icon } from '../../shared/icon/icon';
 import { Dialog } from '../../shared/dialog/dialog';
-import { ContentEditor } from '../../shared/content/content-editor';
+import { ContentEditor, ContentFormat } from '../../shared/content/content-editor';
 import { RichContent } from '../../shared/content/rich-content';
 import { Observable, forkJoin } from 'rxjs';
 import { Api, Id, Session, User, apiError, sameId } from '../../core/api';
@@ -21,26 +24,31 @@ import { GroupOption, GroupSelector } from '../../shared/group-selector/group-se
 import { CatalogEntry } from '../masters/catalog';
 import { DateLabel, parseInstant, utcInstant } from '../../shared/date-time/date-utils';
 import { RecordItem, Resource, Value, fields, itemTitle, resourcePath } from './managed-record';
-import { Profile } from '../profile/profile';
+import { Profile, ProfileContext } from '../profile/profile';
 
 /** Read receipt and audit rows rendered in announcement record details. */
-interface CurrentRead { userId: Id; username: string; seenAt: string }
+interface CurrentRead { userId: Id; username: string; seenAt: string; acknowledgedAt: string | null }
 interface ReadEntry { username: string; actor: string; action: string; occurredAt: string }
 
 @Component({
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDialogModule, MatCheckboxModule, MatTooltipModule, DateLabel, Icon, Dialog, ContentEditor, RichContent, GroupSelector, Profile],
+  imports: [Feedback, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDialogModule, MatCheckboxModule, MatTooltipModule, DateLabel, Icon, Dialog, ContentEditor, RichContent, GroupSelector, Profile, DateField],
   templateUrl: './record-detail.html',
   styleUrl: './record-detail.css',
 })
 /** Renders a record dialog and coordinates validation, save, permissions, and audit actions. */
 export class RecordDetail {
+  private readonly confirmations = inject(MatDialog);
   private readonly api = inject(Api);
   private readonly ref = inject(MatDialogRef<RecordDetail>);
   private readonly destroy = inject(DestroyRef);
   private readonly session = inject(Session);
-  private readonly data = inject<{ resource: Resource; item?: RecordItem; parentId?: Id; readOnly?: boolean }>(MAT_DIALOG_DATA);
+  private readonly data = inject<{ resource: Resource; item?: RecordItem; parentId?: Id; readOnly?: boolean; profile?: ProfileContext }>(MAT_DIALOG_DATA);
   private readonly router = inject(Router);
+  private readonly profileEditor = viewChild(Profile);
+  protected readonly formId = `ew-edit-${this.ref.id}`;
+  protected readonly recordForm = viewChild<NgForm>('formRef');
   readonly resource = this.data.resource;
+  protected readonly profileContext = this.data.profile;
   readonly readOnly = this.data.readOnly ?? false;
   readonly hasParent = this.data.parentId != null;
   readonly columns = fields[this.resource];
@@ -63,20 +71,22 @@ export class RecordDetail {
   readonly form = signal<Record<string, Value | undefined>>({});
   readonly catalog = signal<CatalogEntry[]>([]);
   readonly teams = signal<RecordItem[]>([]);
-  readonly scopeChoices = signal<{ value: string; label: string }[]>([]);
+  readonly scopeChoices = signal<GroupOption[]>([]);
   readonly audienceOptions = computed<GroupOption[]>(() => [
-    ...(this.global() ? [{ value: 'global', label: 'Global · todos los usuarios' }] : []),
+    ...(this.global() ? [{ value: 'global', label: 'Global · todos los usuarios', exclusive: true }] : []),
     ...this.scopeChoices(),
   ]);
-  readonly teamOptions = computed<GroupOption[]>(() => this.teams().map(team => ({ value: String(team.id), label: String(itemTitle(team)) })));
-  readonly scopeSelection = signal('');
+  readonly teamOptions = computed<GroupOption[]>(() => this.teams().map(team => ({ value: String(team.id), label: String(itemTitle(team)), kind: 'team' })));
+  readonly scopeSelection = signal<string[]>([]);
+  readonly initialLoading = signal(!!this.data.item && !this.profileContext);
+  readonly defaultServerId = signal<number | null>(null);
+  readonly bodyFormat = computed<ContentFormat>(() => this.form()['bodyFormat'] === 'html' ? 'html' : 'markdown');
   readonly gameIds = signal<number[]>([]);
   readonly serverIds = signal<number[]>([]);
   readonly history = signal<ReadEntry[] | null>(null);
   readonly reads = signal<CurrentRead[]>([]);
   readonly busy = signal(false);
   readonly error = signal('');
-  readonly confirmDelete = signal(false);
   readonly dirty = signal(false);
   readonly passwordOpen = signal(false);
   readonly passwordError = signal('');
@@ -96,9 +106,8 @@ export class RecordDetail {
           this.catalog.set(entries);
           const current = this.item();
           const selected = this.form()['priorityId'];
-          if (this.resource === 'announcements' && current && selected == null) {
-            const matching = entries.find(entry => entry.kind === 'priority' && entry.code === String(current['priority'] ?? 2));
-            if (matching) this.form.update(values => ({ ...values, priorityId: matching.id }));
+          if (this.resource === 'announcements' && selected == null && !this.initialLoading()) {
+            this.chooseInitialPriority(current);
           }
         },
         error: error => this.error.set(apiError(error)),
@@ -109,11 +118,18 @@ export class RecordDetail {
         .pipe(takeUntilDestroyed(this.destroy)).subscribe({
           next: ({ teams, squads }) => {
             this.teams.set(teams);
+            const eligibleSquads = squads.filter(squad => this.session.canOrganize(squad.id, squad['teamId'] as Id));
+            const parents = new Set(eligibleSquads.map(squad => String(squad['teamId'])));
             this.scopeChoices.set([
-              ...teams.filter(team => this.global() || this.session.canOrganize(null, team.id))
-                .map(team => ({ value: `team:${team.id}`, label: `Team · ${itemTitle(team)}` })),
-              ...squads.filter(squad => this.global() || this.session.canOrganize(squad.id, squad['teamId'] as Id))
-                .map(squad => ({ value: `squad:${squad.id}`, label: `Squad · ${squad['teamName']} / ${itemTitle(squad)}` })),
+              ...teams.flatMap<GroupOption>(team => {
+                const allowed = this.session.canOrganize(null, team.id);
+                return allowed || parents.has(String(team.id))
+                  ? [{ value: `team:${team.id}`, label: String(itemTitle(team)), kind: 'team', disabled: !allowed }]
+                  : [];
+              }),
+              ...eligibleSquads.map<GroupOption>(squad => ({
+                value: `squad:${squad.id}`, label: String(itemTitle(squad)), kind: 'squad', parentValue: `team:${squad['teamId']}`,
+              })),
             ]);
           },
           error: error => this.error.set(apiError(error)),
@@ -126,31 +142,49 @@ export class RecordDetail {
     }
     const item = this.item();
     if (!item) {
-      if (this.resource === 'announcements') this.form.set({ priority: 2, contentType: 'simple', bodyFormat: 'markdown', emailRequested: false });
-      if (this.resource === 'announcements' && this.global()) this.scopeSelection.set('global');
+      if (this.resource === 'announcements') this.form.set({ contentType: 'simple', bodyFormat: 'markdown', emailRequested: false, acknowledgementRequired: false });
+      if (this.resource === 'announcements' && this.global()) this.scopeSelection.set(['global']);
       if (this.resource === 'users') this.form.set({ active: true, globalRole: 'member' });
       if (this.data.parentId != null) this.form.set({ teamId: this.data.parentId });
       return;
     }
-    this.loadDetail();
+    if (!this.profileContext) this.loadDetail();
   }
 
   private loadDetail() {
     this.run(this.api.get<RecordItem>(this.path()), detail => {
       this.item.set(detail);
       const values = { ...detail };
-      if (this.resource === 'announcements' && typeof detail['expiresAt'] === 'string') {
-        const date = parseInstant(detail['expiresAt']);
-        values['expiresAt'] = new Date(+date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      if (this.resource === 'announcements') {
+        values['expiresAt'] = typeof detail['expiresAt'] === 'string'
+          ? localDateValue(parseInstant(detail['expiresAt']), true) : null;
+        const teams = Array.isArray(detail['teamIds']) ? detail['teamIds']
+          : typeof detail['teamId'] === 'number' ? [detail['teamId']] : [];
+        const squads = Array.isArray(detail['squadIds']) ? detail['squadIds']
+          : typeof detail['squadId'] === 'number' ? [detail['squadId']] : [];
+        const scopes = [...teams.map(id => `team:${id}`), ...squads.map(id => `squad:${id}`)];
+        this.scopeSelection.set(scopes.length ? scopes : ['global']);
       }
       this.form.set(values);
-      this.scopeSelection.set(typeof detail['squadId'] === 'number' ? `squad:${detail['squadId']}`
-        : typeof detail['teamId'] === 'number' ? `team:${detail['teamId']}` : 'global');
+      this.chooseInitialPriority(detail);
       this.gameIds.set(Array.isArray(detail['gameIds']) ? detail['gameIds'] : []);
       this.serverIds.set(Array.isArray(detail['serverIds']) ? detail['serverIds'] : []);
+      this.defaultServerId.set(typeof detail['defaultServerId'] === 'number' ? detail['defaultServerId'] : null);
       this.baseline = this.payload();
+      if (typeof detail['expiresAt'] === 'string') this.baseline['expiresAt'] = detail['expiresAt'];
+      this.initialLoading.set(false);
     });
   }
+
+  private chooseInitialPriority(detail?: RecordItem) {
+    if (this.resource !== 'announcements' || this.form()['priorityId'] != null) return;
+    const match = this.catalog().find(entry => entry.kind === 'priority' && entry.code === String(detail?.['priority'] ?? 2));
+    if (!match) return;
+    this.form.update(values => ({ ...values, priorityId: match.id }));
+    if (detail) this.baseline['priorityId'] = match.id;
+  }
+
+  protected noticeTitle() { return this.item() ? this.titleText(this.item()!) : 'Nuevo aviso'; }
 
   canEdit() {
     if (this.resource === 'users') {
@@ -163,7 +197,7 @@ export class RecordDetail {
     if (this.global()) return true;
     const item = this.item();
     if (this.resource === 'announcements') {
-      return item ? this.session.canOrganize(item['squadId'] as Id | null, item['teamId'] as Id | null)
+      return item ? item['canManage'] === true
         : this.global() || !!this.session.user()?.memberships?.some(m => m.role !== 'member');
     }
     if (!item) return this.resource === 'squads' && !!this.session.user()?.memberships?.some(m =>
@@ -198,14 +232,38 @@ export class RecordDetail {
 
   setValue(key: string, value: Value) { this.dirty.set(true); this.form.update(current => ({ ...current, [key]: value })); }
   setGames(value: number[]) { this.dirty.set(true); this.gameIds.set(value); }
-  setServers(value: number[]) { this.dirty.set(true); this.serverIds.set(value); }
-  setScope(value: string) { this.dirty.set(true); this.scopeSelection.set(value); }
+  setServers(value: number[]) {
+    this.dirty.set(true);
+    this.serverIds.set(value);
+    const current = this.defaultServerId();
+    if (current !== null && !value.includes(current)) this.defaultServerId.set(null);
+  }
+
+  setDefaultServer(value: number | null) {
+    this.dirty.set(true);
+    this.defaultServerId.set(value);
+  }
+
+  setScope(value: string | string[] | null) {
+    if (!Array.isArray(value)) return;
+    this.dirty.set(true);
+    this.scopeSelection.set(value);
+  }
+
+  setContentType(type: 'simple' | 'rich') {
+    this.setValue('contentType', type);
+  }
+
+  convertContent(result: { format: ContentFormat; value: string }) {
+    this.setValue('bodyFormat', result.format);
+    this.setValue('body', result.value);
+  }
   setTeam(value: string | string[] | null) {
     if (typeof value !== 'string' || !value) return;
     this.setValue('teamId', Number(value));
   }
-  requestClose() {
-    if (this.dirty() && !window.confirm('Hay cambios sin guardar. ¿Quieres descartarlos?')) return;
+  async requestClose() {
+    if ((this.dirty() || this.profileEditor()?.hasUnsavedChanges()) && !await Confirmation.discard(this.confirmations)) return;
     this.close();
   }
 
@@ -215,19 +273,27 @@ export class RecordDetail {
       if (field.type === 'password' && !current || current === undefined ||
           this.resource === 'squads' && this.item() && field.key === 'teamId' ||
           field.key === 'googleSubject' && !current && !this.item()?.[field.key]) return [];
-      if (field.type === 'datetime-local') return [[field.key, current ? utcInstant(new Date(String(current))) : null]];
+      if (field.type === 'datetime-local') {
+        const original = this.item()?.[field.key];
+        const unchanged = typeof original === 'string' && current === localDateValue(parseInstant(original), true);
+        return [[field.key, unchanged ? original : current ? utcInstant(new Date(String(current))) : null]];
+      }
       return [[field.key, field.key === 'googleSubject' ? current || null : current]];
     }));
     return {
       ...properties,
       ...(this.resource === 'teams' ? { gameIds: this.gameIds() } : {}),
-      ...(this.membershipResource ? { serverIds: this.serverIds() } : {}),
+      ...(this.membershipResource ? { serverIds: this.serverIds(), defaultServerId: this.defaultServerId() } : {}),
       ...(this.resource === 'announcements' ? this.announcementScopePayload() : {}),
     };
   }
 
   save(form: NgForm) {
-    if (form.invalid || !this.canEdit()) return;
+    if (form.invalid || this.busy() || this.initialLoading() || !this.canEdit()) return;
+    if (this.resource === 'announcements' && !this.scopeSelection().length) {
+      this.error.set('Selecciona al menos un destinatario.');
+      return;
+    }
     if (this.resource === 'announcements' && !String(this.form()['body'] ?? '').trim()) {
       this.error.set('El texto del aviso es obligatorio.');
       return;
@@ -238,7 +304,12 @@ export class RecordDetail {
     this.run(this.api.send(this.item() ? 'PATCH' : 'POST', this.path(), payload), () => this.ref.close(true));
   }
 
-  remove() { this.run(this.api.send('DELETE', this.path()), () => this.ref.close(true)); }
+  async remove() {
+    if (this.busy() || !await Confirmation.ask(this.confirmations, {
+      title: 'Eliminar registro', message: '¿Quieres eliminar este registro?', action: 'Eliminar',
+    })) return;
+    this.run(this.api.send('DELETE', this.path()), () => this.ref.close(true));
+  }
 
   isSelf() { return sameId(this.item()?.id, this.session.user()?.id); }
 
@@ -268,14 +339,23 @@ export class RecordDetail {
 
   mayReviewReads() {
     const item = this.item();
-    return this.global() || !!item && this.session.canOrganize(item['squadId'] as Id | null, item['teamId'] as Id | null);
+    return this.global() || item?.['canManage'] === true;
   }
 
   private announcementScopePayload(): Record<string, Value | undefined> {
-    const [kind, id] = this.scopeSelection().split(':');
-    return kind === 'team' ? { teamId: Number(id), squadId: null }
-      : kind === 'squad' ? { teamId: null, squadId: Number(id) } : { teamId: null, squadId: null };
+    const ids = (kind: string) => this.scopeSelection().filter(value => value.startsWith(kind + ':'))
+      .map(value => Number(value.split(':')[1])).sort((a, b) => a - b);
+    return { teamIds: ids('team'), squadIds: ids('squad') };
   }
+
+  acknowledge() {
+    this.run(this.api.send<{ seenAt: string; acknowledgedAt: string }>('PUT', this.path() + '/acknowledge'), result => {
+      this.item.update(item => item ? { ...item, ...result } : item);
+      this.changed = true;
+    });
+  }
+
+  protected noticeBody() { return String(this.form()['body'] ?? ''); }
 
   loadHistory() {
     this.run(forkJoin({
@@ -291,7 +371,12 @@ export class RecordDetail {
     this.run(this.api.send('DELETE', this.path() + '/reads/' + encodeURIComponent(userId)), () => this.loadHistory());
   }
 
-  resetAllReads() {
+  async resetAllReads() {
+    if (this.busy() || !await Confirmation.ask(this.confirmations, {
+      title: 'Restablecer lecturas',
+      message: 'El aviso volverá a mostrarse a todos sus destinatarios y se restablecerán los acuses vigentes.',
+      action: 'Restablecer lecturas',
+    })) return;
     this.run(this.api.send<{ reset: number }>('PUT', this.path() + '/reads/reset'), result => {
       this.error.set(`Se han restablecido ${result.reset} lecturas.`);
       this.loadHistory();

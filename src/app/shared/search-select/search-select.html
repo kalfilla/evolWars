@@ -1,0 +1,11 @@
+<mat-form-field>
+  <mat-label>{{label()}}</mat-label>
+  <input matInput #search [formControl]="text" [matAutocomplete]="choices" autocomplete="off"
+    (input)="query.set(search.value)" (focus)="search.select()" (blur)="!choices.isOpen && reset()">
+  <mat-autocomplete #choices="matAutocomplete" [displayWith]="display" (optionSelected)="select($event.option.value)"
+    (closed)="reset()">
+    <mat-option [value]="0">{{emptyLabel()}}</mat-option>
+    @for (option of filtered(); track option.id) { <mat-option [value]="option.id">{{option.name}}</mat-option> }
+    @if (query() && !filtered().length) { <mat-option disabled>Sin coincidencias</mat-option> }
+  </mat-autocomplete>
+</mat-form-field>

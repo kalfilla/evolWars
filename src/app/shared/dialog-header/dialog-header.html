@@ -1,6 +1,12 @@
 <header class="dialog-heading" [class]="variant()">
   <h2 mat-dialog-title>{{title()}}</h2>
   <div class="dialog-heading-actions"><ng-content /></div>
-  @if (shareUrl()) { <ew-action-button icon="link" [label]="copied() ? 'Enlace copiado' : 'Copiar enlace'" [tooltip]="copied() ? 'Enlace copiado' : 'Copiar enlace al portapapeles'" (activate)="copyLink()" /> }
-  <ew-action-button icon="close" label="Cerrar diálogo" tooltip="Cerrar" [prominent]="true" appearance="outlined" tone="success" (activate)="close.emit($event)" />
+  @if (shareUrl()) { <button matIconButton class="ew-action ew-icon-action"
+    type="button" [attr.aria-label]="copied() ? 'Enlace copiado' : 'Copiar enlace'" [matTooltip]="copied() ? 'Enlace copiado' : 'Copiar enlace al portapapeles'" (click)="copyLink()" matTooltipPosition="below" matTooltipShowDelay="500">
+    <ew-icon name="link" />
+  </button> }
+  <button matIconButton class="ew-action ew-action-prominent ew-icon-action ew-icon-outlined"
+    type="button" aria-label="Cerrar diálogo" matTooltip="Cerrar" (click)="close.emit($event)" data-tone="success" matTooltipPosition="below" matTooltipShowDelay="500">
+    <ew-icon name="close" />
+  </button>
 </header>

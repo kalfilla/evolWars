@@ -1,0 +1,21 @@
+// Projected cells are compiled in their feature templates. The grid owns their geometry.
+ew-all-grid {
+  :is(th, td) {
+    padding-block: var(--grid-cell-padding, var(--space-2));
+  }
+
+  &.compact-rows { --grid-cell-padding: var(--space-1); }
+
+  td[data-numeric] {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .grid-actions .ew-icon-action {
+    --action-height: max(var(--minimum-target), calc(2rem * var(--density-scale)));
+  }
+}
+
+@container (max-width: 36rem) {
+  ew-all-grid .grid-detail-column { display: none; }
+}

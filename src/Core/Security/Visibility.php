@@ -18,8 +18,19 @@ final class Visibility
         $subquery = 'SELECT m.id FROM '.Membership::class." m WHERE m.user = :viewer AND m.state = 'active'";
         $scope = "m.team = $alias.id";
         if ($resource === 'announcements') {
-            $query->andWhere("(($alias.team IS NULL AND $alias.squad IS NULL) OR EXISTS ($subquery AND (m.team = IDENTITY($alias.team) OR EXISTS (SELECT child.id FROM App\Feature\Teams\Entity\Squad child WHERE child.id = IDENTITY(m.squad) AND child.team = IDENTITY($alias.team)) OR m.squad = IDENTITY($alias.squad) OR (m.role IN ('admin', 'owner') AND EXISTS (SELECT scoped.id FROM App\Feature\Teams\Entity\Squad scoped WHERE scoped.id = IDENTITY($alias.squad) AND scoped.team = IDENTITY(m.team))))))")
-                ->setParameter('viewer', $user->id);
+            $teamMatch = "(visibleTeam.id = IDENTITY(m.team) OR EXISTS (
+                SELECT child.id FROM App\Feature\Teams\Entity\Squad child
+                WHERE child.id = IDENTITY(m.squad) AND child.team = visibleTeam.id
+            ))";
+            $squadMatch = "(visibleScope.id = IDENTITY(m.squad)
+                OR (m.role IN ('admin', 'owner') AND visibleScope.team = IDENTITY(m.team)))";
+            $teamScope = "(visibleTeam MEMBER OF $alias.teams OR visibleTeam.id = IDENTITY($alias.team))";
+            $squadScope = "(visibleScope MEMBER OF $alias.squads OR visibleScope.id = IDENTITY($alias.squad))";
+            $query->andWhere("(($alias.team IS NULL AND $alias.squad IS NULL AND $alias.teams IS EMPTY AND $alias.squads IS EMPTY)
+                OR EXISTS ($subquery AND (
+                    EXISTS (SELECT visibleTeam.id FROM App\Feature\Teams\Entity\Team visibleTeam WHERE $teamScope AND $teamMatch)
+                    OR EXISTS (SELECT visibleScope.id FROM App\Feature\Teams\Entity\Squad visibleScope WHERE $squadScope AND $squadMatch)
+                )))")->setParameter('viewer', $user->id);
             return;
         }
         if ($resource === 'teams') {

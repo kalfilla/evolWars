@@ -124,9 +124,10 @@
           @if (frequency === 'weekly') {
             <div class="row" role="group" aria-label="Días de la semana">
               @for (day of weekdays; track day; let i = $index) {
-                <ew-action-button [icon]="days.has(i + 1) ? 'check' : 'add'" [label]="day" [text]="day.slice(0, 2)"
-                  [appearance]="days.has(i + 1) ? 'filled' : 'outlined'" [pressed]="days.has(i + 1)"
-                  (activate)="setDay(i + 1, !days.has(i + 1))" />
+                <button [matButton]="days.has(i + 1) ? 'filled' : 'outlined'" class="ew-action"
+                  type="button" [attr.aria-label]="day" [attr.aria-pressed]="days.has(i + 1)" (click)="setDay(i + 1, !days.has(i + 1))">
+                  <span class="ew-action-content"><ew-icon [name]="days.has(i + 1) ? 'check' : 'add'" /><span>{{day.slice(0, 2)}}</span></span>
+                </button>
               }
             </div>
           } @else {
@@ -153,8 +154,14 @@
     @if (error()) { <p role="alert" class="error">{{error()}}</p> }
   </ng-container>
   <ng-container dialog-actions>
-    <ew-action-button icon="close" label="Cancelar" text="Cancelar" type="button" (activate)="requestClose(form)" />
-    <ew-action-button icon="check" label="Guardar evento" text="Guardar evento" appearance="filled" tone="success" type="submit" [disabled]="busy() || form.invalid || (!event && (!gameId || !eventTypeId))" />
+    <button matButton class="ew-action"
+      type="button" (click)="requestClose(form)">
+      <span class="ew-action-content"><ew-icon name="close" /><span>Cancelar</span></span>
+    </button>
+    <button matButton="filled" class="ew-action"
+      type="submit" [disabled]="busy() || form.invalid || (!event && (!gameId || !eventTypeId))" data-tone="success">
+      <span class="ew-action-content"><ew-icon name="check" /><span>Guardar evento</span></span>
+    </button>
   </ng-container>
   </ew-dialog>
 </form>

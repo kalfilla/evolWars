@@ -1,4 +1,4 @@
-import { ActionButton } from '../../shared/action-button/action-button';
+import { PageHeading } from '../../shared/page-heading/page-heading';
 import { Component, ElementRef, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DestroyRef } from '@angular/core';
@@ -20,7 +20,7 @@ import { CatalogEntry } from '../masters/catalog';
 
 @Component({
   selector: 'ew-profile-editor',
-  imports: [ActionButton, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatCheckboxModule, RouterLink, Icon],
+  imports: [PageHeading, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatCheckboxModule, RouterLink, Icon],
   templateUrl: './profile.html',
   styleUrl: './profile.css',
 })

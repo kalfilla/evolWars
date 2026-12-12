@@ -1,5 +1,5 @@
+import { Icon } from '../../shared/icon/icon';
 import { Component, computed, input, output } from '@angular/core';
-import { ActionButton } from '../../shared/action-button/action-button';
 import { AllGrid } from '../../shared/all-grid/all-grid';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,7 +8,7 @@ import { Encounter, eventKey, eventLabels, scopeLabel } from './event';
 
 @Component({
   selector: 'ew-event-table',
-  imports: [AllGrid, ActionButton, MatTooltipModule, DateLabel, MatButtonModule],
+  imports: [AllGrid, Icon, MatTooltipModule, DateLabel, MatButtonModule],
   templateUrl: './event-table.html',
   styleUrl: './event-table.css',
 })
@@ -25,7 +25,7 @@ export class EventTable {
   readonly pageChange = output<number>();
   readonly limitChange = output<number>();
   readonly select = output<Encounter>();
-  private readonly headers = ['Tipo', 'Juego', 'Fecha', 'Rival / descripción', 'Servidor', 'Mapa', 'Team', 'Squad'];
+  private readonly headers = ['Tipo', 'Juego', 'Fecha', 'Evento', 'Servidor', 'Mapa', 'Team', 'Squad'];
   readonly upcomingHeaders = [...this.headers, 'Comentarios'];
   readonly pastHeaders = [...this.headers, 'Resultado'];
   readonly labels: Readonly<Record<string, string>> = eventLabels;

@@ -1,10 +1,11 @@
+import { PageHeading } from '../../shared/page-heading/page-heading';
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Api, apiError } from '../../core/api';
 
 /** Confirms an email address using the one-time token sent to that address. */
 @Component({
-  imports: [RouterLink],
+  imports: [PageHeading, RouterLink],
   templateUrl: './email-verification.html',
   styleUrl: './email-verification.css',
 })

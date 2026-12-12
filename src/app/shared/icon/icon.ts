@@ -13,6 +13,7 @@ const paths = {
   masters: 'M4 4h16v16H4zm0 6h16M9 4v16',
   sun: 'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2m-2 5a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z',
   moon: 'M20.9 13.3A9 9 0 0 1 10.7 3.1a9 9 0 1 0 10.2 10.2Z',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
   menu: 'M3 6h18M3 12h18M3 18h18',
   edit: 'm4 16-1 5 5-1L21 7l-4-4zm10-10 4 4',
   copy: 'M8 8h12v13H8zM4 16H3V3h13v1',

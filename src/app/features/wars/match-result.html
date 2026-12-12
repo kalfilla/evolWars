@@ -21,14 +21,20 @@
           <div class="row">
             @for (player of data.lineup; track player.userId) {
               @if (!hasPlayer(player.userId)) {
-                <ew-action-button icon="addRecord" label="Introducir estadísticas" [text]="player.displayName || 'Jugador ' + player.userId" (activate)="add(player)" />
+                <button matButton class="ew-action"
+                  type="button" aria-label="Introducir estadísticas" (click)="add(player)">
+                  <span class="ew-action-content"><ew-icon name="addRecord" /><span>{{player.displayName || 'Jugador ' + player.userId}}</span></span>
+                </button>
               }
             } @empty { <p class="muted">No hay jugadores convocados.</p> }
           </div>
           @for (player of players(); track player.userId) {
             <div class="player-form stack">
               <div class="row spread"><strong>{{player.displayName || 'Jugador ' + player.userId}}</strong>
-                <ew-action-button icon="delete" label="Quitar ficha" tooltip="Quitar ficha" (activate)="remove(player.userId)" />
+                <button matIconButton class="ew-action ew-icon-action"
+                  type="button" aria-label="Quitar ficha" matTooltip="Quitar ficha" (click)="remove(player.userId)" matTooltipPosition="below" matTooltipShowDelay="500">
+                  <ew-icon name="delete" />
+                </button>
               </div>
               <div class="fields">
                 @for (field of fields; track field.key) {
@@ -56,9 +62,14 @@
     @if (error()) { <p class="error" role="alert">{{error()}}</p> }
   </ng-container>
   <ng-container dialog-actions>
-    <ew-action-button icon="close" label="Volver" text="Volver" [disabled]="busy()" (activate)="close()" />
-    <ew-action-button icon="check" label="Guardar resultado" text="Guardar resultado" appearance="filled" type="submit"
-      formId="match-result-form" [disabled]="busy() || form()?.invalid === true" />
+    <button matButton class="ew-action"
+      type="button" [disabled]="busy()" (click)="close()">
+      <span class="ew-action-content"><ew-icon name="close" /><span>Volver</span></span>
+    </button>
+    <button matButton="filled" class="ew-action"
+      type="submit" form="match-result-form" [disabled]="busy() || form()?.invalid === true">
+      <span class="ew-action-content"><ew-icon name="check" /><span>Guardar resultado</span></span>
+    </button>
   </ng-container>
 </ew-dialog>
 <ng-template #cells let-player>

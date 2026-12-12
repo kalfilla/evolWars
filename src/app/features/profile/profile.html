@@ -1,9 +1,9 @@
 <section class="stack panel profile">
   @if (adminMode() && userId() != null && !profileReady()) {
-    <h1>Editar perfil</h1>
+    <ew-page-heading title="Editar perfil" />
     <p role="status">Cargando los datos del usuario…</p>
   } @else {
-  <h1>Editar perfil</h1>
+  <ew-page-heading title="Editar perfil" />
   @if (adminMode()) { <p class="admin-context">Edición de usuario · mismos datos y formulario que el perfil propio</p> }
   <div class="profile-tabs" role="tablist" aria-label="Opciones del perfil">
     <button type="button" role="tab" [attr.aria-selected]="profileTab() === 'profile'" (click)="profileTab.set('profile')">Perfil</button>
@@ -27,10 +27,16 @@
       </div>
       <label><ew-icon name="image" /> Subir foto <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" (change)="choose($event)"></label>
       @if (editing()) {
-        <ew-action-button icon="close" label="Cancelar recorte" text="Cancelar recorte" type="button" (activate)="stopEditing()" />
+        <button matButton class="ew-action"
+          type="button" (click)="stopEditing()">
+          <span class="ew-action-content"><ew-icon name="close" /><span>Cancelar recorte</span></span>
+        </button>
       }
       @if (avatar() || editing()) {
-        <ew-action-button icon="delete" label="Quitar foto" text="Quitar foto" type="button" (activate)="clearAvatar()" />
+        <button matButton class="ew-action"
+          type="button" (click)="clearAvatar()">
+          <span class="ew-action-content"><ew-icon name="delete" /><span>Quitar foto</span></span>
+        </button>
       }
     </section>
 
@@ -122,10 +128,16 @@
           <mat-form-field><mat-label>Identificador</mat-label><input matInput [name]="'secondValue-' + index" [(ngModel)]="account.secondValue" maxlength="255"></mat-form-field>
           <mat-form-field><mat-label>Campo 3 (opcional)</mat-label><input matInput [name]="'thirdLabel-' + index" [(ngModel)]="account.thirdLabel" maxlength="80"></mat-form-field>
           <mat-form-field><mat-label>Valor 3 (opcional)</mat-label><input matInput [name]="'thirdValue-' + index" [(ngModel)]="account.thirdValue" maxlength="255"></mat-form-field>
-          <ew-action-button icon="delete" [label]="'Quitar cuenta de juego ' + (index + 1)" type="button" (activate)="removeGameAccount(index)" />
+          <button matIconButton class="ew-action ew-icon-action"
+            type="button" [attr.aria-label]="'Quitar cuenta de juego ' + (index + 1)" (click)="removeGameAccount(index)">
+            <ew-icon name="delete" />
+          </button>
         </div>
       }
-      <ew-action-button icon="add" label="Añadir cuenta de juego" text="Añadir juego" type="button" (activate)="addGameAccount()" />
+      <button matButton class="ew-action"
+        type="button" aria-label="Añadir cuenta de juego" (click)="addGameAccount()">
+        <span class="ew-action-content"><ew-icon name="add" /><span>Añadir juego</span></span>
+      </button>
       @if (details.steamId) { <p>SteamID histórico: {{details.steamId}} · puedes copiarlo manualmente al campo correspondiente.</p> }
       <mat-form-field><mat-label>SteamID</mat-label><input matInput name="steamId" maxlength="100" [(ngModel)]="details.steamId"></mat-form-field>
       <mat-form-field><mat-label>Descripción</mat-label><textarea matInput name="description" rows="4" maxlength="4000" [(ngModel)]="details.description"></textarea></mat-form-field>
@@ -162,8 +174,11 @@
     @if (profileTab() === 'profile') {
       @if (message()) { <p role="status">{{message()}}</p> }
       <div class="row form-actions">
-        <ew-action-button icon="check" label="Guardar perfil" text="Guardar" appearance="filled" tone="success" type="submit" [disabled]="busy() || loading() || profile.invalid" />
-        @if (!adminMode() && userId() == null) { <ew-action-button icon="close" label="Cancelar" text="Cancelar" appearance="text" routerLink="/" /> }
+        <button matButton="filled" class="ew-action"
+          type="submit" aria-label="Guardar perfil" [disabled]="busy() || loading() || profile.invalid" data-tone="success">
+          <span class="ew-action-content"><ew-icon name="check" /><span>Guardar</span></span>
+        </button>
+        @if (!adminMode() && userId() == null) { <a matButton class="ew-action" routerLink="/"><span class="ew-action-content"><ew-icon name="close" /><span>Cancelar</span></span></a> }
       </div>
     }
   </form>

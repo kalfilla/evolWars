@@ -1,7 +1,7 @@
 <div class="section-title">
-  <ew-action-button [icon]="expanded() ? 'collapse' : 'expand'"
-    [label]="expanded() ? 'Plegar ' + title() : 'Desplegar ' + title()"
-    [tooltip]="expanded() ? 'Plegar sección' : 'Desplegar sección'"
-    [pressed]="expanded()" (activate)="toggle.emit()" />
+  <button matIconButton class="ew-action ew-icon-action"
+    type="button" [attr.aria-label]="expanded() ? 'Plegar ' + title() : 'Desplegar ' + title()" [matTooltip]="expanded() ? 'Plegar sección' : 'Desplegar sección'" [attr.aria-expanded]="expanded()" (click)="toggle.emit()" matTooltipPosition="below" matTooltipShowDelay="500">
+    <ew-icon [name]="expanded() ? 'collapse' : 'expand'" />
+  </button>
   <h2>{{title()}}</h2>
 </div>

@@ -16,8 +16,14 @@
     @if (error()) { <p class="error" role="alert">{{error()}}</p> }
   </ng-container>
   <ng-container dialog-actions>
-    <ew-action-button icon="close" label="Cancelar" text="Cancelar" type="button" (activate)="close(form)" />
-    <ew-action-button icon="check" label="Confirmar" text="Confirmar" appearance="filled" tone="success" [disabled]="busy() || form.invalid" type="submit" />
+    <button matButton class="ew-action"
+      type="button" (click)="close(form)">
+      <span class="ew-action-content"><ew-icon name="close" /><span>Cancelar</span></span>
+    </button>
+    <button matButton="filled" class="ew-action"
+      type="submit" [disabled]="busy() || form.invalid" data-tone="success">
+      <span class="ew-action-content"><ew-icon name="check" /><span>Confirmar</span></span>
+    </button>
   </ng-container>
   </ew-dialog>
 </form>

@@ -1,3 +1,6 @@
+import { PageHeading } from '../../shared/page-heading/page-heading';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatButtonModule } from '@angular/material/button';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -11,7 +14,6 @@ import { CatalogEntry } from '../masters/catalog';
 import { utcInstant } from '../../shared/date-time/date-utils';
 import { MatchResult, MatchResultDialogData } from '../wars/match-result';
 import { Icon } from '../../shared/icon/icon';
-import { ActionButton } from '../../shared/action-button/action-button';
 import { AllGrid } from '../../shared/all-grid/all-grid';
 import { TrendChart } from '../../shared/trend-chart/trend-chart';
 import { GroupSelector, GroupOption } from '../../shared/group-selector/group-selector';
@@ -38,7 +40,7 @@ interface Summary extends Balance {
 type Scope = 'users' | 'squads' | 'teams' | 'overview';
 
 @Component({
-  imports: [ActionButton, AllGrid, GroupSelector, DatePipe, DecimalPipe, NgTemplateOutlet, FormsModule, Icon, MatFormFieldModule, MatInputModule, MatSelectModule, TrendChart],
+  imports: [PageHeading, MatButtonModule, MatTooltipModule, AllGrid, GroupSelector, DatePipe, DecimalPipe, NgTemplateOutlet, FormsModule, Icon, MatFormFieldModule, MatInputModule, MatSelectModule, TrendChart],
   templateUrl: './evol-stats.html',
   styleUrl: './evol-stats.css',
 })
@@ -96,6 +98,8 @@ export class Stats {
   readonly subjects = signal<Subject[]>([]);
   readonly subjectOptions = computed<GroupOption[]>(() => this.subjects().map(subject => ({
     value: String(subject.id), label: subject.displayName || subject.name || subject.username || String(subject.id),
+    kind: this.scope() === 'teams' ? 'team' : this.scope() === 'squads' ? 'squad' : 'other',
+    ...(this.scope() === 'squads' && subject.teamId != null ? { parentValue: `team:${subject.teamId}` } : {}),
   })));
   protected get subjectSelection() { return this.subject == null ? null : String(this.subject); }
   private pendingSubject: Id | null = null;
@@ -152,7 +156,7 @@ export class Stats {
           this.subjects.set(items);
           const selected = this.pendingSubject ?? (scope === 'teams' ? items[0]?.id ?? null : null);
           this.pendingSubject = null;
-          if (selected !== null) { this.subject = selected; this.load(); }
+          this.subject = selected;
         },
         error: error => this.error.set(apiError(error)),
       });

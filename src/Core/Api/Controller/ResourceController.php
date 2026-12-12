@@ -411,7 +411,7 @@ final class ResourceController extends AbstractController
 
     private function team(Team $team, array $data, bool $creating): void
     {
-        Input::only($data, ['name', 'gameIds', 'serverIds']);
+        Input::only($data, ['name', 'gameIds', 'serverIds', 'defaultServerId']);
         if (array_key_exists('gameIds', $data)) {
             $team->gameIds = $this->catalog->ids($data['gameIds'], 'game');
             if (!$team->gameIds) {
@@ -421,6 +421,7 @@ final class ResourceController extends AbstractController
         if (array_key_exists('serverIds', $data)) {
             $team->serverIds = $this->catalog->ids($data['serverIds'], 'server');
         }
+        $this->defaultServer($team, $data);
         if ($creating || array_key_exists('name', $data)) {
             $team->name = Input::text($data['name'] ?? null, 'name', 100);
         }
@@ -428,10 +429,11 @@ final class ResourceController extends AbstractController
 
     private function squad(Squad $squad, array $data, bool $creating): void
     {
-        Input::only($data, ['name', 'teamId', 'serverIds']);
+        Input::only($data, ['name', 'teamId', 'serverIds', 'defaultServerId']);
         if (array_key_exists('serverIds', $data)) {
             $squad->serverIds = $this->catalog->ids($data['serverIds'], 'server');
         }
+        $this->defaultServer($squad, $data);
         if ($creating || array_key_exists('name', $data)) {
             $squad->name = Input::text($data['name'] ?? null, 'name', 100);
         }
@@ -459,18 +461,52 @@ final class ResourceController extends AbstractController
         }
     }
 
+    private function defaultServer(Team|Squad $scope, array $data): void
+    {
+        if (array_key_exists('defaultServerId', $data)) {
+            $value = $data['defaultServerId'];
+            $id = $value === null ? null : Input::number($value, 'defaultServerId', min: 1);
+            if ($id !== null && !in_array($id, $scope->serverIds, true)) {
+                throw new BadRequestHttpException('The default server must be assigned to this scope.');
+            }
+            $scope->defaultServerId = $id;
+        } elseif (!in_array($scope->defaultServerId, $scope->serverIds, true)) {
+            $scope->defaultServerId = null;
+        }
+    }
+
     private function announcement(Announcement $notice, array $data, bool $creating): void
     {
-        Input::only($data, ['title', 'body', 'priority', 'priorityId', 'expiresAt', 'teamId', 'squadId', 'contentType', 'bodyFormat', 'emailRequested']);
-        if ($creating || array_intersect(['teamId', 'squadId'], array_keys($data))) {
-            if (isset($data['teamId']) && isset($data['squadId'])) {
-                throw new BadRequestHttpException('Choose a Team, a Squad, or global scope.');
+        Input::only($data, ['title', 'body', 'priority', 'priorityId', 'expiresAt', 'teamId', 'squadId',
+            'teamIds', 'squadIds', 'contentType', 'bodyFormat', 'emailRequested', 'acknowledgementRequired']);
+        $plural = array_intersect(['teamIds', 'squadIds'], array_keys($data));
+        $singular = array_intersect(['teamId', 'squadId'], array_keys($data));
+        if ($plural && $singular || isset($data['teamId'], $data['squadId'])) {
+            throw new BadRequestHttpException('Use one audience representation.');
+        }
+        if ($creating || $plural || $singular) {
+            $scopes = [];
+            foreach (['team' => Team::class, 'squad' => Squad::class] as $kind => $class) {
+                $key = $kind.'Ids';
+                $single = $kind.'Id';
+                $legacy = $singular ? (isset($data[$single]) ? [$data[$single]] : []) : null;
+                $ids = array_key_exists($key, $data) ? $data[$key] : ($legacy ?? array_values(array_map(
+                    static fn (Team|Squad $scope): int => $scope->id,
+                    array_filter($notice->audience(), static fn (Team|Squad $scope): bool => $scope instanceof $class),
+                )));
+                if (!is_array($ids) || !array_is_list($ids) || count($ids) > 200) {
+                    throw new BadRequestHttpException('Choose a valid audience list.');
+                }
+                foreach ($ids as $id) {
+                    $scope = $this->resources->find($class, Input::number($id, $key, min: 1));
+                    $this->denyAccessUnlessGranted('gestionar', $scope);
+                    $scopes[$kind.':'.$scope->id] = $scope;
+                }
             }
-            $team = isset($data['teamId']) ? $this->resources->find(Team::class, Input::number($data['teamId'], 'teamId', min: 1)) : null;
-            $squad = isset($data['squadId']) ? $this->resources->find(Squad::class, Input::number($data['squadId'], 'squadId', min: 1)) : null;
-            $this->denyAccessUnlessGranted('gestionar', $squad ?? $team);
-            $notice->team = $team;
-            $notice->squad = $squad;
+            if (!$scopes) {
+                $this->denyAccessUnlessGranted('gestionar');
+            }
+            $notice->replaceAudience(array_values($scopes));
         }
         foreach (['title' => 200, 'body' => 20000] as $field => $limit) {
             if ($creating || array_key_exists($field, $data)) {
@@ -483,12 +519,16 @@ final class ResourceController extends AbstractController
         if (array_key_exists('bodyFormat', $data)) {
             $notice->bodyFormat = Input::choice($data['bodyFormat'], 'bodyFormat', ['markdown', 'html']);
         }
-        if ($notice->bodyFormat === 'html') {
+        if ($notice->contentType === 'rich' && $notice->bodyFormat === 'html'
+            && ($creating || array_intersect(['body', 'bodyFormat', 'contentType'], array_keys($data)))) {
             $config = (new HtmlSanitizerConfig())->allowSafeElements()->allowStaticElements();
             $notice->body = (new HtmlSanitizer($config))->sanitize($notice->body);
         }
         if (array_key_exists('emailRequested', $data)) {
             $notice->emailRequested = Input::boolean($data['emailRequested'], 'emailRequested');
+        }
+        if (array_key_exists('acknowledgementRequired', $data)) {
+            $notice->acknowledgementRequired = Input::boolean($data['acknowledgementRequired'], 'acknowledgementRequired');
         }
         if ($creating) {
             $notice->author = $this->getUser();

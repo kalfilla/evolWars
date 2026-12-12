@@ -1,0 +1,43 @@
+@use "fullcalendar/skeleton.css";
+@use "fullcalendar/themes/classic/theme.css";
+@use "fullcalendar/themes/classic/palette.css";
+
+full-calendar {
+  display: block;
+  min-width: 0;
+  font: inherit;
+  line-height: inherit;
+  --fc-classic-background: var(--surface);
+  --fc-classic-foreground: var(--ink);
+  --fc-classic-faint-foreground: var(--muted);
+  --fc-classic-muted-foreground: var(--muted);
+  --fc-classic-border: var(--line);
+  --fc-classic-strong-border: var(--line);
+  --fc-classic-faint: var(--bg);
+  --fc-classic-muted: var(--bg);
+  --fc-classic-button: var(--surface);
+  --fc-classic-button-border: var(--line);
+  --fc-classic-button-strong: var(--gold);
+  --fc-classic-button-strong-border: var(--gold);
+  --fc-classic-button-foreground: var(--ink);
+  --fc-classic-today: color-mix(in srgb, var(--gold) 14%, var(--surface));
+  --fc-classic-background-event-opacity: 82%;
+}
+full-calendar, full-calendar .fc, full-calendar :is(button, a, th, td, .fc-toolbar-title, .fc-col-header-cell-cushion, .fc-daygrid-day-number, .fc-list-day-text, .fc-list-day-side-text) {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+.fc { font-size: inherit; line-height: inherit; }
+full-calendar button { font: inherit; min-height: var(--control-height); padding: var(--space-1-5) var(--space-2-5); }
+full-calendar button[aria-pressed="true"] { color: var(--ink-on-gold); }
+full-calendar [role="listitem"] > div:first-child:has(+ [role="list"]) {
+  background: var(--gold);
+  color: var(--ink-on-gold);
+}
+@media (max-width: 600px) {
+  .calendar-toolbar { flex-wrap: wrap; gap: var(--space-2); }
+}
+
+full-calendar .ew-calendar-event:focus-visible { outline-offset: -2px; }
+.calendar-title { font-size: var(--font-calendar-title); }

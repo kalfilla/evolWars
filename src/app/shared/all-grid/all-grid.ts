@@ -20,6 +20,8 @@ export class AllGrid<T> {
   readonly label = input.required<string>();
   readonly rows = input.required<readonly T[]>();
   readonly headers = input.required<readonly string[]>();
+  readonly detailColumns = input<readonly number[]>([]);
+  readonly numericColumns = input<readonly number[]>([]);
   readonly cells = input.required<TemplateRef<RowContext<T>>>();
   readonly actions = input<TemplateRef<RowContext<T>>>();
   readonly identify = input<(row: T) => unknown>(row => row);

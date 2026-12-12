@@ -1,0 +1,86 @@
+@use '@angular/material' as mat;
+
+.ew-action {
+  --icon-size: var(--action-glyph);
+  --action-height: max(var(--minimum-target), var(--control-height));
+
+  @include mat.button-overrides((
+    filled-container-height: var(--action-height),
+    outlined-container-height: var(--action-height),
+    text-container-height: var(--action-height),
+    filled-container-shape: var(--radius-md),
+    outlined-container-shape: var(--radius-md),
+    text-container-shape: var(--radius-md),
+    filled-horizontal-padding: var(--space-4),
+    outlined-horizontal-padding: var(--space-3),
+    text-horizontal-padding: var(--space-3),
+    outlined-label-text-color: var(--heading),
+    text-label-text-color: var(--heading),
+    outlined-outline-color: var(--control-line),
+    filled-touch-target-size: var(--action-height),
+    outlined-touch-target-size: var(--action-height),
+    text-touch-target-size: var(--action-height),
+  ));
+
+  @include mat.icon-button-overrides((
+    icon-color: var(--heading),
+    icon-size: var(--action-glyph),
+    state-layer-size: var(--action-height),
+    touch-target-size: var(--action-height),
+    container-shape: var(--radius-md),
+  ));
+
+  min-height: var(--action-height);
+  min-width: var(--minimum-target);
+  max-width: 100%;
+  white-space: normal;
+}
+
+.ew-action-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.ew-icon-action {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+}
+
+.ew-icon-outlined {
+  border: var(--border-width) solid var(--control-line);
+}
+
+.ew-action-compact {
+  --action-height: max(var(--minimum-target), calc(var(--control-height) * .8));
+}
+
+.ew-action-prominent { font-weight: 700; }
+.ew-action[aria-pressed='true'] { box-shadow: inset 0 0 0 var(--border-width-strong) currentColor; }
+
+.ew-action[data-tone='danger'] {
+  @include mat.button-overrides((
+    filled-container-color: var(--danger-action),
+    filled-label-text-color: var(--ink-on-danger),
+    text-label-text-color: var(--error),
+  ));
+  @include mat.icon-button-overrides((icon-color: var(--error)));
+}
+
+.ew-action[data-tone='warning'] {
+  @include mat.button-overrides((
+    filled-container-color: var(--warning),
+    filled-label-text-color: var(--ink-on-gold),
+    text-label-text-color: var(--warning-ink),
+  ));
+  @include mat.icon-button-overrides((icon-color: var(--warning-ink)));
+}
+
+ew-site-header .ew-action {
+  @include mat.icon-button-overrides((icon-color: var(--header-text-color)));
+}

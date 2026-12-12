@@ -5,4 +5,8 @@
 .page-size { width: 4.5rem; }
 .grid-paginator .page-size { justify-self: end; }
 .page-label { min-width: 6rem; text-align: center; white-space: nowrap; }
-@media (max-width: 38rem) { .grid-paginator { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--space-1); } .page-controls { gap: 0; } .page-label { min-width: 5.5rem; } .page-size { width: 3.75rem; } }
+@media (max-width: 38rem) {
+  .grid-paginator { display: flex; flex-wrap: wrap; justify-content: space-between; }
+  .page-controls { gap: var(--space-1); }
+  .page-label { min-width: 0; }
+}

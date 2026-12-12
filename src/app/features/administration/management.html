@@ -4,42 +4,61 @@
       <a routerLink="/teams">Teams</a><span aria-hidden="true">›</span><span aria-current="page">{{pageTitle}}</span>
     </nav>
   }
-  <div class="row spread"><h1 id="management-heading">{{pageTitle}}</h1>
-    @if (canAdd()) { <ew-action-button icon="addRecord" label="Añadir" text="Añadir" appearance="filled" tooltip="Añadir" (activate)="open()" /> }
-  </div>
+  <ew-page-heading [title]="pageTitle" headingId="management-heading">
+    @if (canAdd()) { <button matButton="filled" class="ew-action"
+      type="button" matTooltip="Añadir" (click)="open()" matTooltipPosition="below" matTooltipShowDelay="500">
+      <span class="ew-action-content"><ew-icon name="addRecord" /><span>Añadir</span></span>
+    </button> }
+  </ew-page-heading>
   <div class="panel stack">
-    <form class="row" (ngSubmit)="apply()">
+    <form class="ew-layout" (ngSubmit)="apply()">
+      <div class="ew-layout-row ew-filter-bar">
       @if (resource !== 'announcements') {
-        <mat-form-field><mat-label>{{resource === 'users' ? 'Buscar usuario' : 'Nombre exacto'}}</mat-label><input matInput name="search" [(ngModel)]="search"></mat-form-field>
+        <div class="ew-layout-col ew-layout-md-fill ew-field">
+          <label class="ew-field-label" for="management-search">{{resource === 'users' ? 'Buscar usuario' : 'Nombre exacto'}}</label>
+          <mat-form-field><input matInput id="management-search" type="search" name="search" [(ngModel)]="search"></mat-form-field>
+        </div>
       }
       @if (resource === 'squads' && !teamId) {
-        <ew-group-selector label="Team" [options]="teamOptions()" [value]="team" [searchable]="true"
+        <ew-group-selector class="ew-layout-col ew-layout-md-fill" label="Team" [options]="teamOptions()" [value]="team" [searchable]="true"
           (selectionChange)="team = $any($event)" />
       }
       @if (resource === 'announcements') {
-        <mat-form-field><mat-label>Estado</mat-label><mat-select name="active" [(ngModel)]="active">
+        <div class="ew-layout-col ew-layout-md-fill ew-field">
+          <span class="ew-field-label" id="notice-state-label">Estado</span>
+          <mat-form-field><mat-select aria-labelledby="notice-state-label" name="active" [(ngModel)]="active">
           <mat-option value="">Todos</mat-option><mat-option value="true">Activos</mat-option><mat-option value="false">Inactivos</mat-option>
-        </mat-select></mat-form-field>
+          </mat-select></mat-form-field>
+        </div>
         @if (canAdd()) {
-          <mat-form-field><mat-label>Borrado personal</mat-label>
-            <mat-select name="includeDismissed" [(ngModel)]="includeDismissed">
+          <div class="ew-layout-col ew-layout-md-fill ew-field">
+            <span class="ew-field-label" id="notice-dismissed-label">Borrado personal</span>
+            <mat-form-field><mat-select aria-labelledby="notice-dismissed-label" name="includeDismissed" [(ngModel)]="includeDismissed">
               <mat-option value="">Vista personal</mat-option>
               <mat-option value="true">Incluir mis avisos borrados</mat-option>
-            </mat-select>
-          </mat-form-field>
+            </mat-select></mat-form-field>
+          </div>
         }
       }
-      <ew-action-button icon="search" label="Filtrar" tooltip="Filtrar" type="submit" />
+        <div class="ew-layout-col ew-layout-md-auto">
+          <button matButton="outlined" class="ew-action" type="submit">
+            <span class="ew-action-content"><ew-icon name="search" /><span>Filtrar</span></span>
+          </button>
+        </div>
+      </div>
     </form>
-    <ew-all-grid [label]="pageTitle" [rows]="result()?.items ?? []" [headers]="headers" [cells]="cells" [actions]="actions"
+    <ew-all-grid [label]="pageTitle" [rows]="result()?.items ?? []" [headers]="headers" [numericColumns]="[0]" [cells]="cells" [actions]="actions"
       [identify]="identify" [page]="page()" [limit]="limit()" [total]="result()?.total ?? 0" [loading]="loading()" [anchorId]="'management-heading'"
       (pageChange)="move($event)" (limitChange)="changeLimit($event)" (activate)="open($event)" />
-    @if (error()) { <p class="error" role="alert">{{error()}}</p><ew-action-button icon="reset" label="Reintentar" text="Reintentar" (activate)="apply()" /> }
+    @if (error()) { <p class="error" role="alert">{{error()}}</p><button matButton class="ew-action"
+      type="button" (click)="apply()">
+      <span class="ew-action-content"><ew-icon name="reset" /><span>Reintentar</span></span>
+    </button> }
   </div>
 </section>
 
 <ng-template #cells let-item>
-  <td>{{item.id}}</td>
+  <td data-numeric>{{item.id}}</td>
   @for (field of columns; track field.key) {
     @if (resource === 'announcements' && field.key === 'title') {
       <td class="notice-cell">
@@ -58,31 +77,40 @@
   }
 </ng-template>
 <ng-template #actions let-item>
-  <ew-action-button [icon]="group && manage(item) ? 'edit' : 'view'" [label]="'Ver ' + itemTitle(item)"
-    [tooltip]="group && manage(item) ? 'Editar propiedades' : 'Ver detalle'" (activate)="open(item)" />
+  <button matIconButton class="ew-action ew-icon-action" type="button" [attr.aria-label]="'Ver ' + itemTitle(item)"
+    [matTooltip]="group && manage(item) ? 'Editar propiedades' : 'Ver detalle'" (click)="open(item)">
+    <ew-icon [name]="group && manage(item) ? 'edit' : 'view'" />
+  </button>
   @if (group) {
-    <ew-action-button icon="users" label="Asignar jugadores" tooltip="Asignar jugadores y gestionar invitaciones" (activate)="members(item)" />
-    @if (resource === 'teams') {
-      @if (item['standalone']) {
-        @if (manage(item)) {
-          <ew-action-button icon="addRecord" label="Añadir squad" tooltip="Añadir squad" (activate)="addSquad(item)" />
+    <button matIconButton class="ew-action ew-icon-action" type="button" [attr.aria-label]="'Más acciones de ' + itemTitle(item)"
+      matTooltip="Más acciones" [matMenuTriggerFor]="groupMenu">
+      <ew-icon name="more" />
+    </button>
+    <mat-menu #groupMenu="matMenu">
+      <ng-template matMenuContent>
+        <button mat-menu-item type="button" (click)="members(item)"><ew-icon name="users" /> Asignar jugadores</button>
+        @if (resource === 'teams') {
+          @if (item['standalone']) {
+            @if (manage(item)) {
+              <button mat-menu-item type="button" (click)="addSquad(item)"><ew-icon name="addRecord" /> Añadir squad</button>
+            }
+          } @else {
+            <a mat-menu-item [routerLink]="['/teams', item.id, 'squads']"><ew-icon name="squads" /> Ver squads</a>
+          }
         }
-      } @else {
-        <ew-action-button icon="squads" label="Ver squads" tooltip="Ver squads" [routerLink]="['/teams', item.id, 'squads']" />
-      }
-    }
-    @if (manage(item, true)) {
-      @if (resource === 'squads' || item['standalone']) {
-        <ew-action-button icon="convert" [label]="resource === 'teams' ? 'Convertir en squad' : 'Convertir en team'"
-        [tooltip]="resource === 'teams' ? 'Convertir en squad' : 'Convertir en team independiente'"
-        (activate)="act(item, resource === 'teams' ? 'demote' : 'promote')" />
-      }
-      @if (resource === 'teams' && !item['standalone']) {
-        <ew-action-button icon="scanDelete" label="No se puede eliminar: el Team tiene Squads"
-          tooltip="No se puede eliminar un Team que tiene Squads" [disabled]="true" />
-      } @else {
-        <ew-action-button icon="delete" label="Eliminar" tooltip="Eliminar" (activate)="act(item, 'delete')" />
-      }
-    }
+        @if (manage(item, true)) {
+          @if (resource === 'squads' || item['standalone']) {
+            <button mat-menu-item type="button" (click)="act(item, resource === 'teams' ? 'demote' : 'promote')">
+              <ew-icon name="convert" /> {{resource === 'teams' ? 'Convertir en squad' : 'Convertir en team'}}
+            </button>
+          }
+          @if (resource === 'teams' && !item['standalone']) {
+            <button mat-menu-item type="button" disabled><ew-icon name="scanDelete" /> No se puede eliminar: el Team tiene Squads</button>
+          } @else {
+            <button mat-menu-item type="button" (click)="act(item, 'delete')"><ew-icon name="delete" /> Eliminar</button>
+          }
+        }
+      </ng-template>
+    </mat-menu>
   }
 </ng-template>

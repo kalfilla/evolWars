@@ -5,14 +5,13 @@ import { Api, Id, apiError } from '../../core/api';
 import { DateLabel } from '../../shared/date-time/date-utils';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Icon } from '../../shared/icon/icon';
-import { ActionButton } from '../../shared/action-button/action-button';
 
 /** Notice data displayed on the home page and passed to the linked detail dialog. */
 export interface Announcement { id: Id; title: string; body: string; priority: number; createdAt?: string; seenAt?: string; contentType?: string; bodyFormat?: string; teamId?: Id | null; squadId?: Id | null }
 
 @Component({
   selector: 'ew-notices',
-  imports: [NgTemplateOutlet, MatButtonModule, MatTooltipModule, DateLabel, Icon, ActionButton],
+  imports: [NgTemplateOutlet, MatButtonModule, MatTooltipModule, DateLabel, Icon],
   templateUrl: './notices.html',
   styleUrl: './notices.css',
 })

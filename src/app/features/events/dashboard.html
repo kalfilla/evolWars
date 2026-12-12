@@ -1,9 +1,9 @@
 <div class="stack">
-  @if (!home) { <h1>Eventos</h1> }
+  @if (!home) { <ew-page-heading title="Eventos" /> }
   @if (home) {
     <ew-invitations />
     <section class="home-notices stack" aria-labelledby="home-notices">
-      <div class="row spread"><ew-section-heading id="home-notices" title="Avisos" [expanded]="noticesExpanded()" (toggle)="noticesExpanded.update(value => !value)" /><ew-action-button icon="notices" label="Ver avisos" text="Ver avisos" appearance="filled" routerLink="/announcements" /></div>
+      <div class="row spread"><ew-section-heading id="home-notices" title="Avisos" [expanded]="noticesExpanded()" (toggle)="noticesExpanded.update(value => !value)" /><a matButton="filled" class="ew-action" routerLink="/announcements"><span class="ew-action-content"><ew-icon name="notices" /><span>Ver avisos</span></span></a></div>
       @if (noticesExpanded()) { <ew-notices (openRecord)="openNotice($event)" /> }
     </section>
   }
@@ -11,9 +11,18 @@
     <div class="row spread">
       <ew-section-heading id="events-heading" [title]="view() === 'list' ? 'Próximos encuentros' : 'Calendario de eventos'" [expanded]="upcomingExpanded()" (toggle)="upcomingExpanded.update(value => !value)" />
       <div class="row" role="group" aria-label="Vista de eventos">
-        <ew-action-button icon="list" label="Listado" tooltip="Listado" [pressed]="view() === 'list'" (activate)="changeView('list')" />
-        <ew-action-button icon="events" label="Calendario" tooltip="Calendario" [pressed]="view() === 'calendar'" (activate)="changeView('calendar')" />
-        @if (session.mayOrganize()) { <ew-action-button icon="addRecord" label="Nuevo evento" tooltip="Nuevo evento" text="Nuevo evento" appearance="filled" (activate)="create()" /> }
+        <button matIconButton class="ew-action ew-icon-action"
+          type="button" aria-label="Listado" matTooltip="Listado" [attr.aria-pressed]="view() === 'list'" (click)="changeView('list')" matTooltipPosition="below" matTooltipShowDelay="500">
+          <ew-icon name="list" />
+        </button>
+        <button matIconButton class="ew-action ew-icon-action"
+          type="button" aria-label="Calendario" matTooltip="Calendario" [attr.aria-pressed]="view() === 'calendar'" (click)="changeView('calendar')" matTooltipPosition="below" matTooltipShowDelay="500">
+          <ew-icon name="events" />
+        </button>
+        @if (session.mayOrganize()) { <button matButton="filled" class="ew-action"
+          type="button" matTooltip="Nuevo evento" (click)="create()" matTooltipPosition="below" matTooltipShowDelay="500">
+          <span class="ew-action-content"><ew-icon name="addRecord" /><span>Nuevo evento</span></span>
+        </button> }
       </div>
     </div>
     @if (upcomingExpanded() && view() === 'list') {
@@ -21,21 +30,39 @@
       @if (upcoming() || upcomingLoading()) {
         <ew-event-table [items]="upcoming()?.items ?? []" [groupBy]="groupBy()" [page]="page()" [limit]="limit()" [total]="upcoming()?.total ?? 0" [loading]="upcomingLoading()" [anchorId]="'events-heading'"
           (pageChange)="setUpcomingPage($event)" (limitChange)="setLimit($event)" (select)="detail($event)" />
-      } @else if (error()) { <p class="error" role="alert">{{error()}}</p><ew-action-button icon="reset" label="Reintentar" text="Reintentar" (activate)="reload()" /> }
+      } @else if (error()) { <p class="error" role="alert">{{error()}}</p><button matButton class="ew-action"
+        type="button" (click)="reload()">
+        <span class="ew-action-content"><ew-icon name="reset" /><span>Reintentar</span></span>
+      </button> }
       @else { <p role="status">Cargando próximos encuentros…</p> }
     } @else if (upcomingExpanded()) {
       <div class="row" role="group" aria-label="Calendario externo">
-        <ew-action-button icon="link" label="Suscribir calendario" tooltip="Suscribir calendario" (activate)="subscribe()" />
+        <button matIconButton class="ew-action ew-icon-action"
+          type="button" aria-label="Suscribir calendario" matTooltip="Suscribir calendario" (click)="subscribe()" matTooltipPosition="below" matTooltipShowDelay="500">
+          <ew-icon name="link" />
+        </button>
         @if (selectedLinks(); as links) {
-          <ew-action-button icon="events" label="Añadir a Google Calendar" tooltip="Añadir a Google Calendar" [href]="links.google" target="_blank" rel="noopener noreferrer" />
-          <ew-action-button icon="mail" label="Añadir a Outlook" tooltip="Añadir a Outlook" [href]="links.outlook" target="_blank" rel="noopener noreferrer" />
-          <ew-action-button icon="download" label="Descargar .ics" tooltip="Descargar .ics" (activate)="downloadSelected()" />
+          <a matIconButton class="ew-action ew-icon-action"
+            aria-label="Añadir a Google Calendar" matTooltip="Añadir a Google Calendar" [href]="links.google" target="_blank" rel="noopener noreferrer" matTooltipPosition="below" matTooltipShowDelay="500">
+            <ew-icon name="events" />
+          </a>
+          <a matIconButton class="ew-action ew-icon-action"
+            aria-label="Añadir a Outlook" matTooltip="Añadir a Outlook" [href]="links.outlook" target="_blank" rel="noopener noreferrer" matTooltipPosition="below" matTooltipShowDelay="500">
+            <ew-icon name="mail" />
+          </a>
+          <button matIconButton class="ew-action ew-icon-action"
+            type="button" aria-label="Descargar .ics" matTooltip="Descargar .ics" (click)="downloadSelected()" matTooltipPosition="below" matTooltipShowDelay="500">
+            <ew-icon name="download" />
+          </button>
           <span class="muted">{{selected()?.title}}</span>
         } @else {
           <span class="muted">Selecciona un evento para exportarlo.</span>
         }
       </div>
-      @if (calendarError()) { <p class="error" role="alert">{{calendarError()}}</p><ew-action-button icon="reset" label="Reintentar" text="Reintentar" (activate)="reload()" /> }
+      @if (calendarError()) { <p class="error" role="alert">{{calendarError()}}</p><button matButton class="ew-action"
+        type="button" (click)="reload()">
+        <span class="ew-action-content"><ew-icon name="reset" /><span>Reintentar</span></span>
+      </button> }
       <full-calendar [options]="options" />
     }
   </section>

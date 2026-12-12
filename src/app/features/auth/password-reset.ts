@@ -1,14 +1,16 @@
+import { PageHeading } from '../../shared/page-heading/page-heading';
+import { MatButtonModule } from '@angular/material/button';
+import { Icon } from '../../shared/icon/icon';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { ActionButton } from '../../shared/action-button/action-button';
 import { Api, apiError } from '../../core/api';
 import { Appearance } from '../../core/appearance';
 
 @Component({
-  imports: [ActionButton, FormsModule, RouterLink, MatFormFieldModule, MatInputModule],
+  imports: [PageHeading, Icon, MatButtonModule, FormsModule, RouterLink, MatFormFieldModule, MatInputModule],
   templateUrl: './password-reset.html',
   styleUrl: './password-reset.css',
 })

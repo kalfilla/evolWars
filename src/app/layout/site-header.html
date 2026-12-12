@@ -13,13 +13,21 @@
     }
     <div class="header-actions">
       @if (session.user()) {
-        <ew-action-button class="nav-toggle" icon="menu" label="Menú principal" (activate)="navOpen.set(!navOpen())" />
+        <button matIconButton class="ew-action nav-toggle ew-icon-action"
+          type="button" aria-label="Menú principal" aria-controls="primary-nav" [attr.aria-expanded]="navOpen()" (click)="navOpen.set(!navOpen())">
+          <ew-icon name="menu" />
+        </button>
         @if (session.canManageGlobal()) {
-        <ew-action-button icon="admin" label="Superadministración" tooltip="Superadministración" [menu]="administration" />
+        <button matIconButton class="ew-action ew-icon-action"
+          type="button" aria-label="Superadministración" matTooltip="Superadministración" [matMenuTriggerFor]="administration" matTooltipPosition="below" matTooltipShowDelay="500">
+          <ew-icon name="admin" />
+        </button>
         }
       }
-      <ew-action-button class="theme-button" [icon]="theme() === 'dark' ? 'sun' : 'moon'"
-        [label]="themeLabel()" [tooltip]="themeLabel()" (activate)="toggleTheme()" />
+      <button matIconButton class="ew-action theme-button ew-icon-action"
+        type="button" [attr.aria-label]="themeLabel()" [matTooltip]="themeLabel()" (click)="toggleTheme()" matTooltipPosition="below" matTooltipShowDelay="500">
+        <ew-icon [name]="theme() === 'dark' ? 'sun' : 'moon'" />
+      </button>
       @if (session.user(); as user) {
         <button matIconButton class="avatar-button" [matMenuTriggerFor]="account" aria-label="Menú de usuario">
           <img class="avatar" [src]="user.avatar || '/assets/avatar.svg'" width="64" height="64" alt="">

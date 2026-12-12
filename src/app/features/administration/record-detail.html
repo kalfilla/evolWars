@@ -1,9 +1,15 @@
 <ew-dialog [title]="item() ? titleText(item()!) : resource === 'squads' ? 'Nuevo Squad' : 'Nuevo registro'"
   [variant]="resource === 'announcements' ? 'notice-tone notice-title' : ''" [shareUrl]="shareUrl()" [showFooter]="true" (close)="requestClose()">
   <ng-container dialog-header-actions>
-  @if (readOnly && canEdit()) { <ew-action-button icon="edit" label="Editar" tooltip="Editar" (activate)="editFromReadOnly()" /> }
+  @if (readOnly && canEdit()) { <button matIconButton class="ew-action ew-icon-action"
+    type="button" aria-label="Editar" matTooltip="Editar" (click)="editFromReadOnly()" matTooltipPosition="below" matTooltipShowDelay="500">
+    <ew-icon name="edit" />
+  </button> }
   @if (item() && canDelete()) {
-    <ew-action-button icon="delete" label="Eliminar" tooltip="Eliminar" [disabled]="busy()" (activate)="confirmDelete.set(true)" />
+    <button matIconButton class="ew-action ew-icon-action"
+      type="button" aria-label="Eliminar" matTooltip="Eliminar" [disabled]="busy()" (click)="confirmDelete.set(true)" matTooltipPosition="below" matTooltipShowDelay="500">
+      <ew-icon name="delete" />
+    </button>
   }
   </ng-container>
 <ng-container dialog-content>
@@ -84,14 +90,23 @@
         </section>
       }
       <div class="row form-actions">
-        <ew-action-button icon="check" label="Guardar" text="Guardar" appearance="filled" tone="success" [disabled]="busy() || formRef.invalid" type="submit" />
+        <button matButton="filled" class="ew-action"
+          type="submit" [disabled]="busy() || formRef.invalid" data-tone="success">
+          <span class="ew-action-content"><ew-icon name="check" /><span>Guardar</span></span>
+        </button>
       </div>
     </form>
     }
     @if (confirmDelete()) {
       <div class="row"><p>¿Eliminar este registro?</p>
-        <ew-action-button icon="delete" label="Confirmar eliminación" text="Confirmar eliminación" appearance="filled" tone="danger" [disabled]="busy()" (activate)="remove()" />
-        <ew-action-button icon="close" label="Cancelar" text="Cancelar" (activate)="confirmDelete.set(false)" />
+        <button matButton="filled" class="ew-action"
+          type="button" [disabled]="busy()" (click)="remove()" data-tone="danger">
+          <span class="ew-action-content"><ew-icon name="delete" /><span>Confirmar eliminación</span></span>
+        </button>
+        <button matButton class="ew-action"
+          type="button" (click)="confirmDelete.set(false)">
+          <span class="ew-action-content"><ew-icon name="close" /><span>Cancelar</span></span>
+        </button>
       </div>
     }
   } @else if (item(); as current) {
@@ -111,8 +126,10 @@
   }
   @if (resource === 'announcements' && item()) {
     @if (history(); as entries) {
-      <ew-action-button icon="reset" label="Restablecer lecturas de todos" text="Restablecer todas las lecturas" tooltip="Volver a mostrar el aviso a sus destinatarios"
-        [disabled]="busy()" (activate)="resetAllReads()" />
+      <button matButton class="ew-action"
+        type="button" aria-label="Restablecer lecturas de todos" matTooltip="Volver a mostrar el aviso a sus destinatarios" [disabled]="busy()" (click)="resetAllReads()" matTooltipPosition="below" matTooltipShowDelay="500">
+        <span class="ew-action-content"><ew-icon name="reset" /><span>Restablecer todas las lecturas</span></span>
+      </button>
       @for (entry of entries; track $index) {
         <div>{{entry.username}} · {{entry.occurredAt | ewDate}} · {{entry.action === 'seen' ? 'Lectura' : entry.action === 'dismissed' ? 'Borrado personal' : 'Restablecimiento'}} ({{entry.actor}})</div>
       } @empty { <p>No hay lecturas registradas.</p> }
@@ -122,8 +139,10 @@
           <div class="row">
             <span>{{read.username}} · {{read.seenAt | ewDate}}</span>
             <div class="icon-actions">
-              <ew-action-button icon="reset" [label]="'Restablecer lectura de ' + read.username" tooltip="Restablecer lectura"
-                [disabled]="busy()" (activate)="resetRead(read.userId)" />
+              <button matIconButton class="ew-action ew-icon-action"
+                type="button" [attr.aria-label]="'Restablecer lectura de ' + read.username" matTooltip="Restablecer lectura" [disabled]="busy()" (click)="resetRead(read.userId)" matTooltipPosition="below" matTooltipShowDelay="500">
+                <ew-icon name="reset" />
+              </button>
             </div>
           </div>
         }
@@ -138,13 +157,22 @@
       @if (item()?.['seenAt']) {
         <span role="img" aria-label="Leído" matTooltipPosition="below" matTooltipShowDelay="500" matTooltip="Leído"><ew-icon name="check" /></span>
         @if (!item()?.['hiddenAt']) {
-          <ew-action-button icon="delete" label="Borrar para mí" tooltip="Borrar para mí" [disabled]="busy()" (activate)="dismissNotice()" />
+          <button matIconButton class="ew-action ew-icon-action"
+            type="button" aria-label="Borrar para mí" matTooltip="Borrar para mí" [disabled]="busy()" (click)="dismissNotice()" matTooltipPosition="below" matTooltipShowDelay="500">
+            <ew-icon name="delete" />
+          </button>
         }
       } @else {
-        <ew-action-button icon="readNotice" label="Marcar como leído" tooltip="Marcar como leído" [disabled]="busy()" (activate)="markRead()" />
+        <button matIconButton class="ew-action ew-icon-action"
+          type="button" aria-label="Marcar como leído" matTooltip="Marcar como leído" [disabled]="busy()" (click)="markRead()" matTooltipPosition="below" matTooltipShowDelay="500">
+          <ew-icon name="readNotice" />
+        </button>
       }
       @if (mayReviewReads()) {
-        <ew-action-button icon="history" label="Historial de lectura" tooltip="Historial de lectura" [disabled]="busy()" (activate)="loadHistory()" />
+        <button matIconButton class="ew-action ew-icon-action"
+          type="button" aria-label="Historial de lectura" matTooltip="Historial de lectura" [disabled]="busy()" (click)="loadHistory()" matTooltipPosition="below" matTooltipShowDelay="500">
+          <ew-icon name="history" />
+        </button>
       }
     </div>
   }

@@ -60,6 +60,41 @@ final class AnnouncementController extends AbstractController
         });
     }
 
+    #[Route('/acknowledge', methods: ['PUT'])]
+    public function acknowledge(int $id): JsonResponse
+    {
+        $announcement = $this->resources->find(Announcement::class, $id);
+        $reader = $this->getUser();
+
+        return $this->em->wrapInTransaction(function () use ($announcement, $reader): JsonResponse {
+            $this->em->refresh($announcement, LockMode::PESSIMISTIC_WRITE);
+            $this->denyAccessUnlessGranted('ver', $announcement);
+            $now = Dates::now();
+            if (!$announcement->acknowledgementRequired || ($announcement->expiresAt !== null && $announcement->expiresAt <= $now)) {
+                throw new ConflictHttpException('This announcement cannot be acknowledged.');
+            }
+
+            $receipt = $this->em->getRepository(ReadReceipt::class)->findOneBy(['announcement' => $announcement, 'user' => $reader]);
+            if (null === $receipt) {
+                $receipt = new ReadReceipt();
+                $receipt->announcement = $announcement;
+                $receipt->user = $reader;
+                $receipt->seenAt = $now;
+                $this->em->persist($receipt);
+                $this->record($announcement, $reader, $reader, 'seen');
+            }
+            if (null === $receipt->acknowledgedAt) {
+                $receipt->acknowledgedAt = $now;
+                $this->record($announcement, $reader, $reader, 'ack');
+            }
+
+            return $this->json([
+                'seenAt' => Representation::date($receipt->seenAt),
+                'acknowledgedAt' => Representation::date($receipt->acknowledgedAt),
+            ]);
+        });
+    }
+
     #[Route('/dismiss', methods: ['PUT'])]
     public function dismiss(int $id): JsonResponse
     {
@@ -71,6 +106,9 @@ final class AnnouncementController extends AbstractController
             $receipt = $this->em->getRepository(ReadReceipt::class)->findOneBy(['announcement' => $announcement, 'user' => $reader]);
             if (!$receipt) {
                 throw new ConflictHttpException('Mark the announcement as read first.');
+            }
+            if ($announcement->acknowledgementRequired && $receipt->acknowledgedAt === null) {
+                throw new ConflictHttpException('Acknowledge the announcement before dismissing it.');
             }
             if ($receipt->hiddenAt === null) {
                 $receipt->hiddenAt = Dates::now();
@@ -115,6 +153,7 @@ final class AnnouncementController extends AbstractController
                 'userId' => $receipt->user->id, 'username' => $receipt->user->username,
                 'seenAt' => Representation::date($receipt->seenAt), 'readAt' => Representation::date($receipt->seenAt),
                 'hiddenAt' => Representation::date($receipt->hiddenAt),
+                'acknowledgedAt' => Representation::date($receipt->acknowledgedAt),
             ], $repository->findBy($filter, ['seenAt' => 'DESC', 'id' => 'DESC'], $limit, ($page - 1) * $limit)),
             'total' => $repository->count($filter), 'page' => $page, 'limit' => $limit,
             'pages' => Pagination::pages($repository->count($filter), $limit),
@@ -145,7 +184,7 @@ final class AnnouncementController extends AbstractController
                 ->setParameter('username', $username);
         }
         if (isset($params['action'])) {
-            $query->andWhere('h.action = :action')->setParameter('action', Input::choice($params['action'], 'action', ['seen', 'reset', 'dismissed']));
+            $query->andWhere('h.action = :action')->setParameter('action', Input::choice($params['action'], 'action', ['seen', 'reset', 'dismissed', 'ack']));
         }
         $total = (int) (clone $query)->select('COUNT(h.id)')->getQuery()->getSingleScalarResult();
         $history = $query->orderBy('h.occurredAt', $order)->addOrderBy('h.id', $order)

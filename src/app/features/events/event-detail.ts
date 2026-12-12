@@ -1,6 +1,6 @@
+import { Icon } from '../../shared/icon/icon';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActionButton } from '../../shared/action-button/action-button';
 import { Dialog } from '../../shared/dialog/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatButtonModule } from '@angular/material/button';
@@ -21,7 +21,7 @@ import { Router } from '@angular/router';
 import { entityUrl } from '../../shared/routing/deep-link';
 
 @Component({
-  imports: [ActionButton, Dialog, MatTooltipModule, FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatDialogModule, DateLabel, MatCheckboxModule],
+  imports: [Icon, Dialog, MatTooltipModule, FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatDialogModule, DateLabel, MatCheckboxModule],
   templateUrl: './event-detail.html',
   styleUrl: './event-detail.css',
 })

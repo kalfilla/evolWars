@@ -1,4 +1,4 @@
-import { ActionButton } from '../../shared/action-button/action-button';
+import { Icon } from '../../shared/icon/icon';
 import { Dialog } from '../../shared/dialog/dialog';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
@@ -9,7 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { Api, Session, apiError } from '../../core/api';
 
 @Component({
-  imports: [ActionButton, Dialog, FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule],
+  imports: [Icon, Dialog, FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule],
   templateUrl: './group-action.html',
   styleUrl: './group-action.css',
 })

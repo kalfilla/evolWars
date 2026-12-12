@@ -1,10 +1,12 @@
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatButtonModule } from '@angular/material/button';
+import { Icon } from '../icon/icon';
 import { Component, input, output } from '@angular/core';
-import { ActionButton } from '../action-button/action-button';
 
 /** Provides one consistent collapsible heading for dashboard sections. */
 @Component({
   selector: 'ew-section-heading',
-  imports: [ActionButton],
+  imports: [Icon, MatButtonModule, MatTooltipModule],
   templateUrl: './section-heading.html',
   styleUrl: './section-heading.css',
 })

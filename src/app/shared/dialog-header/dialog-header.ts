@@ -1,11 +1,13 @@
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatButtonModule } from '@angular/material/button';
+import { Icon } from '../icon/icon';
 import { Component, input, output, signal } from '@angular/core';
 import { MatDialogModule } from '@angular/material/dialog';
-import { ActionButton } from '../action-button/action-button';
 
 /** Shared title bar for all modal dialogs, including its accessible close action. */
 @Component({
   selector: 'ew-dialog-header',
-  imports: [MatDialogModule, ActionButton],
+  imports: [MatDialogModule, Icon, MatButtonModule, MatTooltipModule],
   templateUrl: './dialog-header.html',
   styleUrl: './dialog-header.css',
 })

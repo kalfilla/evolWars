@@ -8,11 +8,26 @@ meter { width: 100%; accent-color: var(--accent); }
 .overview-columns { display: grid; grid-template-columns: minmax(15rem, .8fr) minmax(0, 1.8fr); gap: var(--space-3); align-items: start; }
 .overview-ranking { min-width: 0; }
 .overview-ranking > h3 { margin: 0 0 var(--space-1); padding: var(--space-1-5); text-align: center; color: var(--heading); background: var(--section-surface); }
-.stats-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); align-items: stretch; gap: var(--space-2); }
-.stats-filters > mat-form-field, .stats-filters > ew-group-selector { width: 100%; min-width: 0; align-self: stretch; }
-.stats-filters > ew-action-button { justify-self: start; align-self: center; }
+.stats-filters { display: grid; gap: var(--space-3); min-width: 0; }
+.filter-group { display: grid; gap: var(--space-2); min-width: 0; padding-top: var(--space-3); border-top: var(--border-width) solid var(--line); }
+.filter-group > h2 { color: var(--heading); font-size: var(--font-section-title); font-weight: 650; }
+.match-filters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; gap: var(--space-2); min-width: 0; }
+.match-filters > mat-form-field { width: 100%; min-width: 0; }
+.filter-actions { display: flex; justify-content: flex-end; padding-top: var(--space-1); }
+.individual-results { gap: var(--space-3); }
+.individual-results > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); cursor: pointer; list-style: none; }
+.individual-results > summary::-webkit-details-marker { display: none; }
+.individual-results > summary::after { content: '⌄'; color: var(--heading); font-size: var(--font-h2); line-height: 1; }
+.individual-results[open] > summary::after { content: '⌃'; }
+.individual-results > summary > h2 { color: var(--heading); font-size: var(--font-section-title); font-weight: 650; }
+.individual-result-content { min-width: 0; }
 .award-overview { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
 .award-card { display: grid; justify-items: center; align-content: start; gap: var(--space-1); text-align: center; }
 .award-card h3 { margin: 0; color: var(--heading); }
 .award-card img { width: 4.5rem; height: 4.5rem; object-fit: contain; }
 @media (max-width: 60rem) { .overview-columns { grid-template-columns: 1fr; } }
+@media (max-width: 60rem) { .match-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 42rem) {
+  .match-filters { grid-template-columns: minmax(0, 1fr); }
+  .filter-actions { justify-content: flex-start; }
+}

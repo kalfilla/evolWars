@@ -4,8 +4,14 @@
     @for (item of items(); track item.id) {
       <div class="row">
         <span>{{item.squadId == null ? 'Team ' + item.teamId : 'Squad ' + item.squadId}} · {{item.role}}</span>
-        <ew-action-button icon="check" label="Aceptar invitación" text="Aceptar" appearance="filled" tone="success" [disabled]="busy()" (activate)="respond(item, 'accepted')" />
-        <ew-action-button icon="close" label="Rechazar invitación" text="Rechazar" appearance="filled" tone="danger" [disabled]="busy()" (activate)="respond(item, 'declined')" />
+        <button matButton="filled" class="ew-action"
+          type="button" aria-label="Aceptar invitación" [disabled]="busy()" (click)="respond(item, 'accepted')" data-tone="success">
+          <span class="ew-action-content"><ew-icon name="check" /><span>Aceptar</span></span>
+        </button>
+        <button matButton="filled" class="ew-action"
+          type="button" aria-label="Rechazar invitación" [disabled]="busy()" (click)="respond(item, 'declined')" data-tone="danger">
+          <span class="ew-action-content"><ew-icon name="close" /><span>Rechazar</span></span>
+        </button>
       </div>
     }
     @if (error()) { <p class="error" role="alert">{{error()}}</p> }

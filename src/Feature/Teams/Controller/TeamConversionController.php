@@ -62,6 +62,7 @@ final class TeamConversionController extends AbstractController
             if ($source !== $target) {
                 $target->gameIds = array_values(array_unique([...$target->gameIds, ...$source->gameIds]));
                 $squad->serverIds = $source->serverIds;
+                $squad->defaultServerId = $source->defaultServerId;
             }
             $this->em->persist($squad);
             $this->em->flush();
@@ -81,6 +82,13 @@ final class TeamConversionController extends AbstractController
             $this->em->flush();
             if ($source !== $target) {
                 $this->em->getConnection()->executeStatement('UPDATE ew_announcement_notices SET team_id = ? WHERE team_id = ?', [$target->id, $source->id]);
+                $connection = $this->em->getConnection();
+                $connection->executeStatement(
+                    'INSERT INTO ew_announcement_team_audience (announcement_id, team_id)
+                    SELECT announcement_id, ? FROM ew_announcement_team_audience WHERE team_id = ? ON CONFLICT DO NOTHING',
+                    [$target->id, $source->id],
+                );
+                $connection->executeStatement('DELETE FROM ew_announcement_team_audience WHERE team_id = ?', [$source->id]);
                 $this->em->remove($source);
             }
             return $this->json(Representation::of($squad), 201);
@@ -119,6 +127,7 @@ final class TeamConversionController extends AbstractController
 
             $team->gameIds = $parent->gameIds;
             $team->serverIds = array_values(array_unique([...$parent->serverIds, ...$squad->serverIds]));
+            $team->defaultServerId = $squad->defaultServerId ?? $parent->defaultServerId;
             $transferred = [];
             if ($team === $parent) {
                 foreach ($inherited as $membership) {
@@ -159,6 +168,17 @@ final class TeamConversionController extends AbstractController
                 'UPDATE ew_event_events SET squad_id = NULL, team_id = ? WHERE squad_id = ?',
                 [$team->id, $squad->id]
             );
+            $connection = $this->em->getConnection();
+            $connection->executeStatement(
+                'UPDATE ew_announcement_notices SET team_id = ?, squad_id = NULL WHERE squad_id = ?',
+                [$team->id, $squad->id],
+            );
+            $connection->executeStatement(
+                'INSERT INTO ew_announcement_team_audience (announcement_id, team_id)
+                SELECT announcement_id, ? FROM ew_announcement_squad_audience WHERE squad_id = ? ON CONFLICT DO NOTHING',
+                [$team->id, $squad->id],
+            );
+            $connection->executeStatement('DELETE FROM ew_announcement_squad_audience WHERE squad_id = ?', [$squad->id]);
             $this->em->remove($squad);
 
             return $this->json(Representation::of($team) + ['standalone' => true], 201);

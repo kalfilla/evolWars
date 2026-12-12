@@ -1,3 +1,6 @@
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatButtonModule } from '@angular/material/button';
+import { Icon } from '../../shared/icon/icon';
 import { Component, inject, signal, viewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule, NgForm } from '@angular/forms';
@@ -6,7 +9,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Api, Id, apiError } from '../../core/api';
 import { delta } from '../../shared/data/delta';
-import { ActionButton } from '../../shared/action-button/action-button';
 import { AllGrid } from '../../shared/all-grid/all-grid';
 import { Dialog } from '../../shared/dialog/dialog';
 
@@ -26,7 +28,7 @@ export interface MatchResultDialogData {
 }
 
 @Component({
-  imports: [Dialog, AllGrid, ActionButton, DecimalPipe, FormsModule, MatFormFieldModule, MatInputModule],
+  imports: [Dialog, AllGrid, Icon, MatButtonModule, MatTooltipModule, DecimalPipe, FormsModule, MatFormFieldModule, MatInputModule],
   templateUrl: './match-result.html',
   styleUrl: './match-result.css',
 })

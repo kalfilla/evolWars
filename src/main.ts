@@ -1,4 +1,5 @@
 import { DateAdapter, MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
+import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
 import { MatDatepickerIntl } from '@angular/material/datepicker';
 import { LOCALE_ID, inject } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
@@ -81,6 +82,7 @@ bootstrapApplication(App, {
     { provide: LOCALE_ID, useValue: 'es-ES' },
     { provide: MAT_DATE_LOCALE, useValue: 'es-ES' },
     provideNativeDateAdapter(),
+    { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { appearance: 'outline', subscriptSizing: 'dynamic' } },
     { provide: DateAdapter, useClass: MondayDateAdapter },
     { provide: MatDatepickerIntl, useFactory: () => Object.assign(new MatDatepickerIntl(), {
       calendarLabel: 'Calendario', openCalendarLabel: 'Abrir calendario', closeCalendarLabel: 'Cerrar calendario',

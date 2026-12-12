@@ -1,0 +1,41 @@
+@import 'bootstrap/scss/functions';
+@import 'bootstrap/scss/variables';
+@import 'bootstrap/scss/mixins/breakpoints';
+@import 'bootstrap/scss/mixins/grid';
+
+// The wrapper absorbs Bootstrap's half-gutter at each edge.
+.ew-layout {
+  padding-inline: calc(var(--space-3) / 2);
+}
+
+.ew-layout-row {
+  @include make-row(var(--space-3));
+  row-gap: var(--space-3);
+}
+
+.ew-layout-col {
+  @include make-col-ready();
+  min-width: 0;
+}
+
+@include media-breakpoint-up(md) {
+  .ew-layout-md-fill { @include make-col(); }
+  .ew-layout-md-auto { @include make-col-auto(); }
+  .ew-layout-md-half { @include make-col(6); }
+}
+
+.ew-field {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.ew-field-label {
+  color: var(--ink);
+  font-size: var(--font-sm);
+  font-weight: 600;
+}
+
+.ew-field > mat-form-field { width: 100%; }
+.ew-filter-bar { align-items: end; }

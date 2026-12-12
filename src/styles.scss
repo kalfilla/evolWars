@@ -1,7 +1,8 @@
-@use "fullcalendar/skeleton.css";
-@use "fullcalendar/themes/classic/theme.css";
-@use "fullcalendar/themes/classic/palette.css";
+@use "calendar";
 @use '@angular/material' as mat;
+@use 'layout';
+@use 'actions';
+@use 'grids';
 
 @font-face {
   font-family: 'LVDC-Common2';
@@ -18,6 +19,12 @@
 html {
   @include mat.theme((typography: system-ui, density: 0));
   @include mat.dialog-overrides((container-max-width: min(56rem, calc(100vw - 2rem))));
+  @include mat.form-field-overrides((
+    container-height: var(--control-height),
+    container-vertical-padding: max(0px, calc((var(--control-height) - var(--mat-sys-body-large-line-height)) / 2)),
+    outlined-container-shape: var(--radius-md),
+    outlined-outline-color: var(--control-line),
+  ));
   font-size: 1em;
   --density-scale: 1;
   --app-line-height: 1.5;
@@ -39,11 +46,11 @@ html {
   --font-base: calc(1rem * var(--density-scale));
   --font-title-lg: calc(1.375rem * var(--density-scale));
   --font-title-md: calc(1.125rem * var(--density-scale));
-  --font-h1: calc(1.6rem * var(--density-scale));
+  --font-h1: calc(1.875rem * var(--density-scale));
   --font-h2: calc(1.4rem * var(--density-scale));
   --font-h3: calc(1.2rem * var(--density-scale));
   --font-dialog-title: calc(1.25rem * var(--density-scale));
-  --font-brand: calc(2.35rem * var(--density-scale));
+  --font-brand: calc(1.65rem * var(--density-scale));
   --font-brand-mobile: min(calc(1.35rem * var(--density-scale)), 5.2vw);
   --font-calendar-cell: var(--font-sm);
   --font-grid-group: var(--font-base);
@@ -54,7 +61,7 @@ html {
   --login-max-width: 26.25rem;
   --profile-max-width: 48rem;
   --field-min-width: calc(13.125rem * var(--density-scale));
-  --header-min-height: calc(5.125rem * var(--density-scale));
+  --header-min-height: calc(4rem * var(--density-scale));
   --dialog-header-height: calc(3.75rem * var(--density-scale));
   --crop-preview-size: calc(16rem * var(--density-scale));
   --dialog-max-height: min(88vh, 64rem);
@@ -65,15 +72,16 @@ html {
   --line-height-small: 1.3;
   --radius-sm: calc(.3rem * var(--density-scale));
   --radius-md: calc(.45rem * var(--density-scale));
-  --radius-lg: calc(.75rem * var(--density-scale));
+  --radius-lg: calc(.5rem * var(--density-scale));
   --radius-xl: calc(1rem * var(--density-scale));
   --radius-pill: 50%;
   --border-width: 1px;
   --border-width-strong: 2px;
   --border-width-heavy: 3px;
-  --action-size: calc(3rem * var(--density-scale));
-  --control-height: calc(2.5rem * var(--density-scale));
-  --avatar-size: #{density-space(4rem)};
+  --minimum-target: 24px;
+  --action-glyph: 1.125rem;
+  --control-height: max(var(--minimum-target), calc(2.5rem * var(--density-scale)));
+  --avatar-size: #{density-space(2.75rem)};
   --icon-size: #{density-space(1.25rem)};
   --gold: #edab00;
   --green: #8be755;
@@ -139,26 +147,34 @@ html {
 }
 .evol-dark-theme {
   color-scheme: dark;
-  --bg: #101010;
+  --bg: #161a18;
   --header: #191919;
   --other: #383838;
-  --surface: #202020;
-  --line: #535353;
+  --surface: #202522;
+  --line: #414b44;
+  --control-line: #8c9a90;
+  --heading: #a4dfaf;
+  --focus: #f4c55e;
+  --warning-ink: #f6c26c;
   --ink: #f5f5f5;
   --muted: #ccc;
-  --accent: var(--green);
+  --accent: #a4dfaf;
   --button-ink: var(--ink-on-success);
   --error: #ff7777;
   --section-surface: #292929;
 }
 .evol-light-theme {
   color-scheme: light;
-  --bg: #f4f4f2;
+  --bg: #f6f7f6;
   --surface: #fff;
-  --line: #9c9c96;
+  --line: #cdd5cf;
+  --control-line: #78857a;
+  --heading: #236036;
+  --focus: #916100;
+  --warning-ink: #825308;
   --ink: #181818;
   --muted: #333;
-  --accent: #35691b;
+  --accent: #28643a;
   --button-ink: var(--header-ink);
   --error: #a31616;
   --section-surface: #ededeb;
@@ -167,22 +183,21 @@ html {
 body { margin: 0; background: var(--bg); color: var(--ink); font: var(--font-base)/var(--app-line-height) system-ui, sans-serif; }
 ew-app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 ew-site-header { position: sticky; top: 0; z-index: 20; }
-ew-site-header .header-actions button.mat-mdc-icon-button { color: var(--header-text-color); }
-ew-site-header .header-actions ew-icon { color: var(--header-text-color); }
 ew-site-footer { margin-top: auto; }
 a { color: var(--accent); }
-a:focus-visible, button:focus-visible { outline: var(--border-width-strong) solid var(--gold); outline-offset: var(--space-1); }
+:focus-visible { outline: var(--border-width-strong) solid var(--focus); outline-offset: 2px; }
 h1, h2, h3, p { margin: 0; }
 h1 { font-size: var(--font-h1); line-height: var(--line-height-heading); }
 h2 { font-size: var(--font-h2); line-height: var(--line-height-heading); }
 h3 { font-size: var(--font-h3); line-height: var(--line-height-heading); }
 p { overflow-wrap: anywhere; }
 button, input, select, textarea { font-family: inherit; }
+input[type="file"] { min-width: 0; max-width: 100%; }
 .shell { width: min(var(--layout-max-width), calc(100% - var(--space-8))); margin-inline: auto; }
 .avatar { display: block; border-radius: var(--radius-pill); border: var(--border-width) solid var(--green); object-fit: cover; }
 .chicken { display: block; margin-inline: auto; border: var(--border-width-heavy) solid var(--line); border-radius: var(--radius-xl); overflow: hidden; box-shadow: var(--shadow-card); }
 .panel { padding: density-space(clamp(1rem, 3vw, 1.6rem)); background: var(--surface); border: var(--border-width) solid var(--line); border-radius: var(--radius-lg); }
-.stack { display: grid; gap: var(--space-4); }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .row { display: flex; align-items: center; gap: var(--space-2-5); flex-wrap: wrap; }
 .spread { justify-content: space-between; }
 .muted { color: var(--muted); }
@@ -232,18 +247,6 @@ th { background: var(--surface); }
 .dialog-footer-spacer { flex: 1; }
 .dialog-footer .icon-actions { margin-inline-end: auto; }
 .dialog-footer .icon-actions > .mat-mdc-button-base + .mat-mdc-button-base { margin: 0; }
-.attendance-actions .mat-mdc-unelevated-button {
-  @include mat.button-overrides((
-    filled-container-color: var(--response-bg),
-    filled-label-text-color: var(--response-ink),
-    filled-state-layer-color: var(--response-ink),
-    filled-ripple-color: color-mix(in srgb, var(--response-ink) 12%, transparent),
-  ));
-  height: auto;
-  min-height: var(--control-height);
-  padding-block: var(--space-1);
-}
-.attendance-actions .mat-mdc-button-disabled { opacity: var(--opacity-disabled); }
 @media (max-width: 420px) {
   .dialog-footer.mat-mdc-dialog-actions { padding-inline: var(--space-4); }
 }
@@ -256,43 +259,6 @@ summary + * { margin-top: var(--space-3-5); }
 .detail-content dt { font-weight: 650; }
 .detail-content dd { margin: 0; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-full-calendar {
-  display: block;
-  min-width: 0;
-  font: inherit;
-  line-height: inherit;
-  --fc-classic-background: var(--surface);
-  --fc-classic-foreground: var(--ink);
-  --fc-classic-faint-foreground: var(--muted);
-  --fc-classic-muted-foreground: var(--muted);
-  --fc-classic-border: var(--line);
-  --fc-classic-strong-border: var(--line);
-  --fc-classic-faint: var(--bg);
-  --fc-classic-muted: var(--bg);
-  --fc-classic-button: var(--surface);
-  --fc-classic-button-border: var(--line);
-  --fc-classic-button-strong: var(--gold);
-  --fc-classic-button-strong-border: var(--gold);
-  --fc-classic-button-foreground: var(--ink);
-  --fc-classic-today: color-mix(in srgb, var(--gold) 14%, var(--surface));
-  --fc-classic-background-event-opacity: 82%;
-}
-full-calendar, full-calendar .fc, full-calendar :is(button, a, th, td, .fc-toolbar-title, .fc-col-header-cell-cushion, .fc-daygrid-day-number, .fc-list-day-text, .fc-list-day-side-text) {
-  font-family: inherit;
-  font-size: inherit;
-  line-height: inherit;
-}
-.fc { font-size: inherit; line-height: inherit; }
-full-calendar button { font: inherit; min-height: var(--control-height); padding: var(--space-1-5) var(--space-2-5); }
-full-calendar button[aria-pressed="true"] { color: var(--ink-on-gold); }
-full-calendar [role="listitem"] > div:first-child:has(+ [role="list"]) {
-  background: var(--gold);
-  color: var(--ink-on-gold);
-}
-@media (max-width: 600px) {
-  .calendar-toolbar { flex-wrap: wrap; gap: var(--space-2); }
-}
-
 html[data-density="comfortable"] {
   @include mat.theme((density: -1));
   --density-scale: .85;
@@ -306,14 +272,6 @@ html[data-density="compact"] {
 }
 
 html:is([data-density="comfortable"], [data-density="compact"]) {
-  // Material hides filled labels at density -2 and uses the same padding on both edges.
-  @include mat.form-field-overrides((
-    filled-label-display: block,
-    container-height: calc(3.5rem * var(--density-scale)),
-    container-vertical-padding: density-space(1rem),
-    filled-with-label-container-padding-top: density-space(1.5rem),
-    filled-with-label-container-padding-bottom: density-space(.5rem),
-  ));
   @include mat.dialog-overrides((
     headline-padding: density-space(6px) density-space(24px) density-space(13px),
     content-padding: density-space(20px) density-space(24px),
@@ -326,24 +284,6 @@ html:is([data-density="comfortable"], [data-density="compact"]) {
     text-horizontal-padding: density-space(12px),
     text-with-icon-horizontal-padding: density-space(16px),
   ));
-  --mat-sys-body-large-size: var(--font-base);
-  --mat-sys-body-large-line-height: calc(var(--mat-sys-body-large-size) * var(--app-line-height));
-  --mat-sys-body-medium-size: var(--font-base);
-  --mat-sys-body-medium-line-height: calc(var(--mat-sys-body-medium-size) * var(--app-line-height));
-  --mat-sys-body-small-size: var(--font-sm);
-  --mat-sys-body-small-line-height: calc(var(--mat-sys-body-small-size) * var(--app-line-height));
-  --mat-sys-label-large-size: var(--font-base);
-  --mat-sys-label-large-line-height: calc(var(--mat-sys-label-large-size) * var(--app-line-height));
-  --mat-sys-label-medium-size: var(--font-sm);
-  --mat-sys-label-medium-line-height: calc(var(--mat-sys-label-medium-size) * var(--app-line-height));
-  --mat-sys-label-small-size: var(--font-xs);
-  --mat-sys-title-large-size: var(--font-title-lg);
-  --mat-sys-title-large-line-height: calc(var(--mat-sys-title-large-size) * var(--app-line-height));
-  --mat-sys-title-medium-size: var(--font-title-md);
-  --mat-sys-title-medium-line-height: calc(var(--mat-sys-title-medium-size) * var(--app-line-height));
-  --mat-sys-headline-small-size: var(--font-h1);
-  --mat-sys-headline-small-line-height: calc(var(--mat-sys-headline-small-size) * var(--app-line-height));
-
   // CDK overlays are attached to body, outside the application shell.
   :is(.mat-mdc-menu-item, .mat-mdc-option) {
     min-height: density-space(3rem);
@@ -353,12 +293,7 @@ html:is([data-density="comfortable"], [data-density="compact"]) {
   .mat-mdc-text-field-wrapper.mdc-text-field--filled { padding-inline: density-space(1rem); }
   .mat-mdc-dialog-title::before { height: density-space(28px); }
   .mat-mdc-dialog-actions { min-height: density-space(52px); }
-  .calendar-toolbar { row-gap: density-space(.5rem); }
-  .calendar-title { font-size: var(--font-calendar-title); }
-  .calendar-toolbar button {
-    font: inherit;
-    padding: density-space(.5rem) density-space(.75rem);
-  }
+
 }
 
 .evol-dark-theme .mat-mdc-select-arrow,
@@ -371,11 +306,6 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator {
   height: 1.2em;
   opacity: 1;
   cursor: pointer;
-}
-html[data-density] mat-form-field .mat-mdc-input-element {
-  box-sizing: border-box;
-  min-height: var(--control-height);
-  line-height: var(--app-line-height);
 }
 .evol-dark-theme input[type="date"]::-webkit-calendar-picker-indicator,
 .evol-dark-theme input[type="datetime-local"]::-webkit-calendar-picker-indicator { filter: invert(1); }
@@ -403,7 +333,7 @@ html[data-density] mat-form-field .mat-mdc-input-element {
 .form-section > h2,
 .form-section > h3,
 .profile form > section > h2 {
-  color: var(--green);
+  color: var(--heading);
   font-size: var(--font-section-title);
   font-weight: 650;
 }

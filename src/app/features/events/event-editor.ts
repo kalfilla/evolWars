@@ -1,3 +1,4 @@
+import { MatButtonModule } from '@angular/material/button';
 import { delta } from '../../shared/data/delta';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
@@ -12,7 +13,6 @@ import { finalize, forkJoin } from 'rxjs';
 import { Api, Id, Session, apiError } from '../../core/api';
 import { CatalogEntry } from '../masters/catalog';
 import { localInstant, parseInstant, utcInstant } from '../../shared/date-time/date-utils';
-import { ActionButton } from '../../shared/action-button/action-button';
 import { Dialog } from '../../shared/dialog/dialog';
 import { Encounter, eventPath, mayUseSquad, scopeLabel, weekdays } from './event';
 import { entityUrl } from '../../shared/routing/deep-link';
@@ -34,7 +34,7 @@ interface ScopeChoice {
 
 @Component({
   imports: [FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDialogModule, MatRadioModule,
-    MatCheckboxModule, MatTooltipModule, ActionButton, Dialog, GroupSelector, Icon],
+    MatCheckboxModule, MatTooltipModule, MatButtonModule, Dialog, GroupSelector, Icon],
   templateUrl: './event-editor.html',
   styleUrl: './event-editor.css',
 })

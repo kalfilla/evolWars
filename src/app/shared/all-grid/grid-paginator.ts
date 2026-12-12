@@ -1,14 +1,15 @@
+import { MatButtonModule } from '@angular/material/button';
+import { Icon } from '../icon/icon';
 import { Component, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { ActionButton } from '../action-button/action-button';
 
 /** Compact pager shared by every ew-all-grid instance. */
 @Component({
   selector: 'ew-grid-paginator',
-  imports: [ActionButton, FormsModule, MatFormFieldModule, MatSelectModule, MatTooltipModule],
+  imports: [Icon, MatButtonModule, FormsModule, MatFormFieldModule, MatSelectModule, MatTooltipModule],
   templateUrl: './grid-paginator.html',
   styleUrl: './grid-paginator.css',
 })

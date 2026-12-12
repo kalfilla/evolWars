@@ -1,9 +1,15 @@
 <nav class="grid-paginator" aria-label="Paginación">
-  <span class="grid-total">{{total()}} registros</span>
+  <span class="grid-total" aria-live="polite">{{total()}} registros</span>
   <div class="page-controls">
-    <ew-action-button icon="left" label="Página anterior" tooltip="Página anterior" [disabled]="page() <= 1" (activate)="changePage(page() - 1)" />
+    <button matIconButton class="ew-action ew-icon-action"
+      type="button" aria-label="Página anterior" matTooltip="Página anterior" [disabled]="page() <= 1" (click)="changePage(page() - 1)" matTooltipPosition="below" matTooltipShowDelay="500">
+      <ew-icon name="left" />
+    </button>
     <span class="page-label">Página {{page()}} de {{pages()}}</span>
-    <ew-action-button icon="right" label="Página siguiente" tooltip="Página siguiente" [disabled]="page() >= pages()" (activate)="changePage(page() + 1)" />
+    <button matIconButton class="ew-action ew-icon-action"
+      type="button" aria-label="Página siguiente" matTooltip="Página siguiente" [disabled]="page() >= pages()" (click)="changePage(page() + 1)" matTooltipPosition="below" matTooltipShowDelay="500">
+      <ew-icon name="right" />
+    </button>
   </div>
   <mat-form-field subscriptSizing="dynamic" class="page-size">
     <mat-select aria-label="Filas por página" matTooltip="Filas por página" matTooltipPosition="above"

@@ -1,3 +1,4 @@
 :host { display: block; min-width: 0; }
-.dialog-shell { display: flex; flex-direction: column; min-width: 0; max-height: var(--dialog-max-height); }
-.dialog-body { min-height: 0; }
+.dialog-shell { display: flex; flex-direction: column; min-width: 0; max-height: min(var(--dialog-max-height), calc(100dvh - var(--space-8))); }
+.dialog-body { flex: 1 1 auto; min-height: 0; max-height: none; }
+.dialog-footer { flex: none; }

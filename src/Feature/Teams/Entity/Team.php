@@ -17,6 +17,9 @@ class Team
     #[ORM\Column(type: 'json')]
     public array $serverIds = [];
 
+    #[ORM\Column(nullable: true)]
+    public ?int $defaultServerId = null;
+
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
     public ?int $id = null;
 

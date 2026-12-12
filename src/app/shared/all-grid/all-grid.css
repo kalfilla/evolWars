@@ -1,8 +1,10 @@
 :host { display: block; min-width: 0; }
 .grid-shell { position: relative; min-width: 0; }
 .grid-scroll { overflow-x: auto; container-type: inline-size; }
-thead th { background: var(--gold); color: var(--ink-on-gold); }
-.grid-group-heading th { background: var(--section-surface); color: var(--green); font-size: var(--font-grid-group); }
+thead th { background: var(--section-surface); color: var(--ink); font-size: var(--font-sm); }
+.numeric { text-align: end; }
+.grid-scroll:focus-visible { outline-offset: -2px; }
+.grid-group-heading th { background: var(--section-surface); color: var(--heading); font-size: var(--font-grid-group); }
 .grid-group-heading[data-depth="1"] th { padding-inline-start: var(--space-6); }
 .grid-group-heading[data-depth="2"] th { padding-inline-start: var(--space-10); }
 .grid-group-heading[data-depth="3"] th { padding-inline-start: var(--space-12); }
@@ -18,7 +20,6 @@ thead th { background: var(--gold); color: var(--ink-on-gold); }
   text-align: center;
   padding: var(--space-3) var(--space-2);
 }
-:host ::ng-deep .mat-mdc-cell, :host ::ng-deep td, :host ::ng-deep th { padding-block: var(--grid-cell-padding, var(--space-2)); }
 .grid-loading {
   position: absolute;
   z-index: 4;
@@ -28,7 +29,7 @@ thead th { background: var(--gold); color: var(--ink-on-gold); }
   justify-content: center;
   gap: var(--space-2);
   min-height: 5rem;
-  color: var(--text);
+  color: var(--ink);
   background: color-mix(in srgb, var(--surface) 76%, #777 24%);
   cursor: progress;
   backdrop-filter: blur(1px);
@@ -36,12 +37,10 @@ thead th { background: var(--gold); color: var(--ink-on-gold); }
 .grid-spinner {
   width: 1.4em;
   height: 1.4em;
-  border: .2em solid color-mix(in srgb, var(--text) 25%, transparent);
+  border: .2em solid color-mix(in srgb, var(--ink) 25%, transparent);
   border-top-color: var(--green);
   border-radius: 50%;
   animation: ew-grid-spin .8s linear infinite;
 }
 @keyframes ew-grid-spin { to { transform: rotate(360deg); } }
-:host(.compact-rows) ::ng-deep td, :host(.compact-rows) ::ng-deep th { padding-block: var(--space-1); }
-:host ::ng-deep .grid-actions ew-action-button { --action-size: 18px; --action-icon-size: 18px; }
 @media (prefers-reduced-motion: reduce) { .grid-spinner { animation-duration: 1.8s; } }

@@ -1,5 +1,5 @@
 <section class="stack">
-  <h1>Maestros</h1>
+  <ew-page-heading title="Maestros" />
   <div class="panel stack">
     <div class="row spread">
       <mat-form-field><mat-label>Maestro</mat-label>
@@ -7,17 +7,29 @@
           @for (kind of kinds; track kind) { <mat-option [value]="kind">{{labels[kind]}}</mat-option> }
         </mat-select>
       </mat-form-field>
-      <ew-action-button icon="addRecord" label="Añadir" text="Añadir" appearance="filled" tooltip="Añadir" (activate)="open()" />
+      <button matButton="filled" class="ew-action"
+        type="button" matTooltip="Añadir" (click)="open()" matTooltipPosition="below" matTooltipShowDelay="500">
+        <span class="ew-action-content"><ew-icon name="addRecord" /><span>Añadir</span></span>
+      </button>
     </div>
     <nav class="row" aria-label="Relaciones entre maestros">
       @if (parentKind(); as parent) {
-        <ew-action-button icon="left" [label]="labels[parent]" [text]="labels[parent]" (activate)="navigate(parent, null, relatedParent())" />
+        <button matButton class="ew-action"
+          type="button" [attr.aria-label]="labels[parent]" (click)="navigate(parent, null, relatedParent())">
+          <span class="ew-action-content"><ew-icon name="left" /><span>{{labels[parent]}}</span></span>
+        </button>
       }
       @if (parentFilter() !== null || entryFilter() !== null) {
-        <ew-action-button icon="close" label="Quitar filtro" [text]="parentLabel(parentFilter() || entryFilter())" (activate)="select(kind())" />
+        <button matButton class="ew-action"
+          type="button" aria-label="Quitar filtro" (click)="select(kind())">
+          <span class="ew-action-content"><ew-icon name="close" /><span>{{parentLabel(parentFilter() || entryFilter())}}</span></span>
+        </button>
       }
       @for (child of childKinds(); track child) {
-        <ew-action-button icon="right" [label]="labels[child]" [text]="labels[child]" (activate)="navigate(child, entryFilter())" />
+        <button matButton class="ew-action"
+          type="button" [attr.aria-label]="labels[child]" (click)="navigate(child, entryFilter())">
+          <span class="ew-action-content"><ew-icon name="right" /><span>{{labels[child]}}</span></span>
+        </button>
       }
     </nav>
     @if (drafts().length) {
@@ -35,8 +47,14 @@
           </div>
         }
         <div class="row form-actions master-actions">
-          <ew-action-button icon="check" label="Guardar" text="Guardar" appearance="filled" type="submit" [disabled]="busy() || !canSaveBatch()" />
-          <ew-action-button icon="close" label="Cancelar" text="Cancelar" (activate)="drafts.set([])" />
+          <button matButton="filled" class="ew-action"
+            type="submit" [disabled]="busy() || !canSaveBatch()">
+            <span class="ew-action-content"><ew-icon name="check" /><span>Guardar</span></span>
+          </button>
+          <button matButton class="ew-action"
+            type="button" (click)="drafts.set([])">
+            <span class="ew-action-content"><ew-icon name="close" /><span>Cancelar</span></span>
+          </button>
         </div>
       </form>
     }
@@ -57,16 +75,28 @@
         </div>
         </section>
         <div class="row form-actions master-actions">
-          <ew-action-button icon="check" label="Guardar" text="Guardar" appearance="filled" tone="success" type="submit" [disabled]="form.invalid || busy()" />
-          <ew-action-button icon="close" label="Cancelar" text="Cancelar" type="button" (activate)="editing.set(null)" />
+          <button matButton="filled" class="ew-action"
+            type="submit" [disabled]="form.invalid || busy()" data-tone="success">
+            <span class="ew-action-content"><ew-icon name="check" /><span>Guardar</span></span>
+          </button>
+          <button matButton class="ew-action"
+            type="button" (click)="editing.set(null)">
+            <span class="ew-action-content"><ew-icon name="close" /><span>Cancelar</span></span>
+          </button>
         </div>
       </form>
       <hr class="master-separator">
     }
     @if (deleting(); as entry) {
       <div class="row"><p>¿Eliminar {{entry.name}}?</p>
-        <ew-action-button icon="delete" label="Confirmar eliminación" text="Confirmar" appearance="filled" tone="danger" [disabled]="busy()" (activate)="remove(entry)" />
-        <ew-action-button icon="close" label="Cancelar" text="Cancelar" (activate)="deleting.set(null)" />
+        <button matButton="filled" class="ew-action"
+          type="button" aria-label="Confirmar eliminación" [disabled]="busy()" (click)="remove(entry)" data-tone="danger">
+          <span class="ew-action-content"><ew-icon name="delete" /><span>Confirmar</span></span>
+        </button>
+        <button matButton class="ew-action"
+          type="button" (click)="deleting.set(null)">
+          <span class="ew-action-content"><ew-icon name="close" /><span>Cancelar</span></span>
+        </button>
       </div>
     }
     <ew-all-grid label="Maestros" [rows]="entries()" [headers]="headers" [cells]="cells" [actions]="actions"
@@ -78,14 +108,26 @@
 <ng-template #cells let-entry>
   <td>{{entry.name}}</td><td>{{entry.code || '—'}}</td><td>
     @if (parentKind(); as parent) {
-      <ew-action-button icon="left" [label]="labels[parent]" [text]="parentLabel(entry.parentId)" (activate)="$event.stopPropagation(); navigate(parent, null, entry.parentId)" />
+      <button matButton class="ew-action"
+        type="button" [attr.aria-label]="labels[parent]" (click)="$event.stopPropagation(); navigate(parent, null, entry.parentId)">
+        <span class="ew-action-content"><ew-icon name="left" /><span>{{parentLabel(entry.parentId)}}</span></span>
+      </button>
     }
   </td>
 </ng-template>
 <ng-template #actions let-entry>
   @for (child of childKinds(); track child) {
-    <ew-action-button icon="right" [label]="labels[child]" [tooltip]="labels[child]" (activate)="navigate(child, entry.id)" />
+    <button matIconButton class="ew-action ew-icon-action"
+      type="button" [attr.aria-label]="labels[child]" [matTooltip]="labels[child]" (click)="navigate(child, entry.id)" matTooltipPosition="below" matTooltipShowDelay="500">
+      <ew-icon name="right" />
+    </button>
   }
-  <ew-action-button icon="edit" label="Editar" tooltip="Editar" (activate)="open(entry)" />
-  <ew-action-button icon="delete" label="Eliminar" tooltip="Eliminar" (activate)="editing.set(null); deleting.set(entry)" />
+  <button matIconButton class="ew-action ew-icon-action"
+    type="button" aria-label="Editar" matTooltip="Editar" (click)="open(entry)" matTooltipPosition="below" matTooltipShowDelay="500">
+    <ew-icon name="edit" />
+  </button>
+  <button matIconButton class="ew-action ew-icon-action"
+    type="button" aria-label="Eliminar" matTooltip="Eliminar" (click)="editing.set(null); deleting.set(entry)" matTooltipPosition="below" matTooltipShowDelay="500">
+    <ew-icon name="delete" />
+  </button>
 </ng-template>

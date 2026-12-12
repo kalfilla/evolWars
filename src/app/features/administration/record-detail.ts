@@ -9,7 +9,6 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Icon } from '../../shared/icon/icon';
-import { ActionButton } from '../../shared/action-button/action-button';
 import { Dialog } from '../../shared/dialog/dialog';
 import { ContentEditor } from '../../shared/content/content-editor';
 import { RichContent } from '../../shared/content/rich-content';
@@ -29,7 +28,7 @@ interface CurrentRead { userId: Id; username: string; seenAt: string }
 interface ReadEntry { username: string; actor: string; action: string; occurredAt: string }
 
 @Component({
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDialogModule, MatCheckboxModule, MatTooltipModule, DateLabel, Icon, ActionButton, Dialog, ContentEditor, RichContent, GroupSelector, Profile],
+  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDialogModule, MatCheckboxModule, MatTooltipModule, DateLabel, Icon, Dialog, ContentEditor, RichContent, GroupSelector, Profile],
   templateUrl: './record-detail.html',
   styleUrl: './record-detail.css',
 })

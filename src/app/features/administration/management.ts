@@ -1,6 +1,7 @@
+import { PageHeading } from '../../shared/page-heading/page-heading';
+import { MatMenuModule } from '@angular/material/menu';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { AllGrid } from '../../shared/all-grid/all-grid';
-import { ActionButton } from '../../shared/action-button/action-button';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
@@ -21,7 +22,7 @@ import { combineLatest } from 'rxjs';
 import { MatDialogRef } from '@angular/material/dialog';
 
 @Component({
-  imports: [AllGrid, ActionButton, GroupSelector, RouterLink, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule, Icon],
+  imports: [PageHeading, MatMenuModule, AllGrid, GroupSelector, RouterLink, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule, Icon],
   templateUrl: './management.html',
   styleUrl: './management.css',
 })

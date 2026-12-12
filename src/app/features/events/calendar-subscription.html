@@ -5,8 +5,14 @@
       <mat-label>URL privada del calendario (.ics)</mat-label>
       <input matInput [value]="url()" readonly (focus)="$any($event.target).select()">
     </mat-form-field>
-    <div class="row"><ew-action-button icon="link" label="Copiar URL" text="Copiar URL" appearance="outlined" (activate)="copy()" />
-      <ew-action-button icon="events" label="Abrir con una aplicación de calendario" text="Abrir con una aplicación de calendario" appearance="text" [href]="webcal()" />
+    <div class="row"><button matButton="outlined" class="ew-action"
+      type="button" (click)="copy()">
+      <span class="ew-action-content"><ew-icon name="link" /><span>Copiar URL</span></span>
+    </button>
+      <a matButton class="ew-action"
+        [href]="webcal()">
+        <span class="ew-action-content"><ew-icon name="events" /><span>Abrir con una aplicación de calendario</span></span>
+      </a>
     </div>
     <p role="status">{{copied()}}</p>
     <ol>
@@ -18,7 +24,10 @@
   }
   @else {
     <p>Genera una URL privada para suscribirte. Si ya tenías una, la nueva sustituirá a la anterior.</p>
-    <ew-action-button icon="addRecord" label="Generar URL de suscripción" text="Generar URL de suscripción" appearance="filled" tone="success" [disabled]="generating()" (activate)="generate()" />
+    <button matButton="filled" class="ew-action"
+      type="button" [disabled]="generating()" (click)="generate()" data-tone="success">
+      <span class="ew-action-content"><ew-icon name="addRecord" /><span>Generar URL de suscripción</span></span>
+    </button>
   }
   @if (error()) { <p class="error" role="alert">{{error()}}</p> }
 </div>

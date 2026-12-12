@@ -1,4 +1,4 @@
-import { ActionButton } from '../../shared/action-button/action-button';
+import { Icon } from '../../shared/icon/icon';
 import { Dialog } from '../../shared/dialog/dialog';
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,7 +9,7 @@ import { finalize } from 'rxjs';
 import { Api, apiError } from '../../core/api';
 
 @Component({
-  imports: [ActionButton, Dialog, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [Icon, Dialog, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule],
   templateUrl: './calendar-subscription.html',
   styleUrl: './calendar-subscription.css',
 })

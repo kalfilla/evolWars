@@ -1,9 +1,9 @@
 <div class="grid-shell" [class.is-loading]="loading()">
-<div class="grid-scroll" tabindex="0" role="region" [attr.aria-label]="label()" [attr.aria-busy]="loading() ? 'true' : 'false'" [id]="'ew-grid-' + label().replaceAll(' ', '-').toLowerCase()">
-  <table>
+<div class="grid-scroll" [attr.tabindex]="loading() ? -1 : 0" role="region" [attr.aria-label]="label()" [attr.aria-busy]="loading() ? 'true' : 'false'" [id]="'ew-grid-' + label().replaceAll(' ', '-').toLowerCase()">
+  <table [inert]="loading()">
     <thead>
       <tr>
-        @for (header of headers(); track $index) { <th scope="col">{{header}}</th> }
+        @for (header of headers(); track $index) { <th scope="col" [class.numeric]="numericColumns().includes($index)" [class.grid-detail-column]="detailColumns().includes($index)">{{header}}</th> }
         @if (actions()) { <th scope="col" class="actions-cell">Acciones</th> }
       </tr>
     </thead>
@@ -37,7 +37,7 @@
   </table>
 </div>
 @if (paginated()) {
-  <ew-grid-paginator [page]="activePage()" [limit]="activeLimit()" [total]="rowTotal()" [pages]="pageCount()"
+  <ew-grid-paginator [inert]="loading()" [page]="activePage()" [limit]="activeLimit()" [total]="rowTotal()" [pages]="pageCount()"
     (pageChange)="setPage($event)" (limitChange)="setLimit($event)" />
 }
 @if (loading()) {

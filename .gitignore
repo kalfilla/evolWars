@@ -2,6 +2,7 @@
 **/node_modules/
 **/vendor/
 
+
 # Salidas y cachés de compilación (Angular / frontend)
 **/dist/
 **/build/
@@ -45,6 +46,8 @@ Thumbs.db
 /config/jwt/
 /.phpunit.cache/
 /artifacts/ui-evidence/
+/experiments/
 /playwright-report/
 /test-results/
 /.playwright-mcp/
+/tests_kk/

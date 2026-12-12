@@ -1,10 +1,12 @@
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatButtonModule } from '@angular/material/button';
+import { Icon } from '../icon/icon';
 import { Component, input, output } from '@angular/core';
-import { ActionButton } from '../action-button/action-button';
 
 /** Small accessible editor for plain Markdown and visual HTML notice content. */
 @Component({
   selector: 'ew-content-editor',
-  imports: [ActionButton],
+  imports: [Icon, MatButtonModule, MatTooltipModule],
   templateUrl: './content-editor.html',
   styleUrl: './content-editor.css',
 })

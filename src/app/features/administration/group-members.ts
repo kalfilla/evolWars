@@ -9,13 +9,12 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { Subscription } from 'rxjs';
 import { Api, Id, Role, User, apiError } from '../../core/api';
 import { Icon } from '../../shared/icon/icon';
-import { ActionButton } from '../../shared/action-button/action-button';
 import { Dialog } from '../../shared/dialog/dialog';
 
 type Member = { userId: Id; username: string; role: Role; state: 'active' | 'invited' };
 
 @Component({
-  imports: [FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule, Icon, ActionButton, Dialog],
+  imports: [FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule, Icon, Dialog],
   templateUrl: './group-members.html',
   styleUrl: './group-members.css',
 })

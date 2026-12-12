@@ -48,6 +48,7 @@ final class ResourcePresenter
             $result['selected'] = $attendance?->selected ?? false;
         } elseif ($entity instanceof Announcement) {
             $receipt = $this->em->getRepository(ReadReceipt::class)->findOneBy(['announcement' => $entity, 'user' => $viewer]);
+            $result['acknowledgedAt'] = Representation::date($receipt?->acknowledgedAt);
             $result['seenAt'] = $result['readAt'] = Representation::date($receipt?->seenAt);
             $result['hiddenAt'] = Representation::date($receipt?->hiddenAt);
             $result['active'] = $entity->expiresAt === null || $entity->expiresAt > Dates::now();

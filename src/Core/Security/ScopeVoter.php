@@ -59,15 +59,7 @@ final class ScopeVoter extends Voter
 
         return match (true) {
             $subject instanceof User => $attribute === 'ver' || ($attribute === 'gestionar' && $user === $subject),
-            $subject instanceof Announcement => $subject->team === null && $subject->squad === null
-                ? $attribute === 'ver'
-                : ($subject->squad !== null
-                    ? ($attribute === 'ver'
-                        ? $this->voteOnAttribute('ver', $subject->squad, $token, $vote)
-                        : $this->rank($user, $subject->squad) >= self::RANK['war-arranger'])
-                    : ($attribute === 'ver'
-                        ? $this->voteOnAttribute('ver', $subject->team, $token, $vote)
-                        : $this->rank($user, $subject->team) >= self::RANK['admin'])),
+            $subject instanceof Announcement => $this->announcementAllowed($subject, $attribute, $user, $token),
             $subject instanceof Event => $this->rank($user, $subject->scope()) >= self::REQUIRED[$attribute]
                 && ($attribute !== 'ver' || $subject->status !== 'draft' || $this->rank($user, $subject->scope()) >= 2),
             $subject instanceof Team && $attribute === 'ver' => $this->rank($user, $subject) > 0
@@ -79,4 +71,16 @@ final class ScopeVoter extends Voter
             default => false,
         };
     }
+    private function announcementAllowed(Announcement $notice, string $attribute, User $user, TokenInterface $token): bool
+    {
+        $audience = $notice->audience();
+        if ('ver' === $attribute) {
+            return !$audience || array_any($audience, fn (Team|Squad $scope): bool =>
+                $this->voteOnAttribute('ver', $scope, $token));
+        }
+
+        return $audience && array_all($audience, fn (Team|Squad $scope): bool =>
+            $this->rank($user, $scope) >= self::RANK[$scope instanceof Team ? 'admin' : 'war-arranger']);
+    }
+
 }

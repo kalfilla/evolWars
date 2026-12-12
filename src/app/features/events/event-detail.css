@@ -9,5 +9,10 @@
 .past-event { filter: grayscale(.72); opacity: var(--opacity-muted); }
 .event-summary { padding-bottom: var(--space-3); border-bottom: var(--border-width) solid var(--line); font-size: var(--font-base); }
 .event-section { display: grid; gap: var(--space-2-5); padding-block: var(--space-3); border-bottom: var(--border-width) solid var(--line); }
-.event-section > h3 { color: var(--green); }
+.event-section > h3 { color: var(--heading); }
 .past-event .event-section > h3 { color: var(--muted); }
+
+.attendance-actions .ew-action {
+  block-size: auto;
+  padding-block: var(--space-1);
+}

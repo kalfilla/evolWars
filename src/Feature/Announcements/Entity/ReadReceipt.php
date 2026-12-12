@@ -27,4 +27,7 @@ class ReadReceipt
 
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     public ?\DateTimeImmutable $hiddenAt = null;
+
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    public ?\DateTimeImmutable $acknowledgedAt = null;
 }

@@ -1,8 +1,9 @@
+import { PageHeading } from '../../shared/page-heading/page-heading';
+import { Icon } from '../../shared/icon/icon';
 import { Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ActionButton } from '../../shared/action-button/action-button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
@@ -32,7 +33,7 @@ import { entityQuery, entityUrl } from '../../shared/routing/deep-link';
 import { combineLatest } from 'rxjs';
 
 @Component({
-  imports: [ActionButton, SectionHeading, MatTooltipModule, MatButtonModule, MatFormFieldModule, MatSelectModule, RouterLink, FullCalendarModule, EventTable, Notices, Invitations, NgTemplateOutlet],
+  imports: [PageHeading, Icon, SectionHeading, MatTooltipModule, MatButtonModule, MatFormFieldModule, MatSelectModule, RouterLink, FullCalendarModule, EventTable, Notices, Invitations, NgTemplateOutlet],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
@@ -76,6 +77,12 @@ export class Dashboard {
     locale: es,
     firstDay: 1,
     eventInteractive: true,
+    eventDidMount: ({ el, event }) => {
+      // The month cell can truncate visually. Its accessible name and details retain the full title.
+      el.classList.add('ew-calendar-event');
+      el.setAttribute('aria-label', event.title);
+      el.title = event.title;
+    },
     initialView: 'dayGridMonth',
     headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth' },
     toolbarClass: 'calendar-toolbar',

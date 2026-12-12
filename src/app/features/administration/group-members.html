@@ -5,8 +5,10 @@
       <mat-form-field><mat-label>Buscar usuarios</mat-label>
         <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="Nombre o usuario">
         @if (search()) {
-          <ew-action-button matSuffix icon="close" label="Limpiar búsqueda de usuarios" tooltip="Limpiar búsqueda"
-            style="--action-size: 2rem; --action-icon-size: 1.1rem" (activate)="search.set('')" />
+          <button matIconButton class="ew-action ew-icon-action"
+            type="button" matSuffix aria-label="Limpiar búsqueda de usuarios" matTooltip="Limpiar búsqueda" style="--action-size: 2rem; --action-icon-size: 1.1rem" (click)="search.set('')" matTooltipPosition="below" matTooltipShowDelay="500">
+            <ew-icon name="close" />
+          </button>
         } @else { <ew-icon matSuffix name="search" /> }
       </mat-form-field>
       <mat-form-field><mat-label>Rol</mat-label>
@@ -20,10 +22,14 @@
           <span>{{user.displayName || user.username}} · {{user.username}}</span>
           @if (!belongs(user.id)) {
             <div class="row">
-              <ew-action-button icon="addRecord" [label]="'Añadir a ' + user.username" tooltip="Añadir como miembro"
-                [disabled]="busy()" (activate)="change(user.id, role)" />
-              <ew-action-button icon="mail" [label]="'Invitar a ' + user.username" tooltip="Invitar"
-              [disabled]="busy()" (activate)="change(user.id, role, true)" />
+              <button matIconButton class="ew-action ew-icon-action"
+                type="button" [attr.aria-label]="'Añadir a ' + user.username" matTooltip="Añadir como miembro" [disabled]="busy()" (click)="change(user.id, role)" matTooltipPosition="below" matTooltipShowDelay="500">
+                <ew-icon name="addRecord" />
+              </button>
+              <button matIconButton class="ew-action ew-icon-action"
+                type="button" [attr.aria-label]="'Invitar a ' + user.username" matTooltip="Invitar" [disabled]="busy()" (click)="change(user.id, role, true)" matTooltipPosition="below" matTooltipShowDelay="500">
+                <ew-icon name="mail" />
+              </button>
             </div>
           } @else { <span class="muted">Ya está en el listado</span> }
         </div>
@@ -55,7 +61,10 @@
         </div>
         <div class="member-actions" role="cell">
           @if (mayChange(member)) {
-            <ew-action-button icon="delete" label="Dar de baja" tooltip="Dar de baja" [disabled]="busy()" (activate)="change(member.userId)" />
+            <button matIconButton class="ew-action ew-icon-action"
+              type="button" aria-label="Dar de baja" matTooltip="Dar de baja" [disabled]="busy()" (click)="change(member.userId)" matTooltipPosition="below" matTooltipShowDelay="500">
+              <ew-icon name="delete" />
+            </button>
           } @else { <span aria-hidden="true">—</span> }
         </div>
       </div>

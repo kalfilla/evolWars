@@ -1,10 +1,22 @@
 <div class="content-editor">
   @if (format() === 'html') {
     <div class="content-toolbar" role="toolbar" aria-label="Formato del aviso">
-      <ew-action-button icon="bold" label="Negrita" tooltip="Negrita" (mousedown)="$event.preventDefault()" (activate)="formatSelection('bold')" />
-      <ew-action-button icon="italic" label="Cursiva" tooltip="Cursiva" (mousedown)="$event.preventDefault()" (activate)="formatSelection('italic')" />
-      <ew-action-button icon="list" label="Lista" tooltip="Lista" (mousedown)="$event.preventDefault()" (activate)="formatSelection('insertUnorderedList')" />
-      <ew-action-button icon="quote" label="Cita" tooltip="Cita" (mousedown)="$event.preventDefault()" (activate)="formatSelection('formatBlock')" />
+      <button matIconButton class="ew-action ew-icon-action"
+        type="button" aria-label="Negrita" matTooltip="Negrita" (mousedown)="$event.preventDefault()" (click)="formatSelection('bold')" matTooltipPosition="below" matTooltipShowDelay="500">
+        <ew-icon name="bold" />
+      </button>
+      <button matIconButton class="ew-action ew-icon-action"
+        type="button" aria-label="Cursiva" matTooltip="Cursiva" (mousedown)="$event.preventDefault()" (click)="formatSelection('italic')" matTooltipPosition="below" matTooltipShowDelay="500">
+        <ew-icon name="italic" />
+      </button>
+      <button matIconButton class="ew-action ew-icon-action"
+        type="button" aria-label="Lista" matTooltip="Lista" (mousedown)="$event.preventDefault()" (click)="formatSelection('insertUnorderedList')" matTooltipPosition="below" matTooltipShowDelay="500">
+        <ew-icon name="list" />
+      </button>
+      <button matIconButton class="ew-action ew-icon-action"
+        type="button" aria-label="Cita" matTooltip="Cita" (mousedown)="$event.preventDefault()" (click)="formatSelection('formatBlock')" matTooltipPosition="below" matTooltipShowDelay="500">
+        <ew-icon name="quote" />
+      </button>
     </div>
     <div class="content-editable" contenteditable="true" role="textbox" aria-label="Contenido HTML del aviso"
       aria-multiline="true" [innerHTML]="value()" (input)="updateHtml($event)"></div>

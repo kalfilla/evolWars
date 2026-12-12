@@ -1,5 +1,5 @@
 <section class="panel verify-page stack">
-  <h1>Verificar correo</h1>
+  <ew-page-heading title="Verificar correo" />
   @if (busy()) { <p>Estamos comprobando el enlace…</p> }
   @if (done()) { <p role="status">Tu dirección de correo se ha verificado correctamente.</p> }
   @if (error()) { <p class="error" role="alert">{{error()}}</p> }

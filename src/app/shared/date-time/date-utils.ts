@@ -42,12 +42,16 @@ export class DateLabel implements PipeTransform {
   private readonly day = new Intl.DateTimeFormat('es-ES', {
     weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
   });
+  private readonly shortDay = new Intl.DateTimeFormat('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit' });
   private readonly time = new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit' });
 
-  transform(value?: string | null) {
+  transform(value?: string | null, format: 'full' | 'day' | 'time' = 'full') {
     if (!value) return '—';
     const date = parseInstant(value);
-    return Number.isFinite(+date) ? this.day.format(date) + ' · ' + this.time.format(date) : 'Fecha no válida';
+    if (!Number.isFinite(+date)) return 'Fecha no válida';
+    if (format === 'day') return this.shortDay.format(date);
+    if (format === 'time') return this.time.format(date);
+    return this.day.format(date) + ' · ' + this.time.format(date);
   }
 }
 

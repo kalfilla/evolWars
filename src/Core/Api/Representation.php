@@ -36,12 +36,14 @@ final class Representation
                     'thirdLabel' => $account->thirdLabel, 'thirdValue' => $account->thirdValue,
                 ], $resource->gameAccounts->toArray())),
             ] : []),
-            $resource instanceof Team => ['id' => $resource->id, 'name' => $resource->name, 'gameIds' => $resource->gameIds, 'serverIds' => $resource->serverIds],
-            $resource instanceof Squad => ['id' => $resource->id, 'name' => $resource->name, 'teamId' => $resource->team->id, 'serverIds' => $resource->serverIds, 'teamName' => $resource->team->name],
+            $resource instanceof Team => ['id' => $resource->id, 'name' => $resource->name, 'gameIds' => $resource->gameIds, 'defaultServerId' => $resource->defaultServerId, 'serverIds' => $resource->serverIds],
+            $resource instanceof Squad => ['id' => $resource->id, 'name' => $resource->name, 'teamId' => $resource->team->id, 'defaultServerId' => $resource->defaultServerId, 'serverIds' => $resource->serverIds, 'teamName' => $resource->team->name],
             $resource instanceof Announcement => [
                 'id' => $resource->id, 'title' => $resource->title, 'body' => $resource->body,
                 'teamId' => $resource->team?->id, 'priority' => $resource->priority, 'authorId' => $resource->author?->id,
-                'squadId' => $resource->squad?->id, 'scopeType' => $resource->squad ? 'squad' : ($resource->team ? 'team' : 'global'),
+                'squadId' => $resource->squad?->id, 'scopeType' => $resource->squad ? 'squad' : ($resource->team ? 'team' : ($resource->audience() ? 'multiple' : 'global')),
+                'teamIds' => self::audienceIds($resource, Team::class), 'squadIds' => self::audienceIds($resource, Squad::class),
+                'acknowledgementRequired' => $resource->acknowledgementRequired,
                 'priorityId' => $resource->priorityEntry?->id, 'contentType' => $resource->contentType,
                 'bodyFormat' => $resource->bodyFormat, 'emailRequested' => $resource->emailRequested,
                 'createdAt' => self::date($resource->createdAt), 'expiresAt' => self::date($resource->expiresAt),
@@ -76,4 +78,18 @@ final class Representation
 
         return $utc->format($utc->format('u') === '000000' ? DATE_ATOM : 'Y-m-d\TH:i:s.uP');
     }
+    /** @param class-string<Team|Squad> $class */
+    private static function audienceIds(Announcement $notice, string $class): array
+    {
+        $ids = [];
+        foreach ($notice->audience() as $scope) {
+            if ($scope instanceof $class) {
+                $ids[] = $scope->id;
+            }
+        }
+        sort($ids);
+
+        return $ids;
+    }
+
 }

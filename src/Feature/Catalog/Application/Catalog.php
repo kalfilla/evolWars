@@ -69,7 +69,7 @@ final class Catalog
         if ($map && $map->parent !== $game) {
             throw new BadRequestHttpException('The map does not belong to this game.');
         }
-        $serverId = array_key_exists('serverId', $data) ? $data['serverId'] : $event->venue?->id;
+        $serverId = array_key_exists('serverId', $data) ? $data['serverId'] : ($event->venue?->id ?? ($creating ? ($scope->defaultServerId ?? $team->defaultServerId) : null));
         $server = $serverId === null ? null : $this->entry($serverId, 'server');
         if ($server && !in_array($server->id, $serverIds, true)) {
             throw new BadRequestHttpException('The server is not assigned to this team or squad.');

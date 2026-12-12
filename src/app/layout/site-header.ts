@@ -1,3 +1,4 @@
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterLinkActive } from '@angular/router';
@@ -6,14 +7,13 @@ import { MatMenuModule } from '@angular/material/menu';
 import { Role, Session } from '../core/api';
 import { Preferences } from '../core/preferences';
 import { Icon, IconName } from '../shared/icon/icon';
-import { ActionButton } from '../shared/action-button/action-button';
 import { Appearance } from '../core/appearance';
 import { AppearanceAsset } from '../core/api';
 import { auditTime, fromEvent } from 'rxjs';
 
 @Component({
   selector: 'ew-site-header',
-  imports: [RouterLink, RouterLinkActive, MatButtonModule, MatMenuModule, Icon, ActionButton],
+  imports: [RouterLink, RouterLinkActive, MatButtonModule, MatMenuModule, Icon, MatTooltipModule],
   templateUrl: './site-header.html',
   styleUrl: './site-header.css',
 })

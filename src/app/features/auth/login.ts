@@ -1,4 +1,5 @@
-import { ActionButton } from '../../shared/action-button/action-button';
+import { PageHeading } from '../../shared/page-heading/page-heading';
+import { Icon } from '../../shared/icon/icon';
 import { Component, ElementRef, OnInit, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -19,7 +20,7 @@ interface GoogleIdentity {
 }
 
 @Component({
-  imports: [ActionButton, FormsModule, RouterLink, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule],
+  imports: [PageHeading, Icon, FormsModule, RouterLink, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })

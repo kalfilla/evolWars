@@ -1,1 +1,9 @@
 :host { display: block; min-width: 0; }
+
+.event-date-compact, .event-scope-compact { display: none; }
+
+@container (max-width: 36rem) {
+  .event-date-full { display: none; }
+  .event-date-compact { display: inline-block; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .event-scope-compact { display: block; color: var(--muted); font-size: var(--font-sm); overflow-wrap: anywhere; }
+}

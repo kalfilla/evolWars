@@ -1,3 +1,7 @@
+import { PageHeading } from '../../shared/page-heading/page-heading';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatButtonModule } from '@angular/material/button';
+import { Icon } from '../../shared/icon/icon';
 import { Component, TemplateRef, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -5,12 +9,11 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Appearance } from '../../core/appearance';
 import { AppearanceAsset } from '../../core/api';
-import { ActionButton } from '../../shared/action-button/action-button';
 import { AllGrid } from '../../shared/all-grid/all-grid';
 
 /** Global administrator maintenance for header backgrounds and login branding. */
 @Component({
-  imports: [FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, ActionButton, AllGrid],
+  imports: [PageHeading, FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, Icon, MatButtonModule, MatTooltipModule, AllGrid],
   templateUrl: './appearance-admin.html',
   styleUrl: './appearance-admin.css',
 })

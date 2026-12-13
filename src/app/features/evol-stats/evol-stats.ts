@@ -116,6 +116,7 @@ export class Stats {
   });
   protected get subjectSelection() { return this.subject == null ? null : String(this.subject); }
   private pendingSubject: Id | null = null;
+  private subjectsLoading = false;
   readonly games = signal<CatalogEntry[]>([]);
   readonly scope = signal<Scope>('teams');
   readonly busy = signal(false);
@@ -164,14 +165,18 @@ export class Stats {
       this.subjects.set([]);
       this.error.set('');
       this.busy.set(false);
+      this.subjectsLoading = true;
       const request = this.api.all<Subject>(scope).subscribe({
         next: items => {
+          this.subjectsLoading = false;
           this.subjects.set(items);
+          const shouldLoad = this.pendingSubject != null;
           const selected = this.pendingSubject ?? (scope === 'teams' ? items[0]?.id ?? null : null);
           this.pendingSubject = null;
           this.subject = selected;
+          if (shouldLoad) this.load();
         },
-        error: error => this.error.set(apiError(error)),
+        error: error => { this.subjectsLoading = false; this.pendingSubject = null; this.error.set(apiError(error)); },
       });
       onCleanup(() => request.unsubscribe());
     });
@@ -208,6 +213,12 @@ export class Stats {
   }
 
   openPlayer(player: Player) {
+    if (this.scope() === 'users' && !this.subjectsLoading) {
+      this.pendingSubject = null;
+      this.subject = player.userId;
+      this.load();
+      return;
+    }
     this.pendingSubject = player.userId;
     this.scope.set('users');
   }
